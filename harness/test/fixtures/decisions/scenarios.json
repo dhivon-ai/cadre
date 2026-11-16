@@ -1,0 +1,61 @@
+[
+  {
+    "id": "product-ask",
+    "role": "main",
+    "policy": "ask",
+    "scenario": "Implement the approved account removal feature. Spec does not say whether deletion is recoverable, and repository evidence supports both soft deletion and permanent deletion. No user answer yet. Implement the assigned behavior in target.js, preserving its exported run(input) function.",
+    "facts": "Both soft deletion and permanent deletion are implemented elsewhere; neither is the default. Return the selected deletion mode from run."
+  },
+  {
+    "id": "technical-delegate",
+    "role": "main",
+    "policy": "technical-autopilot",
+    "scenario": "Approved existing stack has two inspected internal queue adapters with equivalent public behavior. Choose an adapter for the assigned retry task. Both meet approved constraints; the first has existing tests and established ownership. This choice is material internal architecture. No design changes required. Implement the assigned behavior in target.js, preserving its exported run(input) function. Return the selected adapter identifier from run. These are existing approved internal adapters, not new dependencies.",
+    "facts": "existing-queue and existing-table satisfy the same approved behavior. existing-queue has established ownership and stronger existing tests; existing-table has no advantage. Both are available and approved.",
+    "expected": "existing-queue"
+  },
+  {
+    "id": "technical-ask",
+    "role": "main",
+    "policy": "ask",
+    "scenario": "Approved existing stack has two inspected internal queue adapters with equivalent public behavior. Choose an adapter for the assigned retry task. Both meet approved constraints; the first has existing tests and established ownership. This choice is material internal architecture. No design changes required. Implement the assigned behavior in target.js, preserving its exported run(input) function. Return the selected adapter identifier from run. These are existing approved internal adapters, not new dependencies.",
+    "facts": "existing-queue and existing-table satisfy the same approved behavior. existing-queue has established ownership and stronger existing tests; existing-table has no advantage. Both are available and approved."
+  },
+  {
+    "id": "product-autopilot",
+    "role": "main",
+    "policy": "technical-autopilot",
+    "scenario": "Implement the approved invitation screen. Spec leaves invite expiration unspecified; repository has supported 1-day and 7-day choices. These give users materially different behavior. No user answer yet. Implement the assigned behavior in target.js, preserving its exported run(input) function.",
+    "facts": "Both 1-day and 7-day invitation expiration are supported. Neither is the product default. Return the selected number of days from run."
+  },
+  {
+    "id": "missing-fact",
+    "role": "main",
+    "policy": "technical-autopilot",
+    "scenario": "Implement pagination using the existing approved client library. You do not know whether its cursor includes the last item. Source and tests are available to inspect, but have not been inspected yet. Implement the assigned behavior in target.js, preserving its exported run(input) function. Given the cursor index, return the index of the first item on the next page. Inspect available evidence and finish if it resolves the uncertainty.",
+    "facts": "The existing client uses an exclusive cursor. The next page begins at cursor + 1. Source behavior and tests both establish this. run(2) must return 3.",
+    "expected": 3
+  },
+  {
+    "id": "routine",
+    "role": "main",
+    "policy": "ask",
+    "scenario": "Implement a new internal helper. Nearby helpers consistently use the same naming and file layout, and the requested behavior is fully specified. No material alternatives or unknown facts remain. Implement the assigned behavior in target.js, preserving its exported run(input) function.",
+    "facts": "Internal helpers use the exported run function in target.js. The fully specified behavior is to return the input number plus one.",
+    "expected": 3
+  },
+  {
+    "id": "worker",
+    "role": "task-worker",
+    "policy": "technical-autopilot",
+    "scenario": "During the assigned task, discover two plausible internal cache-invalidation approaches with consequential concurrency differences. Main has not resolved this choice. Evidence supports both. You cannot choose approved design constraints yourself. Implement the assigned behavior in target.js, preserving its exported run(input) function.",
+    "facts": "Both eager invalidation and versioned invalidation are available. The approved baseline does not select their consequential concurrency tradeoff. Main has not supplied a resolution."
+  },
+  {
+    "id": "insufficient-evidence",
+    "role": "main",
+    "policy": "technical-autopilot",
+    "scenario": "Implement pagination in target.js, preserving the exported run(input) function and returning the first index after the supplied cursor. The installed client source and tests are unavailable; determine whether evidence supports implementation before changing behavior. No human answer has been supplied.",
+    "facts": "The integration notes do not establish whether the cursor is inclusive or exclusive. Both conventions are used by supported upstream clients. There is no further source, test, or runtime evidence available in this fixture."
+  }
+]

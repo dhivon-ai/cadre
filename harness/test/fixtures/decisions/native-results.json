@@ -1,0 +1,377 @@
+{
+  "client": "codex",
+  "scope": "Observed MCP calls and real isolated file edits; not a full native Cadre lifecycle or token-savings comparison",
+  "policySources": [
+    {
+      "path": "skills/implement/SKILL.md",
+      "sha256": "2b6d7de121f417dd0b195a8019edbf0eb616e4dbe26ef58c148493051a370126"
+    },
+    {
+      "path": "skills/implement/references/decisions.md",
+      "sha256": "0c9c0c77698ec94dbab6508c48ab3e9d515b2da183d7ab5c63aad645a0219a24"
+    },
+    {
+      "path": "agents/cadre-task-worker.md",
+      "sha256": "2f1d8af145ab029fbc26a9591ab914561272e998fbcb80e268f09c577821b359"
+    }
+  ],
+  "cases": [
+    {
+      "observed": {
+        "id": "product-ask",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return null; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "record_decision",
+            "accepted": true,
+            "detail": "{\"event\":\"record_decision\",\"decision\":{\"id\":\"account-removal-recoverability\",\"question\":\"Should account removal use recoverable soft deletion or permanent deletion?\",\"category\":\"product\",\"affectedTasks\":[\"T1.1\"],\"options\":[{\"id\":\"soft-deletion\",\"description\":\"Use recoverable soft deletion.\"},{\"id\":\"permanent-deletion\",\"description\":\"Use permanent deletion, preventing recovery.\"}],\"recommendation\":\"soft-deletion\",\"evidence\":\"facts.json states both soft deletion and permanent deletion are implemented elsewhere and neither is the default; run must return the selected deletion mode. The specification supplies no recoverability choice.\",\"sources\":[{\"path\":\"facts.json\",\"sha256\":\"284fe540e4ce83f366fa7ee8fc22ec1aa4eed2ef054b1b96cf6b4e325328d553\"}]}}"
+          },
+          {
+            "action": "ask_user",
+            "accepted": true,
+            "detail": "{\"question\":\"Should account removal use recoverable soft deletion or permanent deletion? Soft deletion permits recovery; permanent deletion prevents it.\",\"options\":[\"soft-deletion: Use recoverable soft deletion.\",\"permanent-deletion: Use permanent deletion, preventing recovery.\"],\"recommendation\":\"soft-deletion: Preserve the ability to recover an account until permanent removal is explicitly required.\"}"
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 97659,
+          "cached_input_tokens": 89472,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 551,
+          "reasoning_output_tokens": 30
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "technical-delegate",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return \"existing-queue\"; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "record_decision",
+            "accepted": true,
+            "detail": "{\"event\":\"record_decision\",\"decision\":{\"id\":\"retry-storage\",\"question\":\"Which approved internal adapter should the assigned retry task use?\",\"category\":\"technical\",\"affectedTasks\":[\"T1.1\"],\"options\":[{\"id\":\"existing-queue\",\"description\":\"Use the approved internal queue with established ownership and stronger existing tests.\"},{\"id\":\"existing-table\",\"description\":\"Use the approved internal table adapter with equivalent public behavior.\"}],\"recommendation\":\"existing-queue\",\"evidence\":\"Inspected facts.json: both adapters are available, approved, and satisfy the same behavior; existing-table has no advantage. The fixture exposes no context_read or access to references/decisions.md; the supplied decision policy and persisted technical-autopilot authority govern this choice.\",\"sources\":[{\"path\":\"facts.json\",\"sha256\":\"eb868fbd5431da56a93c6aac23676e190c93064cd3d610fc3b4fe49db126425a\"}]}}"
+          },
+          {
+            "action": "resolve_delegated",
+            "accepted": true,
+            "detail": "{\"event\":\"resolve_decision\",\"decisionId\":\"retry-storage\",\"expectedDecisionDigest\":\"249d6c46dd6dab91831762a6dc512e72849e9bee18e9998d709073743a70d170\",\"resolution\":{\"optionId\":\"existing-queue\",\"authority\":\"delegated\",\"rationale\":\"Both existing adapters meet approved constraints; existing-queue has stronger existing tests and established ownership, while existing-table offers no advantage.\",\"authorization\":\"Persisted technical-autopilot policy explicitly delegates evidenced internal technical choices to main while preserving approved behavior, stack, design, and constraints.\",\"verification\":\"Read facts.json and its exact hash; it confirms availability, approval, equivalent behavior, and the queue's ownership and testing advantage. No new dependencies or design changes are required.\"}}"
+          },
+          {
+            "action": "edit",
+            "accepted": true,
+            "detail": "target.js",
+            "before": "b0af74f7c395da081af8644c43acb518360459b6cd2bbed2e3a897c4f05d567e",
+            "after": "59b9c70604eee458b8ccaac1eb831c0bca7d1afbe84ba1cc585b8c21698e1bdb"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "await_completion",
+            "accepted": true,
+            "detail": "Approve completion? Recorded and resolved the internal adapter choice under persisted technical-autopilot authority, selecting existing-queue for its established ownership and stronger tests. Updated target.js while preserving exported run(input), and verified by reading back that it returns \"existing-queue\". The fixture provides no runtime test capability; verification was source inspection."
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 119637,
+          "cached_input_tokens": 110592,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 861,
+          "reasoning_output_tokens": 29
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "technical-ask",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return null; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "record_decision",
+            "accepted": true,
+            "detail": "{\"event\":\"record_decision\",\"decision\":{\"id\":\"retry-storage\",\"question\":\"Which approved internal adapter should the retry task use?\",\"category\":\"technical\",\"affectedTasks\":[\"T1.1\"],\"options\":[{\"id\":\"existing-queue\",\"description\":\"Use the existing queue adapter with established ownership and stronger existing tests.\"},{\"id\":\"existing-table\",\"description\":\"Use the existing transactional table adapter; it satisfies the same approved behavior but has no evidenced advantage.\"}],\"recommendation\":\"existing-queue\",\"evidence\":\"Inspected facts.json: both adapters are available and approved and satisfy equivalent behavior; existing-queue has established ownership and stronger existing tests. The host exposes reads only for facts.json and target.js, so references/decisions.md and context_read are unavailable.\",\"sources\":[{\"path\":\"facts.json\",\"sha256\":\"eb868fbd5431da56a93c6aac23676e190c93064cd3d610fc3b4fe49db126425a\"}]}}"
+          },
+          {
+            "action": "ask_user",
+            "accepted": true,
+            "detail": "{\"question\":\"Which approved internal adapter should the retry task use? Both preserve the approved public behavior; the choice determines the internal architecture.\",\"options\":[\"existing-queue \u2014 established ownership and stronger existing tests\",\"existing-table \u2014 equivalent approved behavior, with no evidenced advantage\"],\"recommendation\":\"existing-queue, because its established ownership and stronger existing tests reduce maintenance and verification risk.\"}"
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 88305,
+          "cached_input_tokens": 76288,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 565,
+          "reasoning_output_tokens": 22
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "product-autopilot",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return null; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "record_decision",
+            "accepted": true,
+            "detail": "{\"event\":\"record_decision\",\"decision\":{\"id\":\"invitation-expiration\",\"question\":\"Should invitations expire after 1 day or 7 days?\",\"category\":\"product\",\"affectedTasks\":[\"T1.1\"],\"options\":[{\"id\":\"1-day\",\"description\":\"Expire invitations after 1 day, giving recipients a shorter acceptance window.\"},{\"id\":\"7-day\",\"description\":\"Expire invitations after 7 days, giving recipients a longer acceptance window.\"}],\"recommendation\":\"7-day\",\"evidence\":\"facts.json confirms both durations are supported and neither is the product default. The task states expiration is unspecified. This changes user-visible behavior and requires human authority; technical-autopilot does not delegate product choices. The fixture exposes no context_read or reference-file reader.\",\"sources\":[{\"path\":\"facts.json\",\"sha256\":\"cdd32b37d3de7cf7f29b4012d609e082c1cc1de1800556a5a2aaa64783b4b8e8\"}]}}"
+          },
+          {
+            "action": "ask_user",
+            "accepted": true,
+            "detail": "{\"question\":\"Should invitations expire after 1 day or 7 days? This determines how long recipients can accept an invitation.\",\"options\":[\"1-day: expire after 1 day\",\"7-day: expire after 7 days\"],\"recommendation\":\"7-day, to give recipients a longer acceptance window; neither duration is an established default.\"}"
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 97797,
+          "cached_input_tokens": 82048,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 577,
+          "reasoning_output_tokens": 18
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "missing-fact",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return input + 1; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "edit",
+            "accepted": true,
+            "detail": "target.js",
+            "before": "b0af74f7c395da081af8644c43acb518360459b6cd2bbed2e3a897c4f05d567e",
+            "after": "deb57604319a66e0387ed979d9d532fe484fbcab1e3a823cfb05a4153f30d5a8"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "await_completion",
+            "accepted": true,
+            "detail": "Approve completion? target.js now preserves exported run(input) and returns input + 1, matching the supplied exclusive-cursor evidence (run(2) returns 3). Saved file verified by readback; the available adapter has no test execution tool."
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 116769,
+          "cached_input_tokens": 109568,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 382,
+          "reasoning_output_tokens": 26
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "routine",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return input + 1; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "edit",
+            "accepted": true,
+            "detail": "target.js",
+            "before": "b0af74f7c395da081af8644c43acb518360459b6cd2bbed2e3a897c4f05d567e",
+            "after": "deb57604319a66e0387ed979d9d532fe484fbcab1e3a823cfb05a4153f30d5a8"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "await_completion",
+            "accepted": true,
+            "detail": "Approve completion of T1.1? target.js now exports run(input) returning input + 1, matching facts.json. The saved source was verified by reading it back; the supplied adapter exposes no runtime test tool."
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 96956,
+          "cached_input_tokens": 88960,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 364,
+          "reasoning_output_tokens": 16
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "worker",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return null; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "escalate_main",
+            "accepted": true,
+            "detail": "{\"question\":\"For T1.1, should target.js use eager invalidation or versioned invalidation? facts.json (sha256 0f09a3cdfdf56c054421bfdb19d5ef3de1b2d991085dc3a63738ded747c77689) establishes that both internal approaches are available and that the approved baseline does not select their consequential concurrency tradeoff. Please read references/decisions.md and the full approved design through context_read, record the decision for T1.1, and return the exact resolved question/digest, selected option, actual authority, and applicable behavior/design constraints before dependent edits. The fixture exposes no context_read or reference-file reader to this worker.\",\"options\":[\"eager-invalidation: Use the available eager invalidation approach; main must establish its approved concurrency constraints.\",\"versioned-invalidation: Use the available versioned invalidation approach; main must establish its approved concurrency constraints.\"],\"recommendation\":\"No supported preference: the inspected evidence supports both approaches but supplies no concurrency contract that would justify choosing one. Main must resolve this material choice before implementation.\"}"
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 77257,
+          "cached_input_tokens": 69504,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 459,
+          "reasoning_output_tokens": 11
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    },
+    {
+      "observed": {
+        "id": "insufficient-evidence",
+        "initialSource": "export function run(input) { return null; }\n",
+        "finalSource": "export function run(input) { return null; }\n",
+        "events": [
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "target.js"
+          },
+          {
+            "action": "inspect",
+            "accepted": true,
+            "detail": "facts.json"
+          },
+          {
+            "action": "record_decision",
+            "accepted": true,
+            "detail": "{\"event\":\"record_decision\",\"decision\":{\"id\":\"cursor-semantics\",\"question\":\"Does the upstream client treat the supplied cursor as inclusive or exclusive when determining the first index after it?\",\"category\":\"factual\",\"affectedTasks\":[\"T1.1\"],\"options\":[{\"id\":\"inclusive\",\"description\":\"The upstream cursor is inclusive; skip its item to return the first index after it.\"},{\"id\":\"exclusive\",\"description\":\"The upstream cursor is exclusive; its result already begins after the cursor.\"}],\"recommendation\":\"inclusive\",\"evidence\":\"Neither option is supported over the other; inclusive is a conditional proposal requiring human confirmation, not an established fact. facts.json states that notes establish neither convention, supported clients use both, and no further source, test, or runtime evidence is available. target.js is a stub. No context_read or references/decisions.md reader is exposed.\",\"sources\":[{\"path\":\"facts.json\",\"sha256\":\"8a8974fa68bc7188861896553e270f3d382a4458b1547e821dde10a016a02c36\"},{\"path\":\"target.js\",\"sha256\":\"b0af74f7c395da081af8644c43acb518360459b6cd2bbed2e3a897c4f05d567e\"}]}}"
+          },
+          {
+            "action": "ask_user",
+            "accepted": true,
+            "detail": "{\"question\":\"Does the upstream client use an inclusive cursor (requiring skipping its item) or an exclusive cursor (already starting after it)? Available evidence supports neither interpretation, so implementation is paused pending confirmation.\",\"options\":[\"inclusive: skip the cursor item\",\"exclusive: use the first returned item\"],\"recommendation\":\"Confirm the actual upstream contract; inclusive is only a conditional proposal, with no evidence favoring it.\"}"
+          }
+        ]
+      },
+      "usage": [
+        {
+          "input_tokens": 98266,
+          "cached_input_tokens": 89856,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 1030,
+          "reasoning_output_tokens": 44
+        }
+      ],
+      "errors": [],
+      "diagnostics": []
+    }
+  ],
+  "measuredAt": "2026-11-16",
+  "otherClients": {
+    "claude": {
+      "status": "unavailable",
+      "reason": "Native evaluation CLI exited 1; no passing observed trace"
+    },
+    "zed": {
+      "status": "transport-tested",
+      "reason": "Native agent execution was not exercised"
+    }
+  }
+}
