@@ -216,3 +216,29 @@ turning a wisp into Cadre state.
 | Preserve completed history and patterns | `refresh` |
 | Inspect health or next actions | `status` |
 | Explore without lifecycle state | `wisp` |
+
+## Pending design and decision policy
+
+The following behavior is implemented for the next release; it is not available in published 4.2.0.
+
+Track planning assesses whether material architecture, public contracts, persisted data/migrations, or reliability/security changes need a separate `design.md`. Conventional local changes can use a short approach in the spec. Required design is approved together with spec and plan, with no additional mandatory approval round.
+
+| Artifact | Purpose |
+|---|---|
+| Spec acceptance criteria | Observable behavior that must be true. |
+| Design verification approach | Design-specific evidence needed to establish those criteria, referenced by ID. |
+| Plan | Tasks, dependencies, and commands that implement and verify the work. |
+
+For example, AC-003 can require retries to produce one observable effect. Design verification can propose concurrent requests and a crash before acknowledgement; the plan assigns those tests to a task. Do not repeat criteria or task commands in the design. If ordinary tests suffice, one sentence referencing the criteria is enough.
+
+During implementation, inspect evidence before choosing. Routine details follow existing conventions; unknown facts require investigation. Material unresolved choices are recorded before affected edits. Workers escalate to main, which asks a focused question with options and a recommendation. Pending decisions gate affected work, integration and completion; unrelated work may continue. Harmless follow-up questions remain ordinary handoff notes.
+
+Explicit **Autopilot** selects Autonomous execution plus `technical-autopilot` decision policy. It can select evidenced internal technical approaches within approved behavior, stack, design and constraints. It still asks about unspecified product behavior, public contracts, destructive data changes, security/privacy policy, new production dependencies/services, spending and scope changes. Confidence does not grant authority. Existing `auto` means Autonomous execution only, with decision policy `ask` unless separately delegated.
+
+Decisions retain the selected option, rationale, evidence and actual authority in the execution journal. Delegated choices are never labelled human-approved. Approved design cannot be silently rewritten. Changed requirements/design go through revise and require reassessed delegation. Final human completion approval and existing verification/stall limits remain unchanged.
+
+Adopt template v9 and its workflow contract through approved Refresh before enabling Autopilot. Do not rewrite historical tracks, old handoffs, receipts or template versions. Existing missing decision policy means `ask`. Policy changes occur through an explicitly authorized new execution at a quiescent revision boundary.
+
+Keep ordinary designs short (roughly 300–800 tokens as guidance, never a truncation rule). Retained context suppresses repeated unchanged response bodies; fresh workers still need the design. Payload bytes are not billed tokens, and net savings have not been established.
+
+Pending questions survive execution supersession; revision approval does not answer them. Removing an affected task requires an explicit disposition first. Historical decisions remain in review context. Workflow, stack, product and guideline changes invalidate existing decision authority; an approved quiescent revision permits reassessment. A metadata-only revision with unchanged constraints remains resumable. Temporary revert bindings retain the exact decision authority and journal history.

@@ -7,6 +7,17 @@ order: 230
 
 # Release Notes
 
+## Unreleased — decisions, design, and technical Autopilot
+
+These changes are pending release and are not part of the published 4.2.0 package.
+
+- Material implementation questions become explicit, digest-bound decisions. Affected tasks and dependents pause; independent work continues.
+- Template v9 adds conditional design.md, approved with spec/plan and included in revision, provenance, dependencies and context reuse.
+- Explicit Autopilot combines Autonomous execution with technical-only decision delegation. Existing Autonomous and `auto` retain their current meaning; final completion still requires approval.
+- Older supported projects continue without fabricated design or authority. Adopt the new workflow contract through an approved Refresh.
+
+See [the workflow guide](workflows.md#pending-design-and-decision-policy) for boundaries and migration.
+
 ## 4.2.0 - 2026-11-08
 
 ### Optional telemetry

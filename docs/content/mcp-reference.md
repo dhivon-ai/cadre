@@ -240,3 +240,18 @@ with guidance changes under one refresh approval. Both dispositions archive
 the record; unassessed records stay in the queue. Only receipt-backed committed
 moves count as consolidation. IDs, original contents, and delivery receipts
 remain immutable; resume uses the same batch after interruption.
+
+## Pending decision API additions
+
+Pending release; these additions are not in published 4.2.0. Tool count remains 21.
+
+`execution_start` accepts optional `decisionPolicy: "ask" | "technical-autopilot"`, independent of approvalMode and scheduling. Explicit technical delegation requires the approved v9 workflow contract. The journal records policy version, originating authorization and baseline fingerprint. Unchanged in-scope remediation inherits it; scope/design revision requires reassessment and otherwise returns to ask.
+
+`execution_checkpoint` adds two actions using the existing scope with an affected task nodeId:
+
+- `record_decision`: `decision` contains `id`, `question`, `category` (technical/product/external/factual), `affectedTasks`, `options` (id/description), `recommendation` (option ID), `evidence`, and inspected `sources` (path/sha256). Reassessing a pending record also requires `expectedDecisionDigest`; category and affected tasks cannot be silently narrowed.
+- `resolve_decision`: `decisionId`, `expectedDecisionDigest`, and `resolution` containing `optionId`, `authority` (human/delegated), `rationale`, `authorization`, and `verification`. Resolution binds the current question and evidence. Delegation is accepted only for technical choices with inspected sources and persisted technical-autopilot authority.
+
+Responses and ordinary status contain compact decision summaries; context_read or full execution detail supplies complete records and authority. Exact retries retain their result; conflicting answers or stale evidence fail. Pending decisions prevent affected starts, commits, group completion, integration, verification and finish. They do not mutate ordinary openQuestions into blockers, and no extra decision calls are required for routine work.
+
+New v9 tracks require an explicit `state.design` assessment (`required`, `rationale`, `revision`: zero when omitted, positive when required). Include required design.md in the same candidate approval manifest. Design changes require revision and a reassessed plan. Dependency-context schemaVersion 2 includes required dependency designs; schemaVersion 1 remains readable for historical contracts. Runtime checks structured records; identifying and reporting material ambiguity remains an agent responsibility.

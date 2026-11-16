@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Add explicit implementation clarification gates and durable, digest-bound decisions that block affected execution while independent work continues.
+- Add conditional approved design.md with template v9, provenance, revision, dependency context and retained retrieval. Verification approach references acceptance criteria without repeating them.
+- Add opt-in technical Autopilot as Autonomous execution plus a separate decision policy. Product/external choices and final completion still need human authority. Existing Autonomous remains ask-by-default.
+- Preserve v1–v8 templates and historical journals; adopt the new project contract through approved Refresh. No change to the ten workflows or 21 tools.
+
 ## [4.2.0] - 2026-11-08
 
 ### Optional telemetry
