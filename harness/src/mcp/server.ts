@@ -1,3 +1,4 @@
+import { summarizeDecisions, decisionPolicySchema, decisionInputSchema, decisionResolutionSchema } from "../domain/decisions.js";
 import { bindProject, operation, phase, outcome, startTelemetry, flushTelemetry, stopTelemetry } from "../telemetry/runtime.js";
 import { selectedTracksSchema } from "../domain/refresh-archive.js";
 import { beginQuick, beginQuickInputSchema } from "../domain/quick.js";
@@ -819,6 +820,7 @@ export function createCadreServer(): McpServer {
   });
 
   const executionStartSchema = {
+    decisionPolicy: decisionPolicySchema.optional(),
     projectRoot: z.string().min(1),
     trackId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     requestedMode: z.enum(["parallel", "sequential"]).optional(),
@@ -850,6 +852,7 @@ export function createCadreServer(): McpServer {
           checkpoint: applied.journal.checkpoint,
           requestedMode: applied.journal.requestedMode,
           effectiveMode: applied.journal.effectiveMode,
+          decisionAuthority: applied.journal.decisionAuthority,
           approvalMode: applied.journal.approvalMode,
           approvalPolicyVersion: applied.journal.approvalPolicyVersion,
           maxWorkers: applied.journal.maxWorkers,
@@ -874,6 +877,8 @@ export function createCadreServer(): McpServer {
   const commitSchema = z.string().regex(/^[0-9a-f]{7,40}$/);
   const evidenceSchema = z.string().min(1);
   const executionCheckpointActionSchema = z.discriminatedUnion("event", [
+    z.strictObject({ event: z.literal("record_decision"), decision: decisionInputSchema, expectedDecisionDigest: z.string().regex(/^[0-9a-f]{64}$/).optional() }),
+    z.strictObject({ event: z.literal("resolve_decision"), decisionId: z.string().min(1), expectedDecisionDigest: z.string().regex(/^[0-9a-f]{64}$/), resolution: decisionResolutionSchema }),
     z.strictObject({ event: z.literal("complete_group"), commit: commitSchema,
       tasks: z.array(z.strictObject({ nodeId: z.string().regex(/^T\d+\.\d+$/), verification: evidenceSchema, authorization: evidenceSchema, handoff: handoffSchema })).min(1).max(32) }),
     z.strictObject({
@@ -925,7 +930,7 @@ export function createCadreServer(): McpServer {
       requireCompatibleProject(scope.projectRoot);
       const recoveryNode = ["complete", "record_integration"].includes(action.event)
         ? executionStatus(scope.projectRoot, scope.trackId, scope.executionId).journal.nodes[scope.nodeId] : undefined;
-      const recovery = action.event === "block"
+      const recovery = action.event === "block" || action.event === "record_decision"
         || action.event === "complete" && ["committed", "integrated"].includes(recoveryNode?.status ?? "")
         || action.event === "record_integration" && recoveryNode?.status === "integrated";
       if (!recovery) requireCommittedOperations(scope.projectRoot);
@@ -936,6 +941,7 @@ export function createCadreServer(): McpServer {
       return result({
         commandStatus: "applied" as const,
         path: applied.path,
+        decisions: summarizeDecisions(applied.journal.decisions),
         transition: applied.transition,
         checkpoint: applied.journal.checkpoint,
         derivedStatus: executionSchedulerView(applied.journal, [checkpointInput.nodeId])

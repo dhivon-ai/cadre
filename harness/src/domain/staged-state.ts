@@ -1,3 +1,4 @@
+import { validateDesign } from "./design.js";
 import { validateTrackApprovalPolicy } from "./approval-policy.js";
 import { autonomousReviewSchema, validateAutonomousRemediation } from "./autonomous-review.js";
 import { existsSync, readdirSync } from "node:fs";
@@ -43,7 +44,7 @@ export function validateStagedState(root: string, candidateId: string, files: Ca
     if (/(?:^|\/)revisions\//.test(file.path) && !/(?:^|\/)revisions\/revision-[^/]+\.md$/.test(file.path)) {
       throw new Error(`Invalid revision artifact ${file.path}; use revisions/revision-<id>.md before approval`);
     }
-    const affected = canonical(file.path).match(/^((?:tracks|archive)\/[^/]+)\/(?:state\.json|plan\.md|executions\/[^/]+\.json)$/);
+    const affected = canonical(file.path).match(/^((?:tracks|archive)\/[^/]+)\/(?:state\.json|plan\.md|design\.md|executions\/[^/]+\.json)$/);
     if (affected && affected[1] !== "archive/.quick") parents.add(affected[1]!);
     const journalPath = canonical(file.path);
     if (candidateId.startsWith("revert-") && /\/executions\/execution-[^/]+\.json$/.test(journalPath)
@@ -85,6 +86,8 @@ export function validateStagedState(root: string, candidateId: string, files: Ca
     if (state.operation?.action === "revise" && !/^revisions\/revision-[^/]+\.md$/.test(state.operation.revisionPath ?? "")) {
       throw new Error(`${path}: invalid proposed revisionPath`);
     }
+    const designPath = `${parent}/design.md`;
+    validateDesign(state, overlay.has(designPath) || existsSync(join(root, ".cadre", designPath)) ? read(designPath) : null);
     const directory = join(root, ".cadre", parent, "executions");
     const paths = new Set(existsSync(directory) ? readdirSync(directory).filter((file) => /^execution-.+\.json$/.test(file)) : []);
     for (const key of overlay.keys()) if (key.startsWith(`${parent}/executions/`)) paths.add(key.slice(`${parent}/executions/`.length));

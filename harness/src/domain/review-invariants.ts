@@ -23,9 +23,10 @@ export function requireReviewState(previous: TrackState, proposed: TrackState): 
   if (previous.status !== "ready_for_review" || previous.operation || proposed.status !== "in_progress" || proposed.operation) {
     throw new Error("Review remediation requires an idle ready_for_review baseline and in_progress result");
   }
-  for (const field of ["trackId", "title", "type", "revision", "dependencies", "lastExecution", "approvalModeMigration"] as const) {
+  for (const field of ["trackId", "title", "type", "revision", "dependencies", "lastExecution", "design", "approvalModeMigration"] as const) {
     if (!isDeepStrictEqual(previous[field], proposed[field])) throw new Error(`Review must preserve ${field}; scope changes require revision`);
   }
+  if (previous.commits?.design !== proposed.commits?.design) throw new Error("Review must preserve approved design authority");
   if (previous.commits?.spec !== proposed.commits?.spec) throw new Error("Review must preserve approved specification authority");
   if (!isDeepStrictEqual(previous.artifactProgress, proposed.artifactProgress)) throw new Error("Review must preserve artifact progress evidence");
   const history = Array.isArray(previous.history) ? previous.history : [];

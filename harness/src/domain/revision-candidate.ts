@@ -1,3 +1,5 @@
+import { carryPendingDecisions } from "./decisions.js";
+import { decisionBaseline } from "./design.js";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { autonomousReviewSchema, requireUnchangedAutonomousReview } from "./autonomous-review.js";
@@ -36,6 +38,12 @@ export function deriveRevisionCandidate(root: string, previous: TrackState, prop
   if (previous.status === "drafting-plan") return deriveDraftRevision(root, previous, proposed, authored, reference, read, record);
   const oldGraph = parsePlanContent(read(`${parent}/plan.md`), `${parent}/plan.md`);
   const graph = parsePlanContent(overlay.get(`${parent}/plan.md`) ?? read(`${parent}/plan.md`), `${parent}/plan.md`);
+  const designChanged = !equal(previous.design, proposed.design) || authored.has(`${parent}/design.md`)
+    && (!existsSync(join(root, ".cadre", parent, "design.md")) || authored.get(`${parent}/design.md`) !== read(`${parent}/design.md`));
+  if (designChanged) {
+    if (!authored.has(`${parent}/plan.md`) || graph.planRevision !== oldGraph.planRevision! + 1) throw new Error("Design revision requires the next reassessed plan revision");
+    if (previous.design?.required && (!proposed.design?.required || proposed.design.revision !== previous.design.revision + 1)) throw new Error("Design revision must preserve design and increment its revision exactly once");
+  }
   const graphChanged = graph.digest !== oldGraph.digest;
   const targetStatus = previous.status === "planned" || proposed.status === "planned" ? "planned" : "in_progress";
   if (graphChanged && ![previous.status, "planned", "in_progress"].includes(proposed.status)) throw new Error("Revised delivery must target planned or in_progress");
@@ -63,6 +71,12 @@ export function deriveRevisionCandidate(root: string, previous: TrackState, prop
   validateExecutionJournal(join(root, ".cadre", parent), previous, null, errors);
   if (errors.length) throw new Error(`Reconcile the existing execution before revision: ${errors.join("; ")}`);
   const journal = binding ? JSON.parse(read(`${parent}/${binding.journal}`)) as ExecutionJournal : null;
+  if (journal) carryPendingDecisions(journal, graph.phases.flatMap((phase) => phase.tasks.filter((task) => !task.manualVerification && !task.checked).map((task) => task.id)));
+  // A prior project-constraint refresh may have invalidated this execution's authority.
+  const authorityChanged = journal?.decisionAuthority !== undefined
+    && journal.decisionAuthority.baseline !== decisionBaseline(root, previous.trackId, {state: proposed,
+      read: (path) => {const relative = path.replace(/^\.cadre\//, ""); return overlay.get(relative) ?? read(relative);}});
+  const supersede = graphChanged || authorityChanged;
   let executionGraph = oldGraph;
   if (journal && previous.operation?.action === "implement" && journal.graphDigest !== oldGraph.digest) {
     const proof = [`- Previous execution graph: ${journal.graphDigest}`, `- Previous execution plan commit: ${journal.planCommit}`];
@@ -86,13 +100,13 @@ export function deriveRevisionCandidate(root: string, previous: TrackState, prop
     // Preserve the original authorization, cumulative review baseline, findings, and attempts.
     // The digest includes this changed scope reference before the human approves it.
     state.autonomousReview = { ...loop, specCommit: specChanged ? reference : loop.specCommit,
-      checkpoint: graphChanged ? "remediating" : loop.checkpoint };
-    if (graphChanged) {
+      checkpoint: supersede ? "remediating" : loop.checkpoint };
+    if (supersede) {
       delete state.autonomousReview.reviewedExecutionId;
       delete state.autonomousReview.reviewedHead;
     }
   }
-  if (graphChanged) {
+  if (supersede) {
     state.status = targetStatus;
     state.checkpoint = "ready";
     state.operation = null;
@@ -103,6 +117,7 @@ export function deriveRevisionCandidate(root: string, previous: TrackState, prop
       // Superseded is historical, never a claim of successful completion. Node evidence stays exact.
       overlay.set(`${parent}/${binding!.journal}`, json({ ...journal, status: "superseded", checkpoint: "superseded-by-revision" }));
       state.lastExecution = { executionId: journal.executionId, journal: String(binding!.journal),
+        ...(journal.decisionAuthority ? { decisionAuthority: journal.decisionAuthority } : {}),
         approvalMode: journal.approvalMode, approvalPolicyVersion: journal.approvalPolicyVersion ?? 1,
         planRevision: journal.planRevision, graphDigest: journal.graphDigest,
         ...(journal.headCommit ? { headCommit: journal.headCommit } : {}),

@@ -5,13 +5,13 @@ import { contentHash, readSafeArtifact } from "./memory.js";
 import { CadreError } from "./errors.js";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-export const dependencyContextSchema = z.strictObject({ schemaVersion: z.literal(1), specRevision: z.number().int().positive(), planRevision: z.number().int().positive(),
+export const dependencyContextSchema = z.strictObject({ schemaVersion: z.union([z.literal(1), z.literal(2)]), specRevision: z.number().int().positive(), planRevision: z.number().int().positive(),
   dependencies: z.array(id), graphHash: z.string().regex(/^[0-9a-f]{64}$/),
   sources: z.array(z.strictObject({ path: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) })),
   constraints: z.array(z.strictObject({ id, text: z.string().min(1), sources: z.array(z.string()).min(1) })) });
 export type DependencyContext = z.infer<typeof dependencyContextSchema>;
 
-export function dependencySources(root: string, dependencies: string[], read = (path: string) => readSafeArtifact(root, path)) {
+export function dependencySources(root: string, dependencies: string[], read = (path: string) => readSafeArtifact(root, path), schemaVersion: 1 | 2 = 1) {
   const visiting = new Set<string>();
   const visited = new Set<string>(), graph: Array<{ trackId: string; dependencies: string[] }> = [], sources: Array<{ path: string; sha256: string }> = [];
   const visit = (trackId: string) => {
@@ -26,7 +26,7 @@ export function dependencySources(root: string, dependencies: string[], read = (
     const state = JSON.parse(read(`${parent}/state.json`));
     const parents = z.array(id).parse(state.dependencies ?? []);
     graph.push({ trackId, dependencies: parents });
-    for (const file of ["spec.md", "learning.md"]) {
+    for (const file of ["spec.md", "learning.md", ...(schemaVersion === 2 && state.design?.required ? ["design.md"] : [])]) {
       const path = `${parent}/${file}`;
       sources.push({ path, sha256: contentHash(read(path)) });
     }
@@ -41,7 +41,7 @@ export function inspectDependencyContext(root: string, body: string, dependencie
   read = (path: string) => readSafeArtifact(root, path)) {
   const context = dependencyContextSchema.parse(JSON.parse(body));
   if (context.specRevision !== specRevision || context.planRevision !== planRevision || JSON.stringify(context.dependencies) !== JSON.stringify(dependencies)) throw new Error("Dependency context does not match the approved specification/plan/dependencies");
-  const expected = dependencySources(root, dependencies, read);
+  const expected = dependencySources(root, dependencies, read, context.schemaVersion);
   if (context.graphHash !== expected.graphHash || JSON.stringify([...context.sources].sort((a, b) => a.path.localeCompare(b.path))) !== JSON.stringify(expected.sources)) {
     throw new CadreError("DEPENDENCY_CONTEXT_STALE", "Dependency source coverage is missing or stale; reassess inherited constraints", {
       expectedGraphHash: expected.graphHash, expectedSources: expected.sources,

@@ -37,7 +37,7 @@ export function summarizeGraph(graph: PlanGraph) {
     phaseCount: graph.phases.length, taskCount: graph.phases.reduce((count, phase) => count + phase.tasks.length, 0) };
 }
 export function trackSources(projectRoot: string, location: string) {
-  return ["state.json", "spec.md", "plan.md", "learning.md"].flatMap((file) => {
+  return ["state.json", "spec.md", "design.md", "plan.md", "learning.md"].flatMap((file) => {
     const path = `.cadre/${location}/${file}`;
     try { return [{ path, sha256: contentHash(readSafeArtifact(projectRoot, path)) }]; }
     catch { return []; } // Full validation separately reports missing or invalid artifacts.

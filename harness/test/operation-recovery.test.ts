@@ -77,7 +77,7 @@ test("dependency drift blocks recovery without writes while unrelated product ed
   commit(root, applyCandidate(track, previewCandidateApply(track).digest));
   const proposed = revisedFiles(root, load()), sources = dependencySources(root, ["other"]);
   proposed["state.json"] = json({...load(), revision: 2, dependencies: ["other"]});
-  proposed["dependency-context.json"] = json({schemaVersion: 1, specRevision: 2, planRevision: 2, dependencies: ["other"], ...sources,
+  proposed["dependency-context.json"] = json({schemaVersion: 2, specRevision: 2, planRevision: 2, dependencies: ["other"], ...sources,
     constraints: sources.sources.map((source, i) => ({id: `source-${i}`, text: "Preserve inherited evidence", sources: [source.path]}))});
   const input = stage(root, "revise", proposed), p = previewCandidateApply(input);
   assert.throws(() => promoteOperation(root, {operationId: p.operationId, kind: "revise", approvalDigest: p.digest, baseCommit: p.baseCommit,

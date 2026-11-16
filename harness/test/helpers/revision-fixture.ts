@@ -40,8 +40,8 @@ export async function fixture(t: { after: (fn: () => void | Promise<void>) => vo
     "spec.md": "# Specification\n## Functional Requirements\nFirst behavior.\n## Non-Functional Requirements\nPreserve evidence.\n## Acceptance Criteria\nChecks pass.\n## Dependencies\nNone.\n## Additional Information\nNone.\n## Dependent-track impact\nNone.\n",
     "plan.md": originalPlan,
     "learning.md": '# Learning\n<!-- cadre:pattern-seed:start -->\n## Pattern Seed\n<!-- cadre:memory:start -->\n{"schemaVersion":1,"specRevision":1,"planRevision":1,"patterns":[]}\n<!-- cadre:memory:end -->\nNo applicable patterns.\n<!-- cadre:pattern-seed:end -->\n',
-    "dependency-context.json": json({ schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: [], ...dependencySources(root, []), constraints: [] }),
-    "state.json": json({ schemaVersion: 2, trackId: "sample", title: "Sample", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
+    "dependency-context.json": json({ schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: [], ...dependencySources(root, []), constraints: [] }),
+    "state.json": json({ schemaVersion: 2, design: {required: false, rationale: "Local fixture behavior follows existing conventions", revision: 0}, trackId: "sample", title: "Sample", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
   });
   commit(root, applyCandidate(candidate, previewCandidateApply(candidate).digest));
   const server = createCadreServer(), client = new Client({ name: clientName, version: "2.1.0" });

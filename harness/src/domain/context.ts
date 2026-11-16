@@ -1,3 +1,5 @@
+import { readTrackDesign } from "./design.js";
+import { validateDecisions } from "./decisions.js";
 import { phase } from "../telemetry/runtime.js";
 import { quickSearchSchema, searchQuickRecords } from "./quick-search.js";
 import { inspectQuickHistory } from "./quick-history.js";
@@ -109,6 +111,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   const state = JSON.parse(stateBody) as TrackState;
   errors.push(...inspectExecutionBindings(join(root, trackPath), state));
   add(`${trackPath}/spec.md`, "complete approved scope and acceptance criteria");
+  try { if (readTrackDesign(root, trackPath, state) !== null) add(`${trackPath}/design.md`, "complete approved design and constraints"); } catch (error) { errors.push(String(error)); }
   const planBody = add(`${trackPath}/plan.md`, "complete plan, including task descriptions and verification requirements");
   const graph = parsePlanContent(planBody, `${trackPath}/plan.md`, errors);
   validatePlanGraph(`${trackPath}/plan.md`, graph, state.status, errors);
@@ -130,7 +133,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   let uncertainPatterns = false;
   const addLearning = (path: string, trackId: string, historical: boolean, selected: Set<string> | null, plan: typeof graph) => {
     const body = read(path);
-    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: ["v3", "v4", "v5", "v6", "v7", "v8"].includes(project.templateSetVersion ?? ""),
+    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: ["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? ""),
       historical, readPattern: (path) => read(`.cadre/${path}`) });
     errors.push(...inspected.errors); staleMemory.push(...inspected.stale);
     if (!inspected.metadata) uncertainPatterns = true;
@@ -146,6 +149,8 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     const base = locate(trackId);
     const dependency = JSON.parse(read(`${base}/state.json`)) as { status: string; dependencies?: string[] };
     add(`${base}/spec.md`, "declared dependency contract");
+    const dependencyState = JSON.parse(read(`${base}/state.json`)) as TrackState;
+    try { if (readTrackDesign(root, base, dependencyState) !== null) add(`${base}/design.md`, "dependency design constraints"); } catch (error) { errors.push(String(error)); }
     const plan = parsePlanContent(read(`${base}/plan.md`), `${base}/plan.md`);
     addLearning(`${base}/learning.md`, trackId, ["completed", "archived"].includes(dependency.status), null, plan);
     (dependency.dependencies ?? []).forEach(visitDependency);
@@ -176,12 +181,35 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     const journal = JSON.parse(body) as ExecutionJournal;
     if (journal.trackId !== input.trackId || journal.executionId !== executionId) throw new Error("execution identity mismatch");
     const differentGraph = journal.graphDigest !== graph.digest || journal.planRevision !== graph.planRevision;
-    const historical = differentGraph && ["planned", "in_progress"].includes(state.status)
+    const historical = ["planned", "in_progress"].includes(state.status)
+      && state.operation?.executionId !== executionId
       && ["completed", "superseded"].includes(journal.status) && state.lastExecution?.executionId === executionId
       && state.lastExecution.journal === `executions/execution-${executionId}.json`
       && state.lastExecution.graphDigest === journal.graphDigest && state.lastExecution.planRevision === journal.planRevision
       && (state.lastExecution.headCommit ?? null) === journal.headCommit;
     if (differentGraph && !historical) errors.push("execution handoffs belong to a different plan graph; reconcile before use");
+    validateDecisions(journal);
+    if (journal.decisionAuthority || journal.decisions?.length) {
+      const content = JSON.stringify({ authority: journal.decisionAuthority ?? null, historical,
+        decisions: journal.decisions ?? [] });
+      sources.push({ path, sha256: contentHash(body), section: "decision authority and choices",
+        reason: "Pending decisions gate affected work; resolutions retain their actual authority", format: "source", content });
+    }
+    // Remediation/revision keeps older choices available for cumulative review.
+    const visited = new Set([journal.executionId]);
+    let predecessor = journal.previousExecutionId;
+    while (predecessor) {
+      if (!/^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/.test(predecessor) || visited.has(predecessor)) throw new Error("Invalid decision execution lineage");
+      visited.add(predecessor);
+      const priorPath = `${trackPath}/executions/execution-${predecessor}.json`, priorBody = read(priorPath);
+      const prior = JSON.parse(priorBody) as ExecutionJournal;
+      if (prior.executionId !== predecessor || prior.trackId !== journal.trackId || !["completed", "superseded"].includes(prior.status)) throw new Error("Invalid historical decision execution");
+      validateDecisions(prior);
+      if (prior.decisions?.length || prior.decisionHistory?.length) sources.push({ path: priorPath, sha256: contentHash(priorBody),
+        section: "historical decision authority and choices", reason: "Historical rationale; only current execution decisions govern pending work", format: "source",
+        content: JSON.stringify({ authority: prior.decisionAuthority ?? null, historical: true, decisions: prior.decisions ?? [], decisionHistory: prior.decisionHistory ?? [] }) });
+      predecessor = prior.previousExecutionId;
+    }
     for (const node of Object.values(journal.nodes)) {
       if (phases && !phases.has(node.phaseId)) continue;
       const handoff = node.handoff === undefined ? null : handoffSchema.parse(node.handoff);

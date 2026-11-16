@@ -1,3 +1,4 @@
+import { decisionAuthoritySchema, decisionSummarySchema } from "../domain/decisions.js";
 import { handoffSchema } from "../domain/memory.js";
 import { nextStepSchema } from "../domain/next-step.js";
 import { listingSchema } from "../domain/status-views.js";
@@ -183,6 +184,8 @@ const actionableNodeSchema = z.strictObject({
   blocker: z.string().optional()
 });
 const executionStatusSchema = z.strictObject({
+  decisionAuthority: decisionAuthoritySchema.optional(),
+  decisions: z.array(decisionSummarySchema).optional(),
   execution: z.strictObject({
     executionId: z.string(),
     trackId: z.string(),
@@ -388,12 +391,14 @@ const executionStartOutputSchema = z.strictObject({
     effectiveMode: z.enum(["parallel", "sequential"]),
     approvalMode: z.enum(EXECUTION_APPROVAL_MODES),
     approvalPolicyVersion: z.number().int().optional(),
+    decisionAuthority: decisionAuthoritySchema.optional(),
     maxWorkers: z.number().int(),
     nodeCount: z.number().int()
   }),
   derivedStatus: schedulerSchema
 });
 const checkpointOutputSchema = z.strictObject({
+  decisions: z.array(decisionSummarySchema).optional(),
   commandStatus: z.literal("applied"),
   path: pathSchema,
   transition: transitionSchema,

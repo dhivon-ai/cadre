@@ -1,3 +1,5 @@
+import { decisionBaseline } from "./design.js";
+import { carryPendingDecisions, decisionPolicySchema, summarizeDecisions, type DecisionSummary, decisionBlockedNodes, requireDecisionsResolved, updateDecision, validateDecisions, type DecisionPolicy, type DecisionAuthority, type Decision, type DecisionInput, type DecisionResolution } from "./decisions.js";
 import { APPROVAL_POLICY_VERSION, EXECUTION_APPROVAL_MODES, resolveApprovalMode, requireExecutionAuthority, type ExecutionApprovalMode, type ApprovalModeMigration } from "./approval-policy.js";
 import { requireReviewProgress, type AutonomousReview } from "./autonomous-review.js";
 export { EXECUTION_APPROVAL_MODES, type ExecutionApprovalMode } from "./approval-policy.js";
@@ -43,6 +45,10 @@ export interface ExecutionNode {
 }
 
 export interface ExecutionJournal {
+  previousExecutionId?: string;
+  decisionAuthority?: DecisionAuthority;
+  decisions?: Decision[];
+  decisionHistory?: Decision[];
   executionContract?: "cohesive-v1";
   schemaVersion: number;
   executionId: string;
@@ -66,6 +72,7 @@ export interface ExecutionJournal {
 }
 
 interface ExecutionOperation {
+  decisionAuthority?: DecisionAuthority;
   action: "implement";
   checkpoint: string;
   baseCommit: string;
@@ -95,6 +102,7 @@ interface ExecutionTrackState {
 }
 
 export interface ExecutionStartInput {
+  decisionPolicy?: DecisionPolicy;
   projectRoot: string;
   trackId: string;
   executionId: string;
@@ -107,6 +115,7 @@ export interface ExecutionStartInput {
 }
 
 export interface ExecutionStartRequest {
+  decisionPolicy?: DecisionPolicy;
   projectRoot: string;
   trackId: string;
   requestedMode?: "parallel" | "sequential";
@@ -127,6 +136,7 @@ export function deriveExecutionStartInput(input: ExecutionStartRequest): Executi
     requestedMode,
     effectiveMode: requestedMode,
     ...(input.approvalMode ? { approvalMode: input.approvalMode } : {}),
+    ...(input.decisionPolicy ? { decisionPolicy: input.decisionPolicy } : {}),
     maxWorkers: input.maxWorkers ?? previous?.maxWorkers ?? 3,
     baseCommit: resolveGitCommit(input.projectRoot),
     approvedAt: startedAt
@@ -184,6 +194,8 @@ export interface ExecutionSchedulerView {
 }
 
 export interface ExecutionStatusView {
+  decisionAuthority?: DecisionAuthority;
+  decisions?: DecisionSummary[];
   execution: {
     executionId: string;
     trackId: string;
@@ -358,7 +370,25 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
       nodes[id] = structuredClone(old);
     }
   }
+  const baseline = decisionBaseline(input.projectRoot, input.trackId);
+  const previous = state.lastExecution?.executionId ? readExecution(input.projectRoot, input.trackId, state.lastExecution.executionId) : undefined;
+  if (previous) {
+    validateDecisions(previous);
+    if (JSON.stringify(previous.decisionAuthority) !== JSON.stringify(state.lastExecution?.decisionAuthority)) throw new Error("Previous decision authority differs from its persisted execution binding");
+  }
+  const inherited = previous?.decisionAuthority?.baseline === baseline ? previous.decisionAuthority : undefined;
+  const decisionPolicy = decisionPolicySchema.parse(input.decisionPolicy ?? inherited?.policy ?? "ask");
+  if (decisionPolicy === "technical-autopilot") {
+    const project = JSON.parse(readSafeArtifact(input.projectRoot, ".cadre/project.json"));
+    if (project.templateSetVersion !== "v9" || !readSafeArtifact(input.projectRoot, ".cadre/workflow.md").includes("<!-- cadre:decisions:v1 -->")) throw new Error("Technical Autopilot requires approved Refresh to the v9 workflow contract");
+  }
+  const decisionAuthority: DecisionAuthority = input.decisionPolicy === undefined && inherited ? inherited : {
+    policyVersion: 1, policy: decisionPolicy, originExecutionId: input.executionId,
+    authorizedAt: input.approvedAt, authorization: input.decisionPolicy ? "Explicit implementation invocation" : "Default ask policy", baseline
+  };
   const journal: ExecutionJournal = {
+    decisionAuthority, decisions: carryPendingDecisions(previous, Object.values(nodes).filter((node) => node.kind === "task" && node.status !== "completed").map((node) => node.id)),
+    ...(previous ? { previousExecutionId: previous.executionId } : {}),
     executionContract: "cohesive-v1",
     schemaVersion: 1,
     executionId: input.executionId,
@@ -393,6 +423,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
     }
   }
   const operation: ExecutionOperation = {
+    decisionAuthority,
     action: "implement",
     checkpoint: "approved",
     baseCommit: input.baseCommit,
@@ -434,8 +465,8 @@ export function applyExecutionStart(
   proposalDigest: string,
   preparedProposal?: ExecutionProposal
 ): ExecutionProposal & { derivedStatus: ExecutionDerivedStatus } {
-  const proposal = preparedProposal ?? previewExecutionStart(input);
-  if (proposal.digest !== proposalDigest) throw new Error("execution proposal is stale; preview it again");
+  const proposal = previewExecutionStart(input);
+  if (proposal.digest !== proposalDigest || preparedProposal && preparedProposal.digest !== proposal.digest) throw new Error("execution proposal is stale; preview it again");
   proposal.buildCachePath = executionBuildCache(input.projectRoot, input.trackId, input.executionId);
   if (lstatSync(proposal.statePath).isSymbolicLink()) throw new Error("refusing to start execution through a state symbolic link");
   mkdirSync(dirname(proposal.journalPath), { recursive: true });
@@ -469,7 +500,19 @@ export function requireTrackExecutionAuthority(projectRoot: string, trackId: str
   const journal = readExecution(projectRoot, trackId, executionId);
   const state = journal.approvalMode === "autonomous"
     ? JSON.parse(readSafeArtifact(projectRoot, `.cadre/tracks/${trackId}/state.json`)) as ExecutionTrackState : {};
+  requireDecisionBaseline(projectRoot, journal);
   return requireExecutionAuthority(journal, state);
+}
+
+export function requireDecisionBaseline(root: string, journal: ExecutionJournal): void {
+  validateDecisions(journal);
+  const state = JSON.parse(readSafeArtifact(root, `.cadre/tracks/${journal.trackId}/state.json`));
+  const binding = state.operation?.action === "implement" ? state.operation : state.lastExecution;
+  if (journal.decisionAuthority && (binding?.executionId !== journal.executionId
+    || JSON.stringify(binding.decisionAuthority) !== JSON.stringify(journal.decisionAuthority))) throw new Error("Decision authority differs from its persisted execution binding");
+  if (journal.decisionAuthority && journal.decisionAuthority.baseline !== decisionBaseline(root, journal.trackId)) {
+    throw new Error("Approved decision baseline changed; use revision and explicitly reassess delegation");
+  }
 }
 
 const ALLOWED_TRANSITIONS: Record<ExecutionNodeStatus, ExecutionNodeStatus[]> = {
@@ -513,6 +556,7 @@ export interface ExecutionNodesUpdateInput {
 
 function applyNodeTransition(journal: ExecutionJournal, input: ExecutionNodeUpdate): void {
   if (journal.status !== "in_progress") throw new Error("execution is not in progress");
+  if (!["blocked", "conflicted"].includes(input.status)) requireDecisionsResolved(journal, input.nodeId, input.status === "running");
   const node = journal.nodes[input.nodeId];
   if (!node) throw new Error(`unknown execution node ${input.nodeId}`);
   if (node.status === "completed" && input.status === "completed" && Object.keys(input).every((key) => key === "nodeId" || key === "status")) return;
@@ -648,6 +692,7 @@ export function previewExecutionNodesUpdate(input: ExecutionNodesUpdateInput): {
     && !(update.status === "integrated" && journal.nodes[update.nodeId]?.status === "integrated"))) {
     requireExecutionAuthority(journal, journal.approvalMode === "autonomous" ? JSON.parse(readSafeArtifact(input.projectRoot, `.cadre/tracks/${input.trackId}/state.json`)) as ExecutionTrackState : {});
   }
+  if (input.updates.some((update) => update.status !== "blocked")) requireDecisionBaseline(input.projectRoot, journal);
   for (const update of input.updates) applyNodeTransition(journal, update);
   return { path: journalPath, journal, digest: hash({ currentBody, journal }) };
 }
@@ -693,9 +738,10 @@ export function applyExecutionNodeUpdate(input: ExecutionNodeUpdateInput, propos
 }
 
 function deriveExecutionStatus(journal: ExecutionJournal): ExecutionDerivedStatus {
+  const decisionBlocked = decisionBlockedNodes(journal);
   const completed = new Set(Object.values(journal.nodes).filter((node) => node.status === "completed").map((node) => node.id));
   const ready = Object.values(journal.nodes).filter(
-    (node) => node.status === "pending" && node.dependencies.every((dependency) => completed.has(dependency))
+    (node) => node.status === "pending" && (node.kind === "phase" ? !node.dependencies.some((id) => decisionBlocked.has(id)) : !decisionBlocked.has(node.id)) && node.dependencies.every((dependency) => completed.has(dependency))
   );
   const eventGuidance = Object.fromEntries(Object.values(journal.nodes).map((node) => {
     const allowed: Array<{ event: ExecutionCheckpointEvent; requiredFields: string[] }> = [];
@@ -727,11 +773,16 @@ function deriveExecutionStatus(journal: ExecutionJournal): ExecutionDerivedStatu
     }
     if (node.status === "blocked") allowed.push({ event: "resume", requiredFields: [] });
     if (node.status !== "completed") allowed.push({ event: "block", requiredFields: ["blocker"] });
+    if (decisionBlocked.has(node.id)) {
+      const startPhase = node.kind === "phase" && !node.dependencies.some((id) => decisionBlocked.has(id));
+      for (let i = allowed.length - 1; i >= 0; i--) if (allowed[i]!.event !== "block" && !(startPhase && allowed[i]!.event === "start")) allowed.splice(i, 1);
+    }
+    if ((journal.decisions ?? []).some((item) => item.status === "pending" && item.affectedTasks.includes(node.id))) allowed.push({ event: "resolve_decision", requiredFields: ["decisionId", "expectedDecisionDigest", "resolution"] });
     return [node.id, { currentStatus: node.status, allowed }];
   }));
   return {
     ...(journal.executionContract === "cohesive-v1" ? { readyGroups: Object.values(journal.nodes).filter((node) => node.commitGroup
-      && node.status === "pending" && journal.nodes[node.phaseId]?.status === "running"
+      && !decisionBlocked.has(node.id) && node.status === "pending" && journal.nodes[node.phaseId]?.status === "running"
       && groupTaskOrder(journal, node)[0] === node.id)
       .map((node) => ({ id: node.commitGroup!, phaseId: node.phaseId, tasks: groupTaskOrder(journal, node) }))
       .filter((group) => group.tasks.every((id) => journal.nodes[id]!.dependencies.every((dependency) => group.tasks.includes(dependency) || completed.has(dependency)))) } : {}),
@@ -741,7 +792,7 @@ function deriveExecutionStatus(journal: ExecutionJournal): ExecutionDerivedStatu
         && (!node.commitGroup || groupTaskOrder(journal, node)[0] === node.id && groupTaskOrder(journal, node).every((id) => journal.nodes[id]!.dependencies.every((dependency) => groupTaskOrder(journal, node).includes(dependency) || completed.has(dependency))))
     ).map((node) => node.id),
     active: Object.values(journal.nodes).filter((node) => !["pending", "completed", "blocked"].includes(node.status)).map((node) => node.id),
-    blocked: Object.values(journal.nodes).filter((node) => node.status === "blocked").map((node) => node.id),
+    blocked: Object.values(journal.nodes).filter((node) => node.status === "blocked" || decisionBlocked.has(node.id)).map((node) => node.id),
     eventGuidance
   };
 }
@@ -809,6 +860,8 @@ export function compactExecutionStatus(journal: ExecutionJournal, nodeId?: strin
       startedAt: journal.startedAt,
       completedAt: journal.completedAt
     },
+    ...(journal.decisionAuthority ? { decisionAuthority: journal.decisionAuthority } : {}),
+    ...(journal.decisions ? { decisions: summarizeDecisions(journal.decisions) } : {}),
     counts,
     actionableNodes,
     ...(nodeId ? { node: journal.nodes[nodeId]! } : {}),
@@ -824,11 +877,15 @@ export function executionStatus(projectRoot: string, trackId: string, executionI
 }
 
 export const EXECUTION_CHECKPOINT_EVENTS = [
-  "start", "record_commit", "record_integration", "record_verification", "complete_group", "complete", "block", "resume"
+  "start", "record_commit", "record_integration", "record_verification", "complete_group", "complete", "block", "resume", "record_decision", "resolve_decision"
 ] as const;
 export type ExecutionCheckpointEvent = typeof EXECUTION_CHECKPOINT_EVENTS[number];
 
 export interface ExecutionCheckpointInput {
+  decision?: DecisionInput;
+  decisionId?: string;
+  expectedDecisionDigest?: string;
+  resolution?: DecisionResolution;
   tasks?: Array<{ nodeId: string; verification: string; authorization: string; handoff: Handoff }>;
   projectRoot: string;
   trackId: string;
@@ -1001,6 +1058,14 @@ export function previewExecutionCheckpoint(input: ExecutionCheckpointInput): Ret
   const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
   const from = journal.nodes[input.nodeId]?.status;
   if (!from) throw new Error(`unknown execution node ${input.nodeId}`);
+  if (["record_decision", "resolve_decision"].includes(input.event)) {
+    if (input.event === "resolve_decision") requireTrackExecutionAuthority(input.projectRoot, input.trackId, input.executionId);
+    const before = JSON.stringify(journal);
+    updateDecision(journal, input, input.projectRoot);
+    return { path: executionPaths(input.projectRoot, input.trackId, input.executionId).journalPath,
+      journal, digest: hash({ before, journal }),
+      transition: { nodeId: input.nodeId, event: input.event, from, through: [], to: from, checkpoint: journal.checkpoint } };
+  }
   const updates = checkpointUpdates(journal, input);
   const proposal = previewExecutionNodesUpdate({
     projectRoot: input.projectRoot,
@@ -1027,40 +1092,12 @@ export function applyExecutionCheckpoint(
   proposalDigest: string,
   preparedProposal?: ReturnType<typeof previewExecutionCheckpoint>
 ): ReturnType<typeof applyExecutionNodesUpdate> & { transition: ExecutionTransitionReceipt } {
-  if (preparedProposal) {
-    if (preparedProposal.digest !== proposalDigest) {
-      throw new Error("execution nodes proposal is stale; preview it again");
-    }
-    writeJournalAtomically(preparedProposal.path, preparedProposal.journal);
-    return {
-      path: preparedProposal.path,
-      journal: preparedProposal.journal,
-      derivedStatus: deriveExecutionStatus(preparedProposal.journal),
-      transition: preparedProposal.transition
-    };
-  }
-  const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
-  const from = journal.nodes[input.nodeId]?.status;
-  if (!from) throw new Error(`unknown execution node ${input.nodeId}`);
-  const updates = checkpointUpdates(journal, input);
-  const applied = applyExecutionNodesUpdate({
-    projectRoot: input.projectRoot,
-    trackId: input.trackId,
-    executionId: input.executionId,
-    updates
-  }, proposalDigest);
-  const statuses = updates.map((update) => update.status);
-  return {
-    ...applied,
-    transition: {
-      nodeId: input.nodeId,
-      event: input.event,
-      from,
-      through: statuses.slice(0, -1),
-      to: statuses.at(-1)!,
-      checkpoint: applied.journal.checkpoint
-    }
-  };
+  // Revalidate at apply, including decision/evidence changes after a preview.
+  const proposal = previewExecutionCheckpoint(input);
+  if (proposal.digest !== proposalDigest || preparedProposal && preparedProposal.digest !== proposal.digest) throw new Error("execution nodes proposal is stale; preview it again");
+  writeJournalAtomically(proposal.path, proposal.journal);
+  return { path: proposal.path, journal: proposal.journal,
+    derivedStatus: deriveExecutionStatus(proposal.journal), transition: proposal.transition };
 }
 
 export interface ExecutionFinishInput {
@@ -1145,6 +1182,8 @@ export function previewExecutionFinish(input: ExecutionFinishInput): ExecutionFi
     && (journal.headCommit !== input.headCommit || journal.completedAt !== input.completedAt)) {
     throw new Error("completed execution journal disagrees with the requested completion");
   }
+  requireDecisionBaseline(input.projectRoot, journal);
+  requireDecisionsResolved(journal);
   const unfinished = Object.values(journal.nodes).filter((node) => node.status !== "completed");
   if (unfinished.length) throw new Error(`execution has unfinished nodes: ${unfinished.map((node) => node.id).join(", ")}`);
   const commits = [
@@ -1195,6 +1234,7 @@ export function previewExecutionFinish(input: ExecutionFinishInput): ExecutionFi
     lastExecution: {
       executionId: input.executionId,
       journal: journalRelative(input.executionId),
+      ...(journal.decisionAuthority ? { decisionAuthority: journal.decisionAuthority } : {}),
       approvalMode: journal.approvalMode ?? "governed",
       approvalPolicyVersion: journal.approvalPolicyVersion ?? 1,
       planRevision: journal.planRevision,
@@ -1240,6 +1280,9 @@ export function applyExecutionFinish(
   proposalDigest: string,
   preparedProposal?: ExecutionFinishProposal
 ): ExecutionFinishProposal {
+  const currentJournal = readExecution(input.projectRoot, input.trackId, input.executionId);
+  requireDecisionBaseline(input.projectRoot, currentJournal);
+  requireDecisionsResolved(currentJournal);
   const proposal = preparedProposal ?? previewExecutionFinish(input);
   if (proposal.digest !== proposalDigest) throw new Error("execution completion proposal is stale; preview it again");
   if (lstatSync(proposal.journalPath).isSymbolicLink()
@@ -1305,6 +1348,8 @@ export function validateExecutionJournal(
     errors.push(`${state.trackId}: invalid execution journal (${error instanceof Error ? error.message : String(error)})`);
     return;
   }
+  try { validateDecisions(journal); } catch (error) { errors.push(`${state.trackId}: ${String(error)}`); }
+  if (journal.decisionAuthority && JSON.stringify(reference.decisionAuthority) !== JSON.stringify(journal.decisionAuthority)) errors.push(`${state.trackId}: decision authority does not match its execution binding`);
   if (journal.schemaVersion !== 1) errors.push(`${state.trackId}: unsupported execution schemaVersion`);
   if (!["in_progress", "completed", "superseded"].includes(journal.status)) errors.push(`${state.trackId}: invalid execution status`);
   if (journal.trackId !== state.trackId) errors.push(`${state.trackId}: execution journal trackId mismatch`);

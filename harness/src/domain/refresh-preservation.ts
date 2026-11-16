@@ -28,7 +28,7 @@ export function requireRefreshPreservation(root: string, files: PromotionFile[],
       }
       continue; // The revision derivation and journal guard own scope supersession.
     }
-    for (const field of ["trackId", "title", "type", "status", "checkpoint", "dependencies", "artifactProgress", "lastExecution", "reviewCycles"] as const) {
+    for (const field of ["trackId", "title", "type", "status", "checkpoint", "dependencies", "artifactProgress", "design", "lastExecution", "reviewCycles"] as const) {
       if (!isDeepStrictEqual(previous[field], proposed[field])) throw new Error(`Context-only refresh must preserve ${field}; use the approved review or revision transition`);
     }
     const reference = history.at(-1)?.commit, expected = {...previous.commits};

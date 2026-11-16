@@ -28,7 +28,9 @@ export function requireRevisionPreservation(root: string, previous: TrackState, 
   const graph = nextPlan === null ? null : parsePlanContent(nextPlan, parent + "plan.md");
   const specChanged = spec !== undefined && spec.content !== before(spec.path);
   const graphChanged = graph?.digest !== oldGraph?.digest;
-  const changed = specChanged || graphChanged || !isDeepStrictEqual(previous.dependencies, proposed.dependencies);
+  const design = files.find((file) => file.path === parent + "design.md");
+  const designChanged = !isDeepStrictEqual(previous.design, proposed.design) || design !== undefined && design.content !== before(design.path);
+  const changed = specChanged || designChanged || graphChanged || !isDeepStrictEqual(previous.dependencies, proposed.dependencies);
   if (!changed && proposed.revision === previous.revision && !records.length) return;
   if (previous.status === "drafting-plan") {
     if (previous.commits?.plan || proposed.status !== "drafting-plan" || proposed.checkpoint !== "drafting-plan"
@@ -52,6 +54,7 @@ export function requireRevisionPreservation(root: string, previous: TrackState, 
   if (record.before === undefined ? existsSync(join(root, record.path)) : record.before !== null) {
     throw new Error("Preserve existing revision records; retain intent for approved repair with a fresh record");
   }
+  if (designChanged && !graphChanged) throw new Error("Design change requires a reassessed plan revision");
   const oldSpec = oldGraph?.specRevision ?? 1, oldPlan = oldGraph?.planRevision ?? 0;
   if (!graph || (specChanged && graph.specRevision !== oldSpec + 1)
     || (graphChanged && (graph.planRevision !== oldPlan + 1

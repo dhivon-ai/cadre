@@ -1,3 +1,5 @@
+import { requireDecisionsResolved } from "./decisions.js";
+import { requireDecisionBaseline } from "./execution.js";
 import { phase } from "../telemetry/runtime.js";
 import { resolveApprovalMode } from "./approval-policy.js";
 import { createHash } from "node:crypto";
@@ -110,6 +112,9 @@ export function previewWorktreeCreate(input: WorktreeCreateInput): {
 } {
   return phase("worktree.create", () => {
   const root = assertRepository(input.projectRoot);
+  const journal = readExecution(root, input.trackId, input.executionId);
+  requireDecisionBaseline(root, journal);
+  requireDecisionsResolved(journal, input.nodeId, true);
   const target = targetIdentity(root, input);
   const baseCommit = git(target.path, ["rev-parse", "HEAD^{commit}"]).stdout.trim();
   if (!SHA.test(baseCommit)) throw new Error("baseCommit does not resolve to a commit");
@@ -141,7 +146,7 @@ export function applyWorktreeCreate(
   preparedProposal?: ReturnType<typeof previewWorktreeCreate>
 ): ReturnType<typeof previewWorktreeCreate> {
   return phase("worktree.create", () => {
-  const proposal = preparedProposal ?? previewWorktreeCreate(input);
+  const proposal = previewWorktreeCreate(input);
   if (proposal.digest !== proposalDigest) throw new Error("worktree proposal is stale; preview it again");
   if (proposal.existing) return proposal;
   const existingBranch = branchHead(proposal.projectRoot, proposal.branch);
@@ -230,6 +235,9 @@ function journalNode(input: WorktreeIntegrationInput): { node: ExecutionNode; no
 }
 
 function assertJournalAllowsIntegration(input: WorktreeIntegrationInput): void {
+  const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
+  requireDecisionBaseline(input.projectRoot, journal);
+  requireDecisionsResolved(journal, input.nodeId);
   const { node, nodes } = journalNode(input);
   if (!["committed", "integrating"].includes(node.status)) {
     throw new Error(`${input.nodeId} must be committed or integrating in the execution journal before integration`);

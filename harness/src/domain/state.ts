@@ -1,3 +1,5 @@
+import type { DecisionAuthority } from "./decisions.js";
+import { readTrackDesign, type DesignAssessment } from "./design.js";
 import { bindProject, observeProject, phase } from "../telemetry/runtime.js";
 import { inspectQuickHistory, quickConsolidated } from "./quick-history.js";
 import { inspectOnce, readInspectionText as readFileSync, readInspectionJson, type InspectionMetrics } from "./inspection.js";
@@ -45,6 +47,7 @@ export interface ReviewCycle {
 }
 
 export interface TrackState {
+  design?: DesignAssessment;
   schemaVersion: number;
   trackId: string;
   title: string;
@@ -53,10 +56,11 @@ export interface TrackState {
   checkpoint?: string;
   revision?: number;
   dependencies?: string[];
-  commits?: { spec?: string | null; plan?: string | null; dependencyContext?: string | null };
+  commits?: { spec?: string | null; plan?: string | null; dependencyContext?: string | null; design?: string | null };
   artifactProgress?: string[];
   operation?: OperationState | null;
   lastExecution?: {
+    decisionAuthority?: DecisionAuthority;
     executionId?: string;
     journal?: string;
     approvalMode?: string;
@@ -516,6 +520,7 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
     collectCommitReferences(state, `${track.id}/state.json`, commitReferences);
     const trackRoot = join(root, track.location);
     validateTrackApprovalPolicy(state, errors, warnings);
+    try { readTrackDesign(projectRoot, `.cadre/${track.location}`, state); } catch (error) { errors.push(`${track.id}: ${String(error)}`); }
     validateTrackOperation(state, `${track.id} state`, errors, trackRoot);
     if (Object.hasOwn(state, "activePhase") || Object.hasOwn(state, "activeTask")) {
       errors.push(`${track.id}: activePhase and activeTask are redundant; derive active nodes from the execution journal`);
@@ -559,7 +564,7 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
     );
     if (existsSync(learningPath)) {
       const memory = inspectMemory({ trackId: track.id, path: learningPath, body: readFileSync(learningPath, "utf8"),
-        graph: planGraph, required: ["v3", "v4", "v5", "v6", "v7", "v8"].includes(project.templateSetVersion ?? "") && !["drafting-spec", "drafting-plan"].includes(track.status),
+        graph: planGraph, required: ["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? "") && !["drafting-spec", "drafting-plan"].includes(track.status),
         historical: ["completed", "archived"].includes(track.status),
         readPattern: (path) => readSafeArtifact(projectRoot, `.cadre/${path}`) });
       errors.push(...memory.errors);

@@ -40,8 +40,10 @@ for (const clientName of ["codex", "claude-code", "zed"]) for (const requestedMo
       approvedArtifactHashes: inspected.files, artifactProgress: [], approvalDigest: inspected.digest, approvedAt: new Date().toISOString()};
     const temporary = {...original, operation, lastExecution: {executionId: id, journal: path, planRevision: journal.planRevision,
       graphDigest: journal.graphDigest, headCommit: journal.headCommit, completedAt: journal.completedAt,
-      approvalMode: journal.approvalMode, approvalPolicyVersion: journal.approvalPolicyVersion}};
+      approvalMode: journal.approvalMode, approvalPolicyVersion: journal.approvalPolicyVersion,
+      ...(journal.decisionAuthority ? {decisionAuthority: journal.decisionAuthority} : {})}};
     write(root, ".cadre/tracks/sample/state.json", json(temporary));
+    assert.deepEqual(validateProject(root).errors, [], "temporary revert binding must survive interrupted preflight");
     git(root, "revert", "--no-edit", product); operation.revertCommits.push(git(root, "rev-parse", "HEAD"));
     write(root, ".cadre/tracks/sample/state.json", json({...temporary, operation}));
     files["reverts/revert-task.json"] = json({...operation, reconciliationCommit: null});

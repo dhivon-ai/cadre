@@ -52,6 +52,7 @@ export const TEMPLATE_IDS = [
   "styleguide/typescript",
   "track/bug",
   "track/dependency-context",
+  "track/design",
   "track/execution",
   "track/learning",
   "track/plan",
@@ -64,6 +65,7 @@ export const TEMPLATE_IDS = [
 
 const TEMPLATE_ARTIFACT_PATHS: Partial<Record<(typeof TEMPLATE_IDS)[number], string>> = {
   "quick/record": "quick/<id>.json",
+  "track/design": "design.md",
   "track/bug": "bugs/review-<cycle>.md",
   "track/dependency-context": "dependency-context.json",
   "track/revision": "revisions/revision-<id>.md",

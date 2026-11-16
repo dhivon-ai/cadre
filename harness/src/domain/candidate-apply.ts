@@ -1,3 +1,4 @@
+import { validateDesign } from "./design.js";
 import { phase } from "../telemetry/runtime.js";
 import { selectRefreshTracks, refreshArchiveFiles, relocateDependencyContext, requireRefreshArchives } from "./refresh-archive.js";
 import { previewQuick } from "./quick.js";
@@ -44,13 +45,13 @@ export interface CandidateApplyInput {
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 function allowed(input: CandidateApplyInput, path: string): boolean {
-  if (input.workflow === "refresh") return /^(?:project\.json|\.gitignore|(?:product|guidelines|workflow|tech-stack)\.md|(?:styleguides|patterns)\/[a-z0-9-]+\.md|refreshes\/[a-z0-9-]+\.(?:md|json)|tracks\/[a-z0-9-]+\/(?:state\.json|spec\.md|plan\.md|learning\.md|dependency-context\.json|revisions\/revision-[a-z0-9-]+\.md|executions\/execution-[a-zA-Z0-9-]+\.json))$/.test(path);
-  if (input.workflow === "revise" && /^tracks\/[a-z0-9-]+\/(?:state\.json|spec\.md|plan\.md|learning\.md|dependency-context\.json|revisions\/revision-[a-z0-9-]+\.md)$/.test(path)) return true;
+  if (input.workflow === "refresh") return /^(?:project\.json|\.gitignore|(?:product|guidelines|workflow|tech-stack)\.md|(?:styleguides|patterns)\/[a-z0-9-]+\.md|refreshes\/[a-z0-9-]+\.(?:md|json)|tracks\/[a-z0-9-]+\/(?:state\.json|spec\.md|design\.md|plan\.md|learning\.md|dependency-context\.json|revisions\/revision-[a-z0-9-]+\.md|executions\/execution-[a-zA-Z0-9-]+\.json))$/.test(path);
+  if (input.workflow === "revise" && /^tracks\/[a-z0-9-]+\/(?:state\.json|spec\.md|design\.md|plan\.md|learning\.md|dependency-context\.json|revisions\/revision-[a-z0-9-]+\.md)$/.test(path)) return true;
   const owner = input.candidateId.slice(input.workflow.length + 1), parent = `tracks/${owner}/`;
   if (!path.startsWith(parent)) return false;
   const file = path.slice(parent.length);
   if (/^(?:state\.json|learning\.md|plan\.md|dependency-context\.json)$/.test(file)) return true;
-  if (["track", "revise"].includes(input.workflow) && file === "spec.md") return true;
+  if (["track", "revise"].includes(input.workflow) && ["spec.md", "design.md"].includes(file)) return true;
   if (input.workflow === "revise" && /^revisions\/revision-[a-z0-9-]+\.md$/.test(file)) return true;
   if (input.workflow === "review" && /^(?:bugs\/(?:review|bug)-[0-9]+\.md|reviews\/loop-[0-9]+\.json)$/.test(file)) return true;
   return input.workflow === "revert" && /^(?:executions\/execution-[a-zA-Z0-9-]+\.json|reverts\/revert-[a-z0-9-]+\.(?:json|md))$/.test(file);
@@ -138,7 +139,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const modified = (file: string) => original.has(`${parent}/${file}`)
       && (!existsSync(join(root, ".cadre", parent, file)) || original.get(`${parent}/${file}`) !== readSafeArtifact(root, `.cadre/${parent}/${file}`));
     const refreshRevision = input.workflow === "refresh" && previous
-      && (recordAuthored || !isDeepStrictEqual(state.dependencies, previous.dependencies) || modified("spec.md") || original.has(`${parent}/plan.md`)
+      && (recordAuthored || !isDeepStrictEqual(state.dependencies, previous.dependencies) || modified("spec.md") || modified("design.md") || !isDeepStrictEqual(state.design, previous.design) || original.has(`${parent}/plan.md`)
         && (!existsSync(join(root, ".cadre", parent, "plan.md")) || parsePlanContent(original.get(`${parent}/plan.md`)!, `${parent}/plan.md`).digest
           !== parsePlanContent(readSafeArtifact(root, `.cadre/${parent}/plan.md`), `${parent}/plan.md`).digest));
     if (input.workflow === "review" && previous?.autonomousReview) {
@@ -166,6 +167,11 @@ export function previewCandidateApply(input: CandidateApplyInput) {
         ...((input.workflow === "refresh" ? modified("spec.md") : overlay.has(`${parent}/spec.md`)) ? { spec: reference } : {}),
         ...((input.workflow === "refresh" ? modified("plan.md") : overlay.has(`${parent}/plan.md`)) ? { plan: reference } : {}) };
     }
+    const designPath = `${parent}/design.md`;
+    const designBody = overlay.has(designPath) || existsSync(join(root, ".cadre", designPath)) ? read(designPath) : null;
+    validateDesign(state, designBody, project.templateSetVersion === "v9" && ["track", "revise"].includes(input.workflow));
+    if (modified("design.md")) state.commits = { ...state.commits, design: reference };
+    if (previous && !["track", "revise", "refresh"].includes(input.workflow) && !isDeepStrictEqual(previous.design, state.design)) throw new Error("Design assessment changes require revision");
     if (overlay.has(`${parent}/dependency-context.json`)) state.commits = { ...state.commits, dependencyContext: reference };
     if (input.workflow === "track") {
       if (previous && !["drafting-spec", "drafting-plan"].includes(previous.status)) throw new Error("Track already has an approved baseline");
@@ -177,7 +183,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
       if (state.status !== "in_progress") throw new Error("Review remediation requires proposed in_progress state; Autonomous derives it from the next-cycle loop snapshot, other modes must stage state.json");
     }
     if (refreshRevision || input.workflow === "revise" && previous
-      && (recordAuthored || ["state.json", "spec.md", "plan.md"].some((file) => original.has(`${parent}/${file}`)))) {
+      && (recordAuthored || ["state.json", "spec.md", "design.md", "plan.md"].some((file) => original.has(`${parent}/${file}`)))) {
       const revisionArtifacts = new Map(original);
       if (input.workflow === "refresh" && !modified("spec.md")) revisionArtifacts.delete(`${parent}/spec.md`);
       state = deriveRevisionCandidate(root, previous, state, revisionArtifacts, overlay, reference,
@@ -187,7 +193,9 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     validatePlanGraph(`${parent}/plan.md`, graph, state.status, errors);
     if (errors.length) throw new Error(errors.join("; "));
     const dependencyPath = `${parent}/dependency-context.json`;
-    const context = inspectDependencyContext(root, read(dependencyPath), state.dependencies ?? [], graph.specRevision, graph.planRevision, (path) => read(path.replace(/^\.cadre\//, "")));
+    const dependencyBody = read(dependencyPath);
+    if (project.templateSetVersion === "v9" && ["track", "revise"].includes(input.workflow) && JSON.parse(dependencyBody).schemaVersion !== 2) throw new Error("New/revised v9 tracks require dependency-context schemaVersion 2");
+    const context = inspectDependencyContext(root, dependencyBody, state.dependencies ?? [], graph.specRevision, graph.planRevision, (path) => read(path.replace(/^\.cadre\//, "")));
     if (selectedTracks.length) {
       const relocated = relocateDependencyContext(context, selectedTracks);
       if (!isDeepStrictEqual(context, relocated)) {

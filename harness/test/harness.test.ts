@@ -56,7 +56,7 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const templateRoot = join(root, "templates", "v5", "init");
 const legacyTemplateRoot = join(root, "templates", "v1", "init");
-const providerRoot = join(root, "templates", "v8");
+const providerRoot = join(root, "templates", "v9");
 
 test("published v1 templates remain byte-for-byte immutable", () => {
   const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true })
@@ -1690,8 +1690,8 @@ test("installer prepares a shared three-client payload", async () => {
   assert.equal(codexManifest.version, `${CADRE_RUNTIME_VERSION}+codex.test-build`);
   assert.equal(claudeManifest.version, `${CADRE_RUNTIME_VERSION}+claude.test-build`);
   assert.ok(existsSync(join(pluginRoot, "dist", "cadre-mcp.mjs")));
-  assert.ok(existsSync(join(pluginRoot, "templates", "v8", "track", "spec.md")));
-  assert.ok(existsSync(join(pluginRoot, "templates", "v8", "init", "gitignore.template")));
+  assert.ok(existsSync(join(pluginRoot, "templates", "v9", "track", "spec.md")));
+  assert.ok(existsSync(join(pluginRoot, "templates", "v9", "init", "gitignore.template")));
   assert.ok(existsSync(join(pluginRoot, "agents", "cadre-phase-worker.md")));
   assert.ok(existsSync(join(pluginRoot, "agents", "cadre-task-worker.md")));
   assert.equal(existsSync(join(pluginRoot, "scripts")), false);
@@ -1727,7 +1727,7 @@ test("installer prepares a shared three-client payload", async () => {
     assert.ok(tools.tools.some((tool) => tool.name === "project_status"));
     const resources = await client.listResources();
     assert.deepEqual(
-      resources.resources.map((resource) => resource.uri.replace("cadre://templates/v8/", "")),
+      resources.resources.map((resource) => resource.uri.replace("cadre://templates/v9/", "")),
       [...TEMPLATE_IDS]
     );
   } finally {
@@ -2026,7 +2026,7 @@ test("compiled MCP exposes versioned templates and initializes projects without 
     };
     assert.ok(checkpointSchema.required?.includes("scope"));
     assert.ok(checkpointSchema.required?.includes("action"));
-    assert.equal(checkpointSchema.properties?.action?.oneOf?.length, 8);
+    assert.equal(checkpointSchema.properties?.action?.oneOf?.length, 10);
     const checkpointVariants = checkpointSchema.properties?.action?.oneOf as Array<{
       properties?: { event?: { const?: string } }; required?: string[]; additionalProperties?: boolean;
     }>;
@@ -2075,22 +2075,22 @@ test("compiled MCP exposes versioned templates and initializes projects without 
     );
     agentVisibleResult(fallback);
     const resources = await client.listResources();
-    assert.ok(resources.resources.some((resource) => resource.uri === "cadre://templates/v8/track/spec"));
+    assert.ok(resources.resources.some((resource) => resource.uri === "cadre://templates/v9/track/spec"));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v8/track/revise-operation"
+      (resource) => resource.uri === "cadre://templates/v9/track/revise-operation"
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v8/project/refresh-operation"
+      (resource) => resource.uri === "cadre://templates/v9/project/refresh-operation"
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v8/project/gitignore"
+      (resource) => resource.uri === "cadre://templates/v9/project/gitignore"
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v8/track/revert-operation"
+      (resource) => resource.uri === "cadre://templates/v9/track/revert-operation"
     ));
 
-    const workflow = await client.readResource({ uri: "cadre://templates/v8/project/workflow" });
-    assert.equal(workflow.contents[0]?.uri, "cadre://templates/v8/project/workflow");
+    const workflow = await client.readResource({ uri: "cadre://templates/v9/project/workflow" });
+    assert.equal(workflow.contents[0]?.uri, "cadre://templates/v9/project/workflow");
     assert.match((workflow.contents[0] as { text?: string }).text ?? "", /^# Cadre Workflow/);
 
     const bundle = await client.callTool({

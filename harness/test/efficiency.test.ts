@@ -89,8 +89,8 @@ function track(root: string, grouped = false, planBody = plan(grouped)) {
     "spec.md": "# Specification\n## Functional Requirements\nImplement behavior.\n## Non-Functional Requirements\nPreserve evidence.\n## Acceptance Criteria\nTests pass.\n## Dependencies\nNone.\n## Additional Information\nNone.\n## Dependent-track impact\nNone.\n",
     "plan.md": planBody,
     "learning.md": '# Learning\n<!-- cadre:pattern-seed:start -->\n## Pattern Seed\n<!-- cadre:memory:start -->\n{"schemaVersion":1,"specRevision":1,"planRevision":1,"patterns":[]}\n<!-- cadre:memory:end -->\nNo applicable patterns.\n<!-- cadre:pattern-seed:end -->\n## Phase 1: Deliver\nPreserve authorization and verification.\n',
-    "dependency-context.json": json({ schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: [], ...dependencySources(root, []), constraints: [] }),
-    "state.json": json({ schemaVersion: 2, trackId: "sample", title: "Sample", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: { spec: null, plan: null }, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
+    "dependency-context.json": json({ schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: [], ...dependencySources(root, []), constraints: [] }),
+    "state.json": json({ schemaVersion: 2, design: {required: false, rationale: "Local fixture behavior follows existing conventions", revision: 0}, trackId: "sample", title: "Sample", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: { spec: null, plan: null }, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
   };
   prepareCandidateStage(root, "track-sample", Object.keys(files));
   for (const [path, content] of Object.entries(files)) write(root, `.cadre/stage/track-sample/${path}`, content);
@@ -107,7 +107,7 @@ const handoff = { decisions: ["Preserve required constraints"], failedApproaches
 test("stale dependency errors expose the exact repairable source fingerprint", (t) => {
   const root = fixture(t); initialize(root); track(root);
   const expected = dependencySources(root, ["sample"]);
-  const body = json({ schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: ["sample"],
+  const body = json({ schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: ["sample"],
     graphHash: "0".repeat(64), sources: [], constraints: [] });
   assert.throws(() => inspectDependencyContext(root, body, ["sample"], 1, 1), (error: unknown) => {
     assert.ok(error instanceof CadreError); assert.equal(error.code, "DEPENDENCY_CONTEXT_STALE");
@@ -371,8 +371,8 @@ test("archive rebases approved active dependency context without rewriting histo
   prepareCandidateStage(root, "track-consumer", files);
   for (const path of ["spec.md", "learning.md"]) write(root, `.cadre/stage/track-consumer/${path}`, readFileSync(join(root, ".cadre/stage/track-sample", path), "utf8"));
   write(root, ".cadre/stage/track-consumer/plan.md", plan());
-  write(root, ".cadre/stage/track-consumer/state.json", json({ schemaVersion: 2, trackId: "consumer", title: "Consumer", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: ["sample"], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] }));
-  write(root, ".cadre/stage/track-consumer/dependency-context.json", json({ schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: ["sample"], ...context, constraints: context.sources.map((source, i) => ({ id: `required-${i}`, text: "Preserve authorization and verification", sources: [source.path] })) }));
+  write(root, ".cadre/stage/track-consumer/state.json", json({ schemaVersion: 2, design: {required: false, rationale: "Preserve existing consumer contract", revision: 0}, trackId: "consumer", title: "Consumer", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: ["sample"], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] }));
+  write(root, ".cadre/stage/track-consumer/dependency-context.json", json({ schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: ["sample"], ...context, constraints: context.sources.map((source, i) => ({ id: `required-${i}`, text: "Preserve authorization and verification", sources: [source.path] })) }));
   const candidate = { projectRoot: root, candidateId: "track-consumer", workflow: "track" as const, files };
   commitReceipt(root, applyCandidate(candidate, previewCandidateApply(candidate).digest));
   prepareCandidateStage(root, "archive-dependency", []);

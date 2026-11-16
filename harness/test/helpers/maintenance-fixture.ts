@@ -44,9 +44,9 @@ export function addMaintenanceTrack(root: string, id: string, dependencies: stri
   const files = {
     "spec.md": read(root, ".cadre/tracks/sample/spec.md"), "plan.md": originalPlan,
     "learning.md": '# Learning\n<!-- cadre:pattern-seed:start -->\n## Pattern Seed\n<!-- cadre:memory:start -->\n{"schemaVersion":1,"specRevision":1,"planRevision":1,"patterns":[]}\n<!-- cadre:memory:end -->\nNo applicable patterns.\n<!-- cadre:pattern-seed:end -->\n',
-    "dependency-context.json": json({schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies, ...context,
+    "dependency-context.json": json({schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies, ...context,
       constraints: context.sources.length ? [{id: "inherited-contract", text: "Preserve verified dependency behavior", sources: context.sources.map((source) => source.path)}] : []}),
-    "state.json": json({schemaVersion: 2, trackId: id, title: id, type: "feature", status: "planned", checkpoint: "ready", revision: 1,
+    "state.json": json({schemaVersion: 2, design: {required: false, rationale: "Local fixture behavior follows existing conventions", revision: 0}, trackId: id, title: id, type: "feature", status: "planned", checkpoint: "ready", revision: 1,
       dependencies, commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: []})
   };
   prepareCandidateStage(root, input.candidateId, input.files);

@@ -37,7 +37,7 @@ function addDependent(root: string, id = "dependent") {
     "plan.md": read(root, ".cadre/tracks/sample/plan.md").replaceAll(/\[x\]/g, "[ ]").replaceAll(/ <!-- commit: [^>]+ -->/g, "").replaceAll(/- Phase completion commit: .+/g, "- Phase completion commit: pending"),
     "learning.md": read(root, ".cadre/tracks/sample/learning.md"),
     "state.json": json({...state, trackId: id, title: id, status: "planned", checkpoint: "ready", commits: {}, dependencies: ["sample"], lastExecution: null, reviewCycles: [], history: []}),
-    "dependency-context.json": json({schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: ["sample"], ...context,
+    "dependency-context.json": json({schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: ["sample"], ...context,
       constraints: [{id: "source-contract", text: "Preserve the completed source behavior", sources: context.sources.map((source) => source.path)}]})
   };
   const input = {projectRoot: root, candidateId: `track-${id}`, workflow: "track" as const, files: Object.keys(files)};
