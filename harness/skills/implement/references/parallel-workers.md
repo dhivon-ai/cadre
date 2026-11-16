@@ -13,3 +13,7 @@ Supply workers a bounded context handoff with required source paths/hashes and e
 ## Cohesive execution contract
 
 For a new cohesive-v1 execution, main may assign a whole approved commit group. Execute its internal dependencies in order, verify every task, and return individual authorization, verification and handoff evidence with one shared product commit. Never split a group across workers or independently schedule a member before the group's external dependencies. Legacy executions keep their original task boundaries. Main owns atomic complete_group, Git integration, receipts and all Cadre state. Use only the owned build-cache path main supplies. Fast-forward integration is valid provenance; do not require a merge object.
+
+## Material uncertainty
+
+Before affected edits, inspect evidence. Follow established conventions for routine details; investigate unknown facts. Stop affected work and report materially different choices to main with the question, options, recommendation, affected tasks, and source evidence. Never silently select product behavior or treat confidence as authority. Main records and resolves blocking decisions; wait for its exact resolution even under Autopilot. Preserve approved design, and distinguish these blockers from harmless follow-up questions. Continue other assigned independent work only when main authorizes it.

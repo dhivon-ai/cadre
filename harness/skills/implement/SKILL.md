@@ -41,6 +41,14 @@ Read only the references required by current state:
 
 Host security permission is distinct from Cadre approval. Request only a narrow required command permission, centralize shared network/dependency preparation in main, use existing scripts, and run independent read-only checks in parallel. A permission prompt never approves an artifact, commit, merge, or lifecycle transition.
 
+## Clarification and technical Autopilot
+
+Before affected edits, apply the clarification gate: inspect evidence and distinguish routine conventional choices, factual uncertainty to investigate, and unresolved material choices. Confidence is not authority. Ask about material choices unless the persisted decision policy delegates them; pause only affected work and continue independent ready tasks. Workers escalate to main before implementing the choice. Ordinary follow-up questions in handoffs are not blocking decision records.
+
+When a material choice arises, read `references/decisions.md`, record it before dependent edits, and resolve it through main using exact question/digest and actual authority. Read the same reference when Autopilot is requested. The explicit **Autopilot** preset selects `approvalMode: "autonomous"` and `decisionPolicy: "technical-autopilot"` at execution_start; `auto` keeps its existing Autonomous-only meaning. Default decision policy is `ask`; never infer delegation from approval mode or host permissions. New delegation requires the approved v9 workflow contract. Resume persisted authority; changing policy requires an explicitly authorized new execution at a quiescent revision boundary. Scope/design revisions require explicit reassessment and otherwise return to `ask`.
+
+Read the full approved design when present through context_read. Preserve it during implementation; record execution choices in the journal. Changed approved constraints or newly required design go through revise. Final completion approval and every existing verification requirement remain mandatory.
+
 ## Execute ready work
 
 Use the scheduler returned by the preflight or latest mutation receipt. Plan order only breaks ties.

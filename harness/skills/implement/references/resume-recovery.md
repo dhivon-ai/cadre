@@ -18,3 +18,5 @@ After an approved receipt-based revision changes the graph, reconcile its receip
 ## Cohesive execution contract
 
 For a new cohesive-v1 execution, main may assign a whole approved commit group. Execute its internal dependencies in order, verify every task, and return individual authorization, verification and handoff evidence with one shared product commit. Never split a group across workers or independently schedule a member before the group's external dependencies. Legacy executions keep their original task boundaries. Main owns atomic complete_group, Git integration, receipts and all Cadre state. Use only the owned build-cache path main supplies. Fast-forward integration is valid provenance; do not require a merge object.
+
+Restore persisted decision authority, pending choices, exact digests and resolutions before affected edits. Never interpret legacy openQuestions as resolved or as automatic blockers. Reinspect changed evidence before resolving; obtain explicit reassessment after scope/design revision. Read `decisions.md` when decision recovery is needed.
