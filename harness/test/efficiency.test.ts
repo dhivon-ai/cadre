@@ -5,7 +5,7 @@ import { applyWorktreeCreate, previewWorktreeCreate, applyWorktreeIntegration, p
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promoteOperation, receiptHash, reconcileOperation, resolveOperation, resumeOperation } from "../src/domain/operation-receipts.js";
@@ -26,6 +26,7 @@ import { createCadreServer } from "../src/mcp/server.js";
 import { describeTemplate, getTemplate } from "../src/domain/templates.js";
 import { renderTracksWithState } from "../src/domain/tracks-index.js";
 import { CADRE_RUNTIME_VERSION, isCompatibleRuntimeVersion } from "../src/domain/version.js";
+import { contentHash } from "../src/domain/memory.js";
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 function write(root: string, path: string, body: string) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), body); }
@@ -313,6 +314,23 @@ test("owned cache rejects symlink descendants and unowned content", (t) => {
   executionBuildCache(root, "sample", "cache-run");
   symlinkSync(root, join(root, ".cadre/.build-cache/cadre/escape"));
   assert.throws(() => executionBuildCache(root, "escape", "cache-run"), /symbolic|symlink/i);
+});
+
+test("execution_start through a canonical temp path accepts a legacy lexical cache owner", async (t) => {
+  const root = fixture(t); initialize(root); track(root);
+  const marker = ".cadre/.build-cache/cadre/owner.json";
+  write(root, marker, JSON.stringify({ schemaVersion: 1, owner: "cadre", project: contentHash(root) }));
+  write(root, ".cadre/.build-cache/cadre/retained.txt", "old build output");
+  const server = createCadreServer(), client = new Client({ name: "zed", version: "cache-alias-regression" });
+  const [ct, st] = InMemoryTransport.createLinkedPair(); await server.connect(st); await client.connect(ct);
+  t.after(async () => { await client.close(); await server.close(); });
+  const result = await client.callTool({ name: "execution_start", arguments: {
+    projectRoot: realpathSync(root), trackId: "sample", requestedMode: "sequential"
+  } });
+  assert.equal(result.isError, undefined, JSON.stringify(result));
+  assert.equal(JSON.parse(readFileSync(join(root, marker), "utf8")).project, contentHash(realpathSync(root)));
+  assert.equal(readFileSync(join(root, ".cadre/.build-cache/cadre/retained.txt"), "utf8"), "old build output");
+  assert.deepEqual(validateProject(root).errors, []);
 });
 
 test("context checks approval, section identity, real expiry and Unicode page/error budgets", (t) => {
