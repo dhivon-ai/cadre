@@ -126,6 +126,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const ignore = read(".gitignore");
     overlay.set(".gitignore", ignore.replace(/\s*$/, "\n") + ["/stage/", "/.build-cache/cadre/"].filter((line) => !ignore.split(/\r?\n/).includes(line)).map((line) => `${line}\n`).join(""));
   }
+  const templateSetVersion = JSON.parse(read("project.json")).templateSetVersion;
   for (const id of trackIds) {
     const parent = `tracks/${id}`, path = `${parent}/state.json`;
     let state = JSON.parse(read(path));
@@ -169,7 +170,11 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     }
     const designPath = `${parent}/design.md`;
     const designBody = overlay.has(designPath) || existsSync(join(root, ".cadre", designPath)) ? read(designPath) : null;
-    validateDesign(state, designBody, project.templateSetVersion === "v9" && ["track", "revise"].includes(input.workflow));
+    // Revisions adopt the resulting contract, including those bundled with Refresh.
+    // Context-only maintenance leaves historical track contracts unchanged.
+    const requiresV9TrackContract = templateSetVersion === "v9"
+      && (["track", "revise"].includes(input.workflow) || Boolean(refreshRevision));
+    validateDesign(state, designBody, requiresV9TrackContract);
     if (modified("design.md")) state.commits = { ...state.commits, design: reference };
     if (previous && !["track", "revise", "refresh"].includes(input.workflow) && !isDeepStrictEqual(previous.design, state.design)) throw new Error("Design assessment changes require revision");
     if (overlay.has(`${parent}/dependency-context.json`)) state.commits = { ...state.commits, dependencyContext: reference };
@@ -194,7 +199,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     if (errors.length) throw new Error(errors.join("; "));
     const dependencyPath = `${parent}/dependency-context.json`;
     const dependencyBody = read(dependencyPath);
-    if (project.templateSetVersion === "v9" && ["track", "revise"].includes(input.workflow) && JSON.parse(dependencyBody).schemaVersion !== 2) throw new Error("New/revised v9 tracks require dependency-context schemaVersion 2");
+    if (requiresV9TrackContract && JSON.parse(dependencyBody).schemaVersion !== 2) throw new Error("New/revised v9 tracks require dependency-context schemaVersion 2");
     const context = inspectDependencyContext(root, dependencyBody, state.dependencies ?? [], graph.specRevision, graph.planRevision, (path) => read(path.replace(/^\.cadre\//, "")));
     if (selectedTracks.length) {
       const relocated = relocateDependencyContext(context, selectedTracks);

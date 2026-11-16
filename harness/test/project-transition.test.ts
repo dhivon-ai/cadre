@@ -70,8 +70,8 @@ for (const running of [false, true]) test(`dependency edits require revision and
   files["state.json"] = json({...JSON.parse(files["state.json"]!), trackId: "other", commits: {}, history: []});
   const other = stage(root, "track", files, "other"); commit(root, applyCandidate(other, previewCandidateApply(other).digest));
   if (running) await call("execution_start", {projectRoot: root, trackId: "sample", approvalMode: "track"});
-  const before = load(), sources = dependencySources(root, ["other"]);
-  const context = {schemaVersion: 1, specRevision: 1, planRevision: 1, dependencies: ["other"], ...sources,
+  const before = load(), sources = dependencySources(root, ["other"], undefined, 2);
+  const context = {schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: ["other"], ...sources,
     constraints: sources.sources.map((source, index) => ({id: `assessment-${index}`, text: "No additional constraints apply in this fixture.", sources: [source.path]}))};
   const extra = {"tracks/sample/dependency-context.json": json(context)};
   assert.throws(() => previewCandidateApply(refresh(root, {...before, dependencies: ["other"]}, extra)), /Revision must increment/);
