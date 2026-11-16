@@ -61,6 +61,13 @@ It is on by default outside CI with clear disclosure, persistent opt-out, own-DS
 support, and Sentry-free builds. Existing 4.1.0 projects need no migration.
 [Configure or disable telemetry](/configuration#optional-telemetry).
 
+## Pending release: decisions and design
+
+The next release adds material implementation clarification, conditional
+`design.md`, and opt-in technical Autopilot. These are not in published 4.2.0.
+[Read the decisions and design guide](/decisions-and-design) for examples,
+approval boundaries, Refresh adoption, and context-cost limits.
+
 ## Cadre 4.1.0
 
 Version 4.1.0 adds Quick and unified Refresh, with ten

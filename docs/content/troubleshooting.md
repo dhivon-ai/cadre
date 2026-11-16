@@ -69,6 +69,25 @@ Stateful workflows require the installed MCP runtime and must stop rather than
 reconstructing templates or state logic from memory. `wisp` is the only
 workflow that can remain a stateless exploration without MCP.
 
+## Pending fixes for Zed staging and path aliases
+
+The following fixes are pending release and are not in published 4.2.0.
+
+If Zed's indexed file tools cannot find an ignored candidate directory, inspect
+the exact `stagePath` returned by `candidate_stage_prepare` using the terminal.
+The updated Zed skills use safely quoted terminal writes for those expected
+candidate files, then validate the proposal before approval. Preserve retained
+files and recovery journals; do not change ignore rules or write canonical
+artifacts to bypass staging.
+
+An older cache may report `Build cache belongs to another project` when a client
+opens a macOS temporary repository through `/private/var` instead of `/var`.
+The updated runtime uses canonical identity and recognizes the equivalent
+legacy temporary path. For an older arbitrary alias that cannot be inferred,
+reopen through its original path once to update the ignored owner marker, then
+use either spelling. Do not edit the marker or delete outputs to force adoption;
+a genuinely different project's cache must remain rejected.
+
 ## Cadre Finds The Wrong Project
 
 Run Git root discovery from the intended directory:

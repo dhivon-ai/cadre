@@ -221,6 +221,9 @@ turning a wisp into Cadre state.
 
 The following behavior is implemented for the next release; it is not available in published 4.2.0.
 
+See [Decisions and design](/decisions-and-design) for worked examples,
+Autopilot selection, adoption guidance, and token-cost limits.
+
 Track planning assesses whether material architecture, public contracts, persisted data/migrations, or reliability/security changes need a separate `design.md`. Conventional local changes can use a short approach in the spec. Required design is approved together with spec and plan, with no additional mandatory approval round.
 
 | Artifact | Purpose |

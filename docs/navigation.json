@@ -11,6 +11,7 @@
     "section": "Deliver and maintain",
     "slugs": [
       "workflows",
+      "decisions-and-design",
       "parallel-execution",
       "parallel-execution-walkthrough",
       "operations",

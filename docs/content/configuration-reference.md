@@ -70,6 +70,24 @@ Paths and active phase/task are derived; they are not duplicated in state.
 | `revisions/` | Approved semantic revision records. |
 | `executions/` | Immutable/resumable execution journals. |
 
+## Pending v9 design and decisions
+
+Pending release; these additions are not in published 4.2.0.
+
+| Artifact or field | Meaning |
+|---|---|
+| `state.design` | Assessment with `required`, `rationale`, and `revision` (0 when omitted; positive when required). |
+| `design.md`, `commits.design` | Conditional approved approach and its provenance, promoted with spec/plan. |
+| Execution `decisionAuthority` | Decision policy/version, originating authorization, execution identity, and approved baseline fingerprint. |
+| Execution `decisions` | Structured questions, affected tasks, options, recommendation, evidence, status, digest, and resolution authority. |
+| Dependency-context schema 2 | Source coverage includes required dependency designs; historical schema-1 contracts remain readable. |
+
+Design participates in candidate manifests, receipts, revision and recovery
+checks, context, dependencies, revert, and archival. It is not a second execution
+journal. See [Decisions and design](/decisions-and-design) for assessment and
+approval rules. Missing legacy policy remains `ask`; historical free-text
+questions are not silently converted into blockers.
+
 ## Execution Journal
 
 `executions/execution-<id>.json` contains:

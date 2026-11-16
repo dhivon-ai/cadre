@@ -6,6 +6,10 @@
 - Add conditional approved design.md with template v9, provenance, revision, dependency context and retained retrieval. Verification approach references acceptance criteria without repeating them.
 - Add opt-in technical Autopilot as Autonomous execution plus a separate decision policy. Product/external choices and final completion still need human authority. Existing Autonomous remains ask-by-default.
 - Preserve v1–v8 templates and historical journals; adopt the new project contract through approved Refresh. No change to the ten workflows or 21 tools.
+- Enforce v9 design assessment and dependency coverage for active tracks revised through Refresh while preserving legacy context-only maintenance.
+- Bind owned build caches to canonical project identity, accepting verified legacy temporary-path aliases without deleting outputs or adopting foreign caches.
+- Adapt Zed candidate authoring to terminal tools for ignored staging paths, retaining safe quoting, exact manifests, validation, and approval before promotion.
+- Expand the website's pending-feature guide, artifact reference, release notes, navigation, search metadata, and generated sitemap coverage. Native Zed and protocol validation are reported separately; token savings remain unproven.
 
 ## [4.2.0] - 2026-11-08
 

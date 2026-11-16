@@ -1,6 +1,6 @@
 ---
 title: Release Notes
-description: Cadre release changes and migration guidance.
+description: Cadre release notes, upgrade guidance, and unreleased clarification, conditional design, technical Autopilot, and Zed integration fixes.
 section: Reference
 order: 230
 ---
@@ -11,12 +11,46 @@ order: 230
 
 These changes are pending release and are not part of the published 4.2.0 package.
 
-- Material implementation questions become explicit, digest-bound decisions. Affected tasks and dependents pause; independent work continues.
-- Template v9 adds conditional design.md, approved with spec/plan and included in revision, provenance, dependencies and context reuse.
-- Explicit Autopilot combines Autonomous execution with technical-only decision delegation. Existing Autonomous and `auto` retain their current meaning; final completion still requires approval.
-- Older supported projects continue without fabricated design or authority. Adopt the new workflow contract through an approved Refresh.
+### Clarification and technical Autopilot
 
-See [the workflow guide](workflows.md#pending-design-and-decision-policy) for boundaries and migration.
+- Material implementation questions become explicit, digest-bound decisions. Affected tasks and dependents pause; independent work continues. Workers escalate unresolved material choices to main before affected edits.
+- Record options, recommendation, inspected evidence, affected tasks, status, and actual resolution authority. Reject stale or conflicting answers and enforce pending decisions at scheduling, commit, integration, verification, and finish boundaries.
+- Explicit Autopilot combines Autonomous execution with technical-only decision delegation during implementation. Product behavior, public contracts, destructive data changes, security/privacy policy, new production dependencies/services, spending, and scope changes still require human authority.
+- Existing Autonomous and `auto` retain their current meaning, with `ask` as the default decision policy. Routine choices require no extra decision calls. Review, remediation limits, and final human completion approval remain unchanged.
+
+### Conditional design and compatibility
+
+- Template v9 adds conditional `design.md` for material architecture, public interfaces, persisted data/migrations, and reliability/security mechanisms. Simple tracks keep a short approach in the spec.
+- Approve design with the spec/plan package. Its verification approach references acceptance criteria and describes design-specific evidence rather than repeating criteria or task commands.
+- Include design in candidate manifests, receipts, revision, recovery, provenance, dependency context, retained retrieval, revert, and archive handling. Execution decisions remain in journals; changing approved design requires revision.
+- Enforce the v9 assessment, required design, and dependency coverage on active tracks revised through Refresh, while preserving legacy baselines during context-only maintenance.
+- Preserve v1–v8 template bytes, supported older projects, historical journals and free-text questions without fabricated design or delegation. Adopt the new project contract through approved Refresh. Ten workflows, four approval modes, and 21 MCP tools remain.
+
+### Integration fixes
+
+- Use canonical project identity for owned build caches, preventing `/var` versus `/private/var` aliases from rejecting the same macOS temporary project. Recognized legacy identities migrate without deleting outputs; foreign ownership and unsafe symlinks still fail.
+- Generated Zed skills author ignored candidate staging through terminal tools, preserving exact manifests, safe quoting, validation, and combined approval. This avoids depending on Zed's indexed file tools for ignored directories.
+
+### Validation and measurement limits
+
+The final local regression run passed 582 harness tests with no failures or
+skips, plus type checking, package validation, packaging, and documentation checks.
+
+Native Zed sample runs exercised product clarification before edits, evidenced
+technical delegation before implementation, routine work with policy `ask`,
+conditional design planning, and final approval boundaries. The staging fix was
+also exercised in a fresh native run. Protocol tests separately cover recorded
+decision gates and compatibility; these observations do not establish that every
+unreported assumption will be detected.
+
+The supplemental Zed protocol matrix passed all 220 distinct scenarios, with
+216 initial passes and four MCP timeouts passing isolated retries. This was not
+a clean single-run pass or 220 native agent runs. Repeated context measurements
+confirmed unchanged design-body suppression, but client token totals were not
+available and net token savings remain unproven.
+
+See [Decisions and design](/decisions-and-design) for examples, boundaries,
+adoption, and context-cost guidance.
 
 ## 4.2.0 - 2026-11-08
 
