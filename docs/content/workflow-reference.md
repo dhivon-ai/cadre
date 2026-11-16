@@ -67,6 +67,10 @@ contract. Installation alone does not rewrite project policy.
 - **Writes:** `state.json`, `spec.md`, `plan.md`, `learning.md`, dependency context and receipt in one combined commit.
 - **Stops at:** `planned` with recorded spec/plan commits.
 
+**Pending v9:** assess conditional `design.md` and record the rationale. Required
+design joins the spec/plan approval and receipt. Resolve material planning
+questions first; implementation Autopilot does not delegate planning.
+
 ## implement
 
 - **Use for:** a `planned` or `in_progress` track whose dependencies are done;
@@ -83,6 +87,12 @@ contract. Installation alone does not rewrite project policy.
 - **Implementation handoff:** `ready_for_review`; never `completed`. Autonomous
   automatically invokes review after bookkeeping and continues in-scope remediation.
   It returns to the author only after a clean review or a blocker.
+
+**Pending v9:** material choices become structured decisions that gate affected
+work. Decision policy defaults to `ask`, including existing Autonomous/`auto`.
+Explicit **Autopilot** adds technical-only delegation to Autonomous execution;
+product/external choices and final completion still need human authority.
+See [the decision flow and policy options](/configuration#handle-implementation-decisions).
 
 ## review
 

@@ -1,15 +1,23 @@
 ---
 title: Project Configuration
 navTitle: Configuration
-description: Configure Cadre through approved project context, workflow, styleguides, and track plans.
+description: Configure Cadre execution and approvals, and preview conditional design.md, implementation clarification, and technical Autopilot decision policies.
 section: Deliver and maintain
 order: 90
 ---
 
 # Project Configuration
 
-Cadre 4.1 does not use the retired `cadre/config.json` policy model. Persistent
-behavior is defined by approved, version-controlled artifacts under `.cadre/`.
+Persistent behavior is defined by approved, version-controlled artifacts under
+`.cadre/`. Cadre does not use the retired `cadre/config.json` policy model.
+
+> **Next release: design and decision policies.** Tracks gain conditional
+> `design.md`, explicit implementation clarification, and opt-in technical
+> Autopilot. These are implemented but not yet published in 4.2.0.
+
+[When to use design.md](#choose-a-design-baseline) ·
+[How decisions flow](#handle-implementation-decisions) ·
+[Enable Autopilot](#choose-decision-policy)
 
 ## Configuration Sources
 
@@ -23,6 +31,7 @@ behavior is defined by approved, version-controlled artifacts under `.cadre/`.
 | `.cadre/patterns/index.md` | Durable reusable patterns and provenance. |
 | Track `spec.md` | Track scope, requirements, acceptance, and dependencies. |
 | Track `plan.md` | Execution DAG, tasks, verification barriers, and task provenance. |
+| Track `design.md` (pending v9) | Conditional approved approach, interfaces, failure handling, and verification approach. |
 | Execution journal | Requested/effective mode, worker bound, graph identity, and runtime evidence. |
 
 These files are human-readable sources of truth, not generated projections of
@@ -88,6 +97,80 @@ $cadre:implement checkout autonomous
 The selected `approvalMode` is persisted in the execution journal and active
 track operation. Changing it after execution starts also requires a clean safe
 boundary and approval.
+
+## Choose A Design Baseline
+
+**Pending release, v9 contract.** Planning requires `design.md` for changes to
+cross-component architecture, public interfaces, persisted data/migrations, or
+consequential reliability/security mechanisms. A routine local change following
+an established pattern can keep a short approach in the spec.
+
+The track records the assessment and rationale either way. Required design is
+approved with the spec and plan in one package; there is no additional mandatory
+approval round. Material planning questions must be answered before approval.
+
+| Artifact | What it defines |
+|---|---|
+| Spec acceptance criteria | What must be true for the user or system. |
+| Design verification approach | Design-specific evidence, such as concurrency or failure tests, referenced to acceptance-criterion IDs. |
+| Plan | The tasks and commands that implement and verify the approved approach. |
+
+Design is an approved baseline. Changes go through `revise`; execution decisions
+remain in the journal. See the [worked verification example](/decisions-and-design#acceptance-criteria-and-verification-approach).
+
+## Handle Implementation Decisions
+
+**Pending release.** Inspect repository evidence first. Unknown facts require
+investigation. Routine details supported by existing conventions do not need a
+new decision call. Unresolved material choices follow this flow:
+
+```mermaid
+flowchart TD
+    A[Material implementation choice] --> B[Record question, options, evidence and affected tasks]
+    B --> C{Technical Autopilot allows this choice?}
+    C -->|Yes, with sufficient evidence| D[Record delegated selection and rationale]
+    C -->|No| E[Ask the human for the exact outcome]
+    E --> F[Record resolution against the current question]
+    D --> G[Continue affected implementation]
+    F --> G
+```
+
+Affected tasks and dependents wait for resolution; unrelated work can continue.
+Workers escalate material uncertainty to main before affected edits. Changed
+evidence or a changed question requires reassessment, and changing approved
+behavior or design requires revision. Model confidence is not authorization.
+
+## Choose Decision Policy
+
+**Pending release.** Decision policy is independent of execution scheduling and
+the four approval modes above. After installing the next release, adopt the v9
+workflow contract through an approved Refresh before selecting Autopilot.
+
+| Choice | Execution behavior | Material decisions |
+|---|---|---|
+| Default | Track approval mode | `ask` |
+| Autonomous or `auto` | Implement, verify, review, and remediate until clean | `ask`, unless explicitly delegated separately |
+| Autopilot | Existing Autonomous execution | `technical-autopilot` for evidenced, in-scope internal approaches |
+
+Select the **Autopilot** preset explicitly during implementation:
+
+```text
+$cadre:implement checkout autopilot
+/cadre:implement checkout autopilot
+/cadre-implement checkout autopilot
+```
+
+Autopilot can choose between internal approaches within approved behavior,
+stack, constraints, and design. It still asks about unspecified product behavior,
+public contracts, destructive data changes, security/privacy policy, new
+production dependencies or services, spending, and scope changes. It does not
+delegate planning or remove final human completion approval.
+
+Consequential selections retain evidence and delegated authority in the execution
+journal before affected implementation. Delegation survives interruption and
+in-scope remediation; changing policy needs explicit authorization at a safe
+boundary, and scope/design revision requires reassessment. Missing legacy policy
+means `ask`. See [Decisions and design](/decisions-and-design) for the full rules.
 
 ## Change Styleguides
 

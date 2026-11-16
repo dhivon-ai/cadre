@@ -74,8 +74,64 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             <p className="mt-6 text-sm text-muted-foreground">
               Open source · Local project state · Human approval
             </p>
+            <Link
+              className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
+              href="/decisions-and-design"
+            >
+              Next release: design.md, clarification, and Autopilot
+              <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
+            </Link>
           </div>
           <WorkflowVisual />
+        </section>
+
+        <section className="border-t" aria-labelledby="pending-decisions-title">
+          <div className="site-width py-12 lg:py-16">
+            <p className="mb-3 text-sm font-semibold text-cadre-teal">
+              Implemented · Pending release
+            </p>
+            <h2
+              id="pending-decisions-title"
+              className="text-3xl font-semibold tracking-tight"
+            >
+              Make the design and decisions explicit.
+            </h2>
+            <p className="mt-4 max-w-3xl leading-7 text-muted-foreground">
+              Coming in the next release, beyond published 4.2.0. Keep simple
+              tracks lightweight, surface material uncertainty, and choose when
+              to delegate internal technical decisions.
+            </p>
+            <div className="mt-8 grid gap-8 md:grid-cols-3">
+              {[
+                [
+                  "Conditional design.md",
+                  "Record the approach, interfaces, and failure handling when the work needs design. Approve it with the spec and plan.",
+                  "/configuration#choose-a-design-baseline",
+                ],
+                [
+                  "Clarification before affected work",
+                  "Ask about unresolved material choices. Pause affected tasks while independent work continues.",
+                  "/configuration#handle-implementation-decisions",
+                ],
+                [
+                  "Technical Autopilot",
+                  "Opt into evidenced internal decisions within approved constraints. Product choices and final completion still need you.",
+                  "/configuration#choose-decision-policy",
+                ],
+              ].map(([title, description, href]) => (
+                <div key={href} className="border-t pt-5">
+                  <h3 className="text-xl font-semibold">
+                    <Link className="site-link" href={href}>
+                      {title}
+                    </Link>
+                  </h3>
+                  <p className="mt-3 leading-7 text-muted-foreground">
+                    {description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
 
         <section className="border-y bg-muted/50">
@@ -182,9 +238,10 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                 client supplies the model; Cadre supplies the workflow.
               </p>
               <p className="mt-4 leading-7 text-muted-foreground">
-                Version 4.2.0 adds optional operation telemetry with clear disclosure,
-                persistent opt-out, and your own Sentry destination. Quick and
-                unified Refresh remain available for delivery and maintenance.
+                Version 4.2.0 adds optional operation telemetry with clear
+                disclosure, persistent opt-out, and your own Sentry destination.
+                Quick and unified Refresh remain available for delivery and
+                maintenance.
               </p>
               <Link
                 className="site-link mt-6 inline-flex items-center gap-2 font-semibold"

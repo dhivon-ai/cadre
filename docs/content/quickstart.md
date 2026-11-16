@@ -13,6 +13,11 @@ Cadre commands are agent skills, not `cadre-ai` shell subcommands.
 Codex, Claude Code, and native Zed Agent support is stable. The commands below
 use each client's native skill integration.
 
+> **Next release preview:** conditional `design.md`, implementation clarification,
+> and technical Autopilot are described at the relevant steps below. They are
+> not included in published 4.2.0; [see configuration](/configuration#choose-decision-policy)
+> for adoption and decision-policy choices.
+
 ## 1. Create Project Context
 
 Open the target repository in Codex, Claude Code, or Zed Agent:
@@ -84,6 +89,12 @@ $cadre:track Add passwordless login as a feature
 Cadre proposes specification, plan, learning, dependency context and state together when the request is clear. One approval covers the validated graph, commit groups, inherited constraints, pattern seed, lifecycle transition, generated state and one receipt-bearing commit.
 Ask for staged specification/plan review explicitly when desired.
 
+**Pending v9:** planning also assesses whether `design.md` is needed. Architecture,
+public interfaces, persisted data/migrations, and consequential reliability or
+security changes require design; ordinary local changes can use a short spec
+approach. Required design joins the same combined approval. Its verification
+approach references acceptance criteria and describes design-specific evidence.
+
 The plan is an acyclic dependency graph:
 
 - each regular phase declares phase dependencies;
@@ -129,6 +140,25 @@ verification gates, `governed` for task gates, or `autonomous` to implement, ver
 review, and fix in-scope findings until clean, with one final completion approval.
 Parallel/Sequential scheduling remains independent. Phase, Track, and Autonomous
 do not add a start-approval prompt.
+
+**Pending v9:** implementation defaults to decision policy `ask`. Cadre investigates
+unknown facts and follows established conventions for routine details. Unresolved
+material choices are recorded before affected edits; those tasks and dependents
+wait while independent work can continue.
+
+For explicitly delegated internal technical choices, select **Autopilot**:
+
+```text
+$cadre:implement passwordless-login autopilot
+/cadre:implement passwordless-login autopilot
+/cadre-implement passwordless-login autopilot
+```
+
+Autopilot combines Autonomous execution with technical decision delegation.
+Existing `autonomous` and `auto` do not grant that delegation. Product behavior,
+public contracts, scope changes, and final completion still require human
+authority. [Review the decision boundaries](/configuration#choose-decision-policy)
+before selecting it; planning remains human-approved.
 
 Cadre starts an execution journal under the requested approval mode, derives a global queue from ready
 phases and phase-local tasks, and creates workers only when at least two safe
