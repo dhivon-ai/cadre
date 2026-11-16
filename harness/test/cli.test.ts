@@ -184,6 +184,10 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
     const link = join(home, ".agents", "skills", `cadre-${workflow}`);
     assert.match(readFileSync(adapter, "utf8"), new RegExp(`^name: cadre-${workflow}$`, "m"));
     assert.match(readFileSync(adapter, "utf8"), /contentMode: "text"/);
+    assert.match(readFileSync(adapter, "utf8"), /use the terminal to inspect and author the exact expected files beneath the returned `stagePath`/);
+    assert.match(readFileSync(adapter, "utf8"), /quoted heredoc or a structured file-writing script/);
+    assert.match(readFileSync(adapter, "utf8"), /required combined approval before promotion/);
+    assert.match(readFileSync(adapter, "utf8"), /does not authorize editing approved recovery journals or canonical state/);
     assert.ok(existsSync(join(link, "SKILL.md")));
     assert.equal(realpathSync(join(link, "SKILL.md")), realpathSync(adapter));
   }
