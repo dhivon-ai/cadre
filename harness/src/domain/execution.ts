@@ -18,6 +18,7 @@ import { renderTracksWithState } from "./tracks-index.js";
 import { isGitAncestor, reachableGitCommits, resolveGitCommit } from "./git.js";
 import { committedOperationReceipt, isCommitRef, operationRef, promoteOperation, requireCommittedOperations } from "./operation-receipts.js";
 import { executionBuildCache } from "./build-cache.js";
+import { templateSetAtLeast } from "./version.js";
 
 export const EXECUTION_NODE_STATUSES = [
   "pending", "running", "awaiting_approval", "committed", "integrating",
@@ -380,7 +381,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
   const decisionPolicy = decisionPolicySchema.parse(input.decisionPolicy ?? inherited?.policy ?? "ask");
   if (decisionPolicy === "technical-autopilot") {
     const project = JSON.parse(readSafeArtifact(input.projectRoot, ".cadre/project.json"));
-    if (project.templateSetVersion !== "v9" || !readSafeArtifact(input.projectRoot, ".cadre/workflow.md").includes("<!-- cadre:decisions:v1 -->")) throw new Error("Technical Autopilot requires approved Refresh to the v9 workflow contract");
+    if (!templateSetAtLeast(project.templateSetVersion, 9) || !readSafeArtifact(input.projectRoot, ".cadre/workflow.md").includes("<!-- cadre:decisions:v1 -->")) throw new Error("Technical Autopilot requires approved Refresh to the v9 workflow contract");
   }
   const decisionAuthority: DecisionAuthority = input.decisionPolicy === undefined && inherited ? inherited : {
     policyVersion: 1, policy: decisionPolicy, originExecutionId: input.executionId,

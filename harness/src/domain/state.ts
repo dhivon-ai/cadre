@@ -16,7 +16,9 @@ import { reachableGitCommits, readGitBlobs } from "./git.js";
 import { validatePlanProvenance, type PlanEvidence } from "./plan-provenance.js";
 import { isCommitRef, resolveOperation, pendingOperationErrors } from "./operation-receipts.js";
 import { validateTrackSet } from "./track-set-validation.js";
+import { describeDecision, experimentDecisions, experimentsAdopted } from "./experiment-links.js";
 import { validateProjectConfig } from "./project-config-validation.js";
+import { templateSetAtLeast } from "./version.js";
 export { buildTracks } from "./tracks-index.js";
 
 export interface OperationState {
@@ -53,6 +55,9 @@ export interface TrackState {
   title: string;
   type: string;
   status: string;
+  /** Successor links to a completed experiment; written only on the deciding track. */
+  promotes?: string;
+  withdraws?: string;
   checkpoint?: string;
   revision?: number;
   dependencies?: string[];
@@ -564,7 +569,7 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
     );
     if (existsSync(learningPath)) {
       const memory = inspectMemory({ trackId: track.id, path: learningPath, body: readFileSync(learningPath, "utf8"),
-        graph: planGraph, required: ["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? "") && !["drafting-spec", "drafting-plan"].includes(track.status),
+        graph: planGraph, required: templateSetAtLeast(project.templateSetVersion, 3) && !["drafting-spec", "drafting-plan"].includes(track.status),
         historical: ["completed", "archived"].includes(track.status),
         readPattern: (path) => readSafeArtifact(projectRoot, `.cadre/${path}`) });
       errors.push(...memory.errors);
@@ -605,7 +610,9 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
     }
   }
   validateProjectOperations(root, byId, errors);
-  validateTrackSet(tracks.map((track) => ({location: track.location, state: states.get(track.id)!})), errors);
+  const workflowPath = join(root, "workflow.md");
+  validateTrackSet(tracks.map((track) => ({location: track.location, state: states.get(track.id)!})), errors,
+    { experiments: experimentsAdopted(project?.templateSetVersion, existsSync(workflowPath) ? readFileSync(workflowPath, "utf8") : null) });
   const failedOperations = new Set<string>();
   for (const reference of commitReferences.filter((reference) => reference.commit.startsWith("op:"))) {
     if (failedOperations.has(reference.commit)) continue;
@@ -631,7 +638,9 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
   return { project, tracks, states, plans, staleMemory, errors, warnings };
 }
 
-function nextCommand(track: DiscoveredTrack): string {
+function nextCommand(track: DiscoveredTrack, decisions: ReturnType<typeof experimentDecisions>): string {
+  const decision = decisions.get(track.id);
+  if (track.status === "completed" && decision && !decision.settled) return decision.successor ? "—" : "decide";
   return ({
     "drafting-spec": "track", "drafting-plan": "track", planned: "implement",
     in_progress: "implement", ready_for_review: "review", completed: "refresh", archived: "—"
@@ -681,6 +690,7 @@ export function formatStatus(projectRoot: string): { text: string; result: Valid
     `Setup: ${project.setup?.status ?? "unknown"}; checkpoint=${project.setup?.checkpoint ?? "none"}; operation=${project.setup?.operation?.action ?? "none"}; commit=${project.setup?.commit ?? "none"}`,
     `Last refresh: ${project.lastRefresh?.commit ?? "none"}`
   ];
+  const decisions = experimentDecisions(result.tracks.map((track) => ({ ...track, trackId: track.id })));
   for (const track of result.tracks) {
     const dependencies = track.dependencies?.length ? track.dependencies.join(",") : "none";
     const state = result.states.get(track.id);
@@ -689,13 +699,17 @@ export function formatStatus(projectRoot: string): { text: string; result: Valid
       : state?.lastExecution
         ? `${String(state.lastExecution.executionId ?? "unknown")}/completed/${String(state.lastExecution.approvalMode ?? "governed")}`
         : "none";
-    lines.push(`${track.id} [${track.type}] ${track.status}; checkpoint=${state?.checkpoint ?? "none"}; operation=${state?.operation?.action ?? "none"}; execution=${execution}; deps=${dependencies}; revision=${track.revision ?? 1}; reviews=${state?.reviewCycles?.length ?? 0}; next=${nextCommand(track)}`);
+    lines.push(`${track.id} [${track.type}] ${track.status}; checkpoint=${state?.checkpoint ?? "none"}; operation=${state?.operation?.action ?? "none"}; execution=${execution}; deps=${dependencies}; revision=${track.revision ?? 1}; reviews=${state?.reviewCycles?.length ?? 0}; next=${nextCommand(track, decisions)}`
+      + (track.type === "experiment" ? `; decision=${describeDecision(decisions.get(track.id))}` : "")
+      + (typeof track.promotes === "string" ? `; promotes=${track.promotes}` : typeof track.withdraws === "string" ? `; withdraws=${track.withdraws}` : ""));
   }
   const counts = result.tracks.reduce<Record<string, number>>((summary, track) => {
     summary[track.status] = (summary[track.status] ?? 0) + 1;
     return summary;
   }, {});
-  lines.push(`Counts: ready_for_review=${counts.ready_for_review ?? 0}; completed=${counts.completed ?? 0}; archived=${counts.archived ?? 0}`);
+  const undecided = [...decisions].filter(([, decision]) => decision.disposition === "undecided").map(([id]) => id);
+  lines.push(`Counts: ready_for_review=${counts.ready_for_review ?? 0}; completed=${counts.completed ?? 0}; archived=${counts.archived ?? 0}`
+    + (decisions.size ? `; undecided_experiments=${undecided.length}` : ""));
   lines.push(
     `Validation: ${result.errors.length ? `${result.errors.length} error(s)` : "valid"}; `
     + `derived=${result.warnings.length ? `${result.warnings.length} warning(s)` : "current"}`

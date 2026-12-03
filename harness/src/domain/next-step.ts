@@ -5,11 +5,12 @@ import { requireCleanAutonomousReview, requireReviewProgress } from "./autonomou
 import type { TrackState } from "./state.js";
 import { resolveOperation } from "./operation-receipts.js";
 import { CadreError } from "./errors.js";
+import type { ExperimentDecision } from "./experiment-links.js";
 
 // Logical skill identities are resolved by the host, never by sibling file paths.
 // A next step is routing guidance, not dispatch or additional mutation authority.
 export const nextStepSchema = z.strictObject({
-  action: z.enum(["invoke_skill", "await_approval", "blocked"]),
+  action: z.enum(["invoke_skill", "await_approval", "await_decision", "blocked"]),
   plugin: z.literal("cadre"),
   skill: z.enum(["implement", "review"]).nullable(),
   projectRoot: z.string(),
@@ -21,7 +22,12 @@ export const nextStepSchema = z.strictObject({
 export type NextStep = z.infer<typeof nextStepSchema>;
 
 export function deriveNextStep(projectRoot: string, state: TrackState | undefined,
-  readiness: { errors?: string[]; upgradeRequired?: boolean; staleMemory?: boolean } = {}): NextStep | null {
+  readiness: { errors?: string[]; upgradeRequired?: boolean; staleMemory?: boolean; experiment?: ExperimentDecision | undefined } = {}): NextStep | null {
+  if (state?.status === "completed" && state.type === "experiment" && readiness.experiment && !readiness.experiment.successor) {
+    // Promotion and withdrawal are product decisions; Autopilot never chooses between them.
+    return { action: "await_decision", plugin: "cadre", skill: null, projectRoot, trackId: state.trackId, executionId: state.lastExecution?.executionId ?? null,
+      prerequisite: null, reason: "Ask the human to decide this experiment: promote it with Revise (a successor feature that promotes it) or withdraw it with Revert (a successor bug that withdraws it)." };
+  }
   if (!state || ["completed", "archived"].includes(state.status)) return null;
   const active = state.operation?.action === "implement";
   const reference = (active ? state.operation : state.lastExecution) as ApprovalPolicyReference | undefined;

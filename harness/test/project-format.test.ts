@@ -13,7 +13,7 @@ import type { ProjectState } from "../src/domain/state.js";
 
 test("format admission preserves 3.9 through 4.2 contracts and rejects obsolete or unknown formats", () => {
   for (const runtimeVersion of ["3.9.0", "3.9.1", "3.9.2", "4.0.0", "4.1.0", "4.2.0", CADRE_RUNTIME_VERSION]) {
-    for (const templateSetVersion of ["v5", "v6", "v7", "v8", "v9"]) {
+    for (const templateSetVersion of ["v5", "v6", "v7", "v8", "v9", "v10"]) {
       const project = {schemaVersion: 2, runtimeVersion, templateSetVersion};
       const before = json(project);
       assert.equal(supportsProjectFormat(project), true);
@@ -24,11 +24,18 @@ test("format admission preserves 3.9 through 4.2 contracts and rejects obsolete 
   for (const patch of [
     ...LEGACY_RUNTIME_VERSIONS.map(runtimeVersion => ({runtimeVersion})),
     ...LEGACY_TEMPLATE_SET_VERSIONS.map(templateSetVersion => ({templateSetVersion})),
-    {schemaVersion: 1}, {schemaVersion: 99}, {runtimeVersion: "99.0.0"}, {templateSetVersion: "v99"}
+    {schemaVersion: 1}, {schemaVersion: 99}
   ]) {
     const project = {schemaVersion: 2, runtimeVersion: "3.9.0", templateSetVersion: "v5", ...patch};
     assert.equal(supportsProjectFormat(project), false);
     assert.throws(() => requireSupportedProjectFormat(project), /Install cadre-ai@3\.9\.0/);
+  }
+  // Projects approved by a newer release need a newer runtime, not the 3.9.0 bridge.
+  for (const patch of [{runtimeVersion: "99.0.0"}, {templateSetVersion: "v99"}]) {
+    const project = {schemaVersion: 2, runtimeVersion: "3.9.0", templateSetVersion: "v5", ...patch};
+    assert.equal(supportsProjectFormat(project), false);
+    assert.throws(() => requireSupportedProjectFormat(project), (error: unknown) => error instanceof Error
+      && /RUNTIME_UPGRADE_REQUIRED|newer Cadre/.test(`${(error as {code?: string}).code} ${error.message}`) && !/Install cadre-ai@3\.9\.0/.test(error.message));
   }
   for (const name of ["archive_batch_candidate", "archive_batch_record", "setup_record_commit", "setup_record_git_initialized"]) {
     assert.equal((CADRE_MCP_TOOL_NAMES as readonly string[]).includes(name), false);
@@ -67,7 +74,7 @@ for (const [versionIndex, runtimeVersion] of versions.entries()) for (const [mod
       assert.equal(read(root, ".cadre/project.json"), before);
       await reviewAndArchive(f);
       const after = JSON.parse(read(root, ".cadre/project.json"));
-      assert.equal(after.runtimeVersion, CADRE_RUNTIME_VERSION); assert.equal(after.templateSetVersion, "v9");
+      assert.equal(after.runtimeVersion, CADRE_RUNTIME_VERSION); assert.equal(after.templateSetVersion, "v10");
       assert.deepEqual(after.setup, project.setup);
       assert.deepEqual(after.history.slice(0, -1), project.history);
       assert.equal(after.history.at(-1).action, "refresh");

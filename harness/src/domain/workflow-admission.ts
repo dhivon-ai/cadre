@@ -34,8 +34,9 @@ export function requireWorkflowAdmission(root: string, kind: "track" | "revise",
     if (!["drafting-spec", "drafting-plan"].includes(previous.status)) throw new Error("Track already has an approved baseline");
     if (!previous.commits?.spec) continue;
     const proposed = JSON.parse(file.content) as TrackState;
-    if (previous.revision !== proposed.revision || !isDeepStrictEqual(previous.dependencies, proposed.dependencies)) {
-      throw new Error("Planning must preserve approved specification revision and dependencies; use revise for scope changes");
+    if (previous.revision !== proposed.revision || !isDeepStrictEqual(previous.dependencies, proposed.dependencies)
+      || (["type", "promotes", "withdraws"] as const).some((field) => !isDeepStrictEqual(previous[field], proposed[field]))) {
+      throw new Error("Planning must preserve approved specification revision, type, experiment links and dependencies; use revise for scope changes");
     }
     const path = file.path.replace(/state\.json$/, "spec.md"), spec = files.find((item) => item.path === path);
     const approved = draftSpecificationApproval(root, previous);

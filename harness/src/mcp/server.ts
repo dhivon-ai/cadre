@@ -15,7 +15,7 @@ import { inspectStagedMemory } from "../domain/staged-memory.js";
 import { validateStagedState } from "../domain/staged-state.js";
 import { captureRepositoryBasis } from "../domain/repository-basis.js";
 import { fullProjectTracks } from "../domain/status-views.js";
-import { lifecycleSchema, pageTracks, summarizeGraph, summarizeTrackState, trackSources } from "../domain/status-views.js";
+import { experimentDecisionFor, experimentFields, lifecycleSchema, pageTracks, summarizeGraph, summarizeTrackState, trackSources } from "../domain/status-views.js";
 import { McpServer, type RegisteredTool, type ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createHash } from "node:crypto";
@@ -187,9 +187,10 @@ function trackSummary(track: ReturnType<typeof validateProject>["tracks"][number
   };
 }
 
-function projectTrackSummary(track: ReturnType<typeof validateProject>["tracks"][number]) {
+function projectTrackSummary(track: ReturnType<typeof validateProject>["tracks"][number], tracks: ReturnType<typeof validateProject>["tracks"]) {
   const dependencies = track.dependencies ?? [];
   return {
+    ...experimentFields(tracks, track),
     id: track.id,
     title: track.title,
     status: track.status,
@@ -224,7 +225,7 @@ function projectStatusView(validation: ReturnType<typeof validateProject>) {
     targetRuntimeVersion: CADRE_RUNTIME_VERSION,
     targetTemplateSetVersion: TEMPLATE_SET_VERSION,
     counts,
-    tracks: validation.tracks.map(projectTrackSummary),
+    tracks: validation.tracks.map((track) => projectTrackSummary(track, validation.tracks)),
     errors: validation.errors,
     warnings: validation.warnings
   };
@@ -489,7 +490,7 @@ export function createCadreServer(): McpServer {
         return result(
           { ...projectStatusView(validation), detail,
             ...(detail === "full" ? { projectState: validation.project, trackDetails: fullProjectTracks(root, page.tracks, validation.states, validation.plans) } : {}),
-            quick: quickStatus(root, limit, quickCursor), tracks: page.tracks.map(projectTrackSummary), listing: page.listing, staleMemory: validation.staleMemory, stagedTrackCandidates: stagedTrackCandidates(root, validation), worktreeRuntime },
+            quick: quickStatus(root, limit, quickCursor), tracks: page.tracks.map((track) => projectTrackSummary(track, validation.tracks)), listing: page.listing, staleMemory: validation.staleMemory, stagedTrackCandidates: stagedTrackCandidates(root, validation), worktreeRuntime },
           `Cadre project ${validation.errors.length ? "has validation errors" : "is valid"}; ${validation.tracks.length} track${validation.tracks.length === 1 ? "" : "s"}.`
         );
       }
@@ -538,7 +539,7 @@ export function createCadreServer(): McpServer {
       const dependencies = (track.dependencies ?? [])
         .map((id) => validation.tracks.find((candidate) => candidate.id === id))
         .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate))
-        .map(trackSummary);
+        .map((dependency) => trackSummary(dependency));
       const focused = {
         kind: "canonical_track" as const,
         valid: validation.errors.length === 0,
@@ -557,7 +558,8 @@ export function createCadreServer(): McpServer {
         warnings: validation.warnings
       };
       const nextStep = deriveNextStep(root, validation.states.get(trackId), {
-        errors: focused.errors, upgradeRequired: focused.upgradeRequired, staleMemory: focused.staleMemory.length > 0
+        errors: focused.errors, upgradeRequired: focused.upgradeRequired, staleMemory: focused.staleMemory.length > 0,
+        experiment: experimentDecisionFor(validation.tracks, trackId)
       });
       if (view === "track") {
         return result({ ...focused, nextStep }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);

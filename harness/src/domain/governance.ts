@@ -1,3 +1,4 @@
+import { linkedExperiment } from "./experiment-links.js";
 import { dependencyOrder, directorySnapshot } from "./archive-artifacts.js";
 import { requireSupportedProjectFormat } from "./project-format.js";
 import { parsePlanContent } from "./plan.js";
@@ -451,7 +452,7 @@ function previewMaterializedArchiveBatch(input: MaterializedArchiveBatch): {
       const state = validation.states.get(track.id)!;
       const graph = parsePlanContent(read(`.cadre/tracks/${track.id}/plan.md`), "plan.md");
       const body = read(`.cadre/${path}`);
-      const context = inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read);
+      const context = inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read, linkedExperiment(state));
       const next = { ...context, sources: context.sources.map((source) => ({ ...source, path: relocate(source.path) })).sort((a, b) => a.path.localeCompare(b.path)), constraints: context.constraints.map((constraint) => ({ ...constraint, sources: constraint.sources.map(relocate) })) };
       if (JSON.stringify(next) !== JSON.stringify(context) || updates.some((item) => item.path === path)) {
         const existing = updates.find((item) => item.path === path);

@@ -1,5 +1,5 @@
-import { PROJECT_UPGRADE_INSTRUCTIONS, supportsProjectFormat } from "./project-format.js";
-import { isCompatibleRuntimeVersion, isCompatibleTemplateSet, LEGACY_RUNTIME_VERSIONS, LEGACY_TEMPLATE_SET_VERSIONS } from "./version.js";
+import { PROJECT_UPGRADE_INSTRUCTIONS, RUNTIME_UPGRADE_INSTRUCTIONS, supportsProjectFormat } from "./project-format.js";
+import { isCompatibleRuntimeVersion, isCompatibleTemplateSet, isNewerThanRuntime, LEGACY_RUNTIME_VERSIONS, LEGACY_TEMPLATE_SET_VERSIONS } from "./version.js";
 import { isCommitRef } from "./operation-receipts.js";
 import type { ProjectState } from "./state.js";
 
@@ -21,7 +21,8 @@ export function validateProjectConfig(project: ProjectState, ignore: string | un
     if ((LEGACY_TEMPLATE_SET_VERSIONS as readonly string[]).includes(project.templateSetVersion ?? "")) warnings.push(`PROJECT_UPGRADE_REQUIRED: legacy templateSetVersion ${project.templateSetVersion}`);
     else errors.push(`project.json: unsupported templateSetVersion ${String(project.templateSetVersion)}`);
   }
-  if (!supportsProjectFormat(project)) warnings.push(`PROJECT_UPGRADE_REQUIRED: ${PROJECT_UPGRADE_INSTRUCTIONS}`);
+  if (isNewerThanRuntime(project)) warnings.push(`RUNTIME_UPGRADE_REQUIRED: ${RUNTIME_UPGRADE_INSTRUCTIONS}`);
+  else if (!supportsProjectFormat(project)) warnings.push(`PROJECT_UPGRADE_REQUIRED: ${PROJECT_UPGRADE_INSTRUCTIONS}`);
   if (!project.project?.context || !["greenfield", "brownfield"].includes(project.project.context)) errors.push("project.json: project context must be greenfield or brownfield");
   if (!project.setup?.checkpoint) errors.push("project.json: setup checkpoint is required");
   if (!Array.isArray(project.setup?.artifactProgress)) errors.push("project.json: setup artifactProgress must be an array");

@@ -1,15 +1,18 @@
 import type { TrackState } from "./state.js";
+import { isTrackType, validateExperimentLinks } from "./experiment-links.js";
 
 export interface LocatedTrack { location: string; state: TrackState }
 
+export interface TrackSetContract { experiments: boolean }
+
 /** Canonical validation and proposed overlays share the same cross-track rules. */
-export function validateTrackSet(tracks: LocatedTrack[], errors: string[]): void {
+export function validateTrackSet(tracks: LocatedTrack[], errors: string[], contract: TrackSetContract = { experiments: false }): void {
   const byId = new Map<string, LocatedTrack>();
   for (const track of tracks) {
     const {state, location} = track, id = state.trackId;
     if (![1, 2].includes(state.schemaVersion)) errors.push(`${id}: unsupported state schemaVersion`);
     if (!state.title || typeof state.title !== "string") errors.push(`${id}: title is required`);
-    if (!["feature", "bug"].includes(state.type)) errors.push(`${id}: type must be feature or bug`);
+    if (!isTrackType(state.type)) errors.push(`${id}: type must be ${contract.experiments ? "feature, bug or experiment" : "feature or bug"}`);
     if (!["drafting-spec", "drafting-plan", "planned", "in_progress", "ready_for_review", "completed", "archived"].includes(state.status)) errors.push(`${id}: invalid status ${state.status}`);
     if (!Number.isInteger(state.revision) || (state.revision ?? 0) < 1) errors.push(`${id}: revision must be a positive integer`);
     if (typeof state.checkpoint !== "string" || !state.checkpoint.trim()) errors.push(`${id}: state checkpoint is required`);
@@ -41,6 +44,7 @@ export function validateTrackSet(tracks: LocatedTrack[], errors: string[]): void
     if (["in_progress", "ready_for_review", "completed", "archived"].includes(state.status)
       && status && !["completed", "archived"].includes(status)) errors.push(`${state.trackId}: ${state.status} track has incomplete dependency ${dependency}`);
   }
+  validateExperimentLinks(tracks.map(({state}) => state), contract.experiments, errors);
   const visiting = new Set<string>(), visited = new Set<string>();
   const visit = (id: string, trail: string[]): void => {
     if (visiting.has(id)) { errors.push(`dependency cycle: ${[...trail, id].join(" -> ")}`); return; }

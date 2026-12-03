@@ -18,6 +18,8 @@ import { markdownHeadings } from "./markdown-context.js";
 import { inspectExecutionBindings } from "./execution-evidence.js";
 import type { TrackState } from "./state.js";
 import { inspectDependencyContext } from "./dependency-context.js";
+import { templateSetAtLeast } from "./version.js";
+import { linkedExperiment } from "./experiment-links.js";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const contextInputSchema = z.strictObject({
@@ -133,7 +135,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   let uncertainPatterns = false;
   const addLearning = (path: string, trackId: string, historical: boolean, selected: Set<string> | null, plan: typeof graph) => {
     const body = read(path);
-    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: ["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? ""),
+    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: templateSetAtLeast(project.templateSetVersion, 3),
       historical, readPattern: (path) => read(`.cadre/${path}`) });
     errors.push(...inspected.errors); staleMemory.push(...inspected.stale);
     if (!inspected.metadata) uncertainPatterns = true;
@@ -162,12 +164,20 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
       const body = read(dependencyPath);
       const approvedReference = state.commits?.dependencyContext ?? state.commits?.plan;
       if (!approvedReference || readGitFileAtCommit(root, approvedReference, dependencyPath) !== body) throw new Error("Dependency context is not the committed approved artifact; reassess or reconcile its receipt");
-      inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read);
+      inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read, linkedExperiment(state));
       add(dependencyPath, "approved dependency contracts and inherited constraints; source fingerprints verified");
       dependencyContext = { mode: "approved" };
     } catch (error) { dependencyContext = { mode: "full-source-fallback", reason: String(error) }; }
-  } else if (state.dependencies?.length) dependencyContext = { mode: "full-source-fallback", reason: "Approved dependency context is missing" };
-  if (dependencyContext?.mode !== "approved") (state.dependencies ?? []).forEach(visitDependency);
+  } else if (state.dependencies?.length || linkedExperiment(state)) dependencyContext = { mode: "full-source-fallback", reason: "Approved dependency context is missing" };
+  if (dependencyContext?.mode !== "approved") {
+    (state.dependencies ?? []).forEach(visitDependency);
+    const experiment = linkedExperiment(state);
+    if (experiment && !visited.has(experiment)) {
+      const base = locate(experiment);
+      add(`${base}/spec.md`, "decided experiment hypothesis, criteria and withdrawal plan");
+      addLearning(`${base}/learning.md`, experiment, true, null, parsePlanContent(read(`${base}/plan.md`), `${base}/plan.md`));
+    }
+  }
   if (uncertainPatterns) for (const path of readdirSync(join(root, ".cadre/patterns")).filter((path) => /^[a-z0-9-]+\.md$/.test(path) && path !== "index.md")) {
     patternPaths.add(`patterns/${path}`);
   }

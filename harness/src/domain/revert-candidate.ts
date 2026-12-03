@@ -13,7 +13,7 @@ import type { TrackState } from "./state.js";
 export function deriveRevertCandidate(root: string, previous: TrackState, proposed: TrackState,
   artifacts: Map<string, string>, read: (path: string) => string): TrackState {
   requireUnchangedAutonomousReview(previous.autonomousReview, proposed.autonomousReview, "Revert");
-  for (const field of ["revision", "dependencies", "commits", "design", "reviewCycles", "approvalModeMigration"] as const) {
+  for (const field of ["type", "promotes", "withdraws", "revision", "dependencies", "commits", "design", "reviewCycles", "approvalModeMigration"] as const) {
     if (!isDeepStrictEqual(previous[field], proposed[field])) throw new Error(`Revert must preserve authored ${field}`);
   }
   const operation = previous.operation;

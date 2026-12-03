@@ -12,10 +12,11 @@ import { inspectStagedMemory } from "./staged-memory.js";
 import { contentHash, readSafeArtifact } from "./memory.js";
 import { parsePlanContent, validatePlanGraph } from "./plan.js";
 import { inspectDependencyContext } from "./dependency-context.js";
+import { isTrackType, linkedExperiment } from "./experiment-links.js";
 import { committedReceiptForDigest, operationRef, promoteOperation, requireCommittedOperations, type ReceiptFile } from "./operation-receipts.js";
 import { resolveGitCommit } from "./git.js";
 import { safeProjectRoot } from "./paths.js";
-import { buildTracks, type TracksIndexEntry } from "./tracks-index.js";
+import { buildTracks, indexLinks, type TracksIndexEntry } from "./tracks-index.js";
 import { CADRE_RUNTIME_VERSION, TEMPLATE_SET_VERSION } from "./version.js";
 import { deriveAutonomousReviewCandidate } from "./review-candidate.js";
 import { candidateStateChanges } from "./candidate-state-changes.js";
@@ -33,6 +34,7 @@ import { requireProjectOverlay } from "./project-overlay.js";
 import { isDeepStrictEqual } from "node:util";
 import { requireWorkflowAdmission } from "./workflow-admission.js";
 import { requireRefreshRecord } from "./refresh-record.js";
+import { templateSetAtLeast } from "./version.js";
 
 export interface CandidateApplyInput {
   projectRoot: string;
@@ -131,7 +133,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const parent = `tracks/${id}`, path = `${parent}/state.json`;
     let state = JSON.parse(read(path));
     if (state.trackId !== id) throw new Error("Candidate state identity mismatch");
-    if (!state.title || typeof state.title !== "string" || !["feature", "bug"].includes(state.type)
+    if (!state.title || typeof state.title !== "string" || !isTrackType(state.type)
       || !Number.isInteger(state.revision) || state.revision < 1 || !Array.isArray(state.artifactProgress)
       || !Array.isArray(state.dependencies) || state.dependencies.includes(id)
       || new Set(state.dependencies).size !== state.dependencies.length) throw new Error("Candidate state requires a title, type, positive revision, artifact progress and unique non-self dependencies");
@@ -172,7 +174,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const designBody = overlay.has(designPath) || existsSync(join(root, ".cadre", designPath)) ? read(designPath) : null;
     // Revisions adopt the resulting contract, including those bundled with Refresh.
     // Context-only maintenance leaves historical track contracts unchanged.
-    const requiresV9TrackContract = templateSetVersion === "v9"
+    const requiresV9TrackContract = templateSetAtLeast(templateSetVersion, 9)
       && (["track", "revise"].includes(input.workflow) || Boolean(refreshRevision));
     validateDesign(state, designBody, requiresV9TrackContract);
     if (modified("design.md")) state.commits = { ...state.commits, design: reference };
@@ -200,7 +202,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const dependencyPath = `${parent}/dependency-context.json`;
     const dependencyBody = read(dependencyPath);
     if (requiresV9TrackContract && JSON.parse(dependencyBody).schemaVersion !== 2) throw new Error("New/revised v9 tracks require dependency-context schemaVersion 2");
-    const context = inspectDependencyContext(root, dependencyBody, state.dependencies ?? [], graph.specRevision, graph.planRevision, (path) => read(path.replace(/^\.cadre\//, "")));
+    const context = inspectDependencyContext(root, dependencyBody, state.dependencies ?? [], graph.specRevision, graph.planRevision, (path) => read(path.replace(/^\.cadre\//, "")), linkedExperiment(state));
     if (selectedTracks.length) {
       const relocated = relocateDependencyContext(context, selectedTracks);
       if (!isDeepStrictEqual(context, relocated)) {
@@ -220,7 +222,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     if (location === "tracks") for (const id of trackIds) ids.add(id);
     for (const id of ids) {
       const state = JSON.parse(read(`${location}/${id}/state.json`));
-      tracks.push({ id, title: state.title, status: selectedTracks.includes(id) ? "archived" : state.status, type: state.type, revision: state.revision });
+      tracks.push({ id, title: state.title, status: selectedTracks.includes(id) ? "archived" : state.status, type: state.type, revision: state.revision, ...indexLinks(state) });
     }
   }
   overlay.set("tracks.md", buildTracks(tracks.sort((a, b) => a.id.localeCompare(b.id))));

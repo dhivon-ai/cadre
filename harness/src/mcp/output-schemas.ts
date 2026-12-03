@@ -215,7 +215,9 @@ const stagedCandidateSchema = z.strictObject({
   errors: stringArray,
   nextAction: z.string()
 });
+const experimentSummaryFields = { decision: z.string().optional() };
 const projectTrackSummarySchema = z.strictObject({
+  ...experimentSummaryFields,
   id: z.string(),
   title: z.string(),
   status: z.string(),

@@ -14,6 +14,10 @@ export function requireRevisionPreservation(root: string, previous: TrackState, 
   const history = Array.isArray(proposed.history) ? proposed.history : [];
   if (history.length !== priorHistory.length + 1 || !isDeepStrictEqual(history.slice(0, -1), priorHistory)
     || history.at(-1)?.action !== action) throw new Error("Revision must preserve original history and append its approval");
+  // Changing what a track is, or which experiment it decides, is a new track rather than a revision.
+  for (const field of ["type", "promotes", "withdraws"] as const) {
+    if (!isDeepStrictEqual(previous[field], proposed[field])) throw new Error(`Revision must preserve track ${field}; propose a new track instead`);
+  }
   const parent = `.cadre/tracks/${previous.trackId}/`;
   const before = (path: string): string | null => {
     const file = files.find((item) => item.path === path);

@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readSafeArtifact } from "./memory.js";
 import { validateTrackSet } from "./track-set-validation.js";
+import { experimentsAdopted } from "./experiment-links.js";
 import { validateStagedState } from "./staged-state.js";
 import { validateProjectConfig } from "./project-config-validation.js";
 import type { PromotionFile } from "./promotion-evidence.js";
@@ -34,7 +35,9 @@ export function requireProjectOverlay(root: string, files: PromotionFile[]): voi
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error(`${path}: invalid track state`);
     return [{location: path.slice(".cadre/".length, -"/state.json".length), state}];
   });
-  validateTrackSet(tracks, errors);
+  const workflowPath = ".cadre/workflow.md", projectBody = overlay.has(projectPath) ? overlay.get(projectPath) : existsSync(join(root, projectPath)) ? readSafeArtifact(root, projectPath) : null;
+  const workflow = overlay.has(workflowPath) ? overlay.get(workflowPath) : existsSync(join(root, workflowPath)) ? readSafeArtifact(root, workflowPath) : null;
+  validateTrackSet(tracks, errors, { experiments: experimentsAdopted(projectBody ? (JSON.parse(projectBody) as ProjectState).templateSetVersion : undefined, workflow) });
   if (errors.length) throw new Error(errors.join("; "));
   validateStagedState(root, "promotion", files.filter((file) => file.content !== null).map((file) => ({
     path: file.path.slice(".cadre/".length), content: file.content!, absolutePath: join(root, file.path)
