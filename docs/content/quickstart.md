@@ -15,6 +15,9 @@ use each client's native skill integration.
 
 > In 4.3.0, installing the integration enables Start. Adopt the v9 design and
 > decision policies in an existing supported project through an approved Refresh.
+>
+> Pending release: [experiment tracks](/workflows#experiment-tracks) for ideas
+> whose future is undecided, adopted through the v10 contract.
 
 ## 1. Create Project Context
 
@@ -83,6 +86,10 @@ $cadre:start Add passwordless login and migrate stored sign-in credentials
 
 The credential migration selects Track. Cadre proposes specification, plan, learning, dependency context and state together when the request is clear. One approval covers the validated graph, commit groups, inherited constraints, pattern seed, lifecycle transition, generated state and one receipt-bearing commit.
 Ask for staged specification/plan review explicitly when desired.
+
+Pending release: a request such as "can we try passwordless login?" may get one
+question first: is this an experiment or a decided feature? An experiment is
+built and measured, then promoted or withdrawn by a later track.
 
 **With v9,** planning also assesses whether `design.md` is needed. Architecture,
 public interfaces, persisted data/migrations, and consequential reliability or

@@ -30,7 +30,8 @@ harness/
 │   ├── v1/                 # immutable published legacy set
 │   ├── v2/                 # immutable compact legacy set
 │   ├── v3–v8/              # immutable historical fixtures (not shipped)
-│   └── v9/                 # active conditional-design contract
+│   ├── v9/                 # conditional-design contract (4.3.0)
+│   └── v10/                # pending release: v9 plus experiment tracks
 ├── test/
 ├── .codex-plugin/plugin.json
 ├── .claude-plugin/plugin.json
@@ -63,7 +64,9 @@ coordinate the `cadre-ai` and `cadre-docs` packages.
 | `src/mcp/server.ts` | MCP server instructions, resource registration, schemas, and tool adapters. |
 | `scripts/` | Build, CLI, installation, uninstall, permissions, packaging, and source validation. |
 | `templates/v1/` through `templates/v8/` | Immutable historical source fixtures, excluded from the installed payload. |
-| `templates/v9/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates. |
+| `templates/v9/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates in 4.3.0. |
+| `templates/v10/` | Pending release: v9 plus the experiments workflow section, `track/experiment-spec`, and the Experiment dependencies spec section. |
+| `src/domain/experiment-links.ts` | Pending release: experiment adoption, promotion/withdrawal link validation, and derived disposition. |
 
 The domain directory currently includes filesystem and Git-aware behavior; it
 is not a pure dependency-free DDD layer. Preserve the real capability

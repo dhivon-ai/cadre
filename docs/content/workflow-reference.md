@@ -46,6 +46,10 @@ Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
 `/cadre-start` in Zed. The selected workflow continues in the same conversation.
 Direct Track selects planning even for a small change.
 
+**Pending release.** When wording such as "can we try…" or "let's try…"
+suggests an experiment and intent is unclear, Start asks whether the work is an
+experiment or a decided feature.
+
 ## quick
 
 Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
@@ -70,7 +74,7 @@ contract. Installation alone does not rewrite project policy.
 
 ## track
 
-- **Use for:** a new/resumed feature or bug.
+- **Use for:** a new/resumed feature or bug, or (pending release) an experiment.
 - **Requires:** substantive scope, acceptance, dependencies, and plan evidence.
 - **Primary MCP:** project status, template bundles,
   `candidate_stage_prepare`, `candidate_inspect`, `candidate_apply`, state validation, and
@@ -86,6 +90,14 @@ contract. Installation alone does not rewrite project policy.
 **With v9,** assess conditional `design.md` and record the rationale. Required
 design joins the spec/plan approval and receipt. Resolve material planning
 questions first; implementation Autopilot does not delegate planning.
+
+**Pending release (v10 with the experiments contract).** An experiment uses the
+`track/experiment-spec` template: hypothesis, measures and method, decision
+criteria, footprint, and withdrawal plan. No track may depend on an experiment.
+Planning compares new work with every undecided experiment, records hard, soft,
+or incidental overlaps in the spec's Experiment dependencies section, and
+presents hard and soft dependencies before approval. See
+[experiment tracks](/workflows#experiment-tracks).
 
 ## implement
 
@@ -142,6 +154,10 @@ See [the decision flow and policy options](/configuration#handle-implementation-
   create a revision.
 - **Completed/archived behavior:** propose a linked successor; never reopen
   or move terminal history.
+- **Experiments (pending release):** promote a completed experiment through a
+  successor `feature` with `promotes`. Type and `promotes`/`withdraws` links
+  cannot change through revision. Scope changes repeat the undecided-experiment
+  overlap check.
 
 ## refresh
 
@@ -159,6 +175,11 @@ Refresh selects all eligible completed tracks in dependency order by default. Ex
 
 Blocked-review retry remains focused and cannot archive tracks or consolidate quick outcomes. New archival on older supported projects requires adopting the v8 workflow contract in the same approved refresh diff. Existing archive journals retain their original recovery authority; unapplied archive proposals must be prepared again through Refresh.
 
+**Pending release.** Default selection skips an undecided experiment; explicit
+selection fails with `EXPERIMENT_UNDECIDED`. An experiment is archived once its
+promotion or withdrawal track is completed. Refresh also adopts the v10
+experiments workflow contract.
+
 ## revert
 
 - **Use for:** additive reversal of a Cadre task, phase, or track.
@@ -173,6 +194,9 @@ Blocked-review retry remains focused and cannot archive tracks or consolidate qu
 - **Lifecycle routing:** staged and drafting tracks have no approved revert
   provenance. Completed/archived rollback intent becomes a linked successor
   bug track; the terminal source stays immutable.
+- **Experiments (pending release):** withdraw a completed experiment through a
+  successor `bug` with `withdraws`, following its withdrawal plan. Each
+  experiment has at most one promotion or withdrawal.
 
 ## status
 
@@ -182,6 +206,8 @@ Blocked-review retry remains focused and cannot archive tracks or consolidate qu
 - **Writes:** nothing.
 - **Reports:** setup/operation checkpoints, tracks, dependencies, execution
   nodes, worktrees, review/archive readiness, validation, and dirty Cadre state.
+- **Experiments (pending release):** rows add `decision=…`; a completed,
+  undecided experiment shows `next=decide`; counts add `undecided_experiments`.
 
 ## wisp
 
@@ -203,3 +229,5 @@ Blocked-review retry remains focused and cannot archive tracks or consolidate qu
 | ready for review → completed | `review` only |
 | completed → archived | `refresh` only |
 | completed/archived → new intent | `revise` proposes successor |
+| completed experiment → promoted (pending release) | `revise` proposes a promoting `feature` |
+| completed experiment → withdrawn (pending release) | `revert` proposes a withdrawing `bug` |

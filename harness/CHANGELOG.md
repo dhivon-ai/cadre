@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+Pending release; not part of the published 4.3.0 package. The runtime version is unchanged until release preparation.
+
+- Add `experiment` track type with template set v10 and the new `track/experiment-spec` template (hypothesis, measures and method, decision criteria, footprint, withdrawal plan). Experiments require v10 and the `<!-- cadre:experiments:v1 -->` workflow marker, adopted through an approved Refresh.
+- Reject dependencies on experiments. Promotion is a successor `feature` with `promotes` (via Revise); withdrawal is a successor `bug` with `withdraws` (via Revert). The target must be a completed or archived experiment, with at most one deciding track. Disposition is derived, never stored.
+- Pin the decided experiment's `spec.md` and `learning.md` in the deciding track's dependency context without changing its format.
+- Add the Experiment dependencies spec section: planning and Revise classify overlaps with undecided experiments as hard, soft, or incidental and present hard and soft ones to the human. Start asks about experiment intent when wording is ambiguous.
+- Refresh skips undecided experiments by default and rejects explicit selection with `EXPERIMENT_UNDECIDED`; it archives an experiment once its deciding track is completed.
+- Status shows `decision=…`, `next=decide`, and `undecided_experiments`; `tracks.md` gains a `Decision` column only when experiments exist. MCP project-status track rows gain an optional `decision`; `nextStep` gains `await_decision`.
+- Prevent Revise from changing track type or experiment links.
+- Replace exact v9 checks with ordered template-set checks so Autopilot, Quick, and design keep working on v10. v5–v9 projects keep working.
+- Add `RUNTIME_UPGRADE_REQUIRED` for projects approved by a newer Cadre, replacing the misleading 3.9.0 bridge advice. Cadre 4.3.0 still shows the old message for v10 projects.
+
 ## [4.3.0] - 2026-12-03
 
 Start is the primary command for new work. Use Cadre: Start in Codex,

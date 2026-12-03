@@ -53,6 +53,12 @@ It remains valid without completed tracks or new guidance.
 [Refresh](/workflow-reference#refresh), [Revert](/workflow-reference#revert),
 [Status](/workflow-reference#status), and [Wisp](/workflow-reference#wisp).
 
+## Experiment tracks
+
+Pending release. An experiment track builds and measures an idea whose future
+is undecided. Nothing may depend on it; a later track promotes or withdraws it.
+[Read about experiment tracks](/workflows#experiment-tracks).
+
 ## Cadre 4.3.0
 
 Start routes new work before editing. Direct Quick is a temporary alias through 4.3.0.

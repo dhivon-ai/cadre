@@ -178,7 +178,9 @@ package upgrades.
 
 Cadre 4.3.0 ships template v9. Existing v5/v6 projects continue
 track workflows unchanged; use an approved refresh to adopt quick before its
-first use. Do not edit version labels by hand.
+first use. Do not edit version labels by hand. A source checkout may contain the
+pending-release template v10 and experiment tracks; see the
+[release notes](/release-notes).
 
 ## Optional Telemetry
 

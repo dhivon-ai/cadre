@@ -124,6 +124,7 @@ are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 - Parallel-by-default implementation of dependency DAGs, with an explicit sequential mode.
 - Isolated phase and task workers in Cadre-managed Git worktrees, coordinated and integrated only by the main agent.
 - Feature and bug tracks with functional requirements, non-functional requirements, acceptance criteria, dependencies, phased tasks, and manual-verification gates.
+- Pending release: experiment tracks for undecided ideas, with a hypothesis, decision criteria, and withdrawal plan. Nothing may depend on an experiment; a successor feature promotes it (Revise) or a successor bug withdraws it (Revert). Requires template set v10 adopted through an approved Refresh.
 - Dependency enforcement before implementation and cascading-impact analysis after specification, workflow, stack, styleguide, or pattern changes.
 - Incremental learning in each track's `learning.md`; each phase reads its declared dependency learning and applicable constraints before work starts.
 - Review → remediation → implementation cycles until the human accepts a clean review.
@@ -391,6 +392,7 @@ Only `review` can mark a track completed. Only `refresh` can mark it archived. T
 - `planned`, `in_progress`, and `ready_for_review` tracks can revise their approved baseline. Active work is reconciled first, completed commits are preserved, and changed scope at review time returns the track to implementation and manual verification.
 - A revision that adds an incomplete dependency returns the track to `planned` so implementation remains blocked.
 - `completed` and `archived` tracks remain immutable; Cadre proposes a successor feature or bug track referencing the original.
+- Pending release: a completed experiment stays undecided until a successor feature `promotes` it or a successor bug `withdraws` it. Refresh archives it only after that successor completes. Type and experiment links cannot change through revision.
 
 Defects found against the already approved specification belong to `review`. Use `revise` when the desired behavior, scope, requirement, or acceptance criterion itself changes.
 

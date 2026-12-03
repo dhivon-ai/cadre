@@ -24,6 +24,8 @@ The prepare token is available in the selected JSON representation; applied resu
 
 The active catalog is readable at `cadre://templates/v9/<logical-id>`. Only v9 is packaged; existing schema-2/v5 projects remain supported without migration.
 
+**Pending release.** The next release packages only v10 at `cadre://templates/v10/<logical-id>`, adding `track/experiment-spec` (artifact path `spec.md`). v5–v9 projects remain supported.
+
 ## workflow_elicit
 
 Presents one bounded text, boolean, or single-select clarification form (the message is limited to 2000 characters), or a fixed approval form bound to a digest/checkpoint. It never records approval or requests secrets.
@@ -56,6 +58,8 @@ Prefer `retainedContextToken` from a complete successful retrieval over repeatin
 Requires the project root and accepts `view: project | track | implementation` plus `detail: summary | full` (default summary). Summary omits full state history and parsed graph detail, retaining operation/checkpoint, dependencies, scheduler, graph digest/counts, and source hashes. Full project detail adds `projectState` and paged `trackDetails` with complete state, graph, execution, and source references. Full implementation detail adds `executionJournal` alongside the scheduler. `staleMemory` is distinct from structural `errors`. Project listings accept `statuses`, `limit` (default 50, maximum 200), and `cursor`; consume `listing.nextCursor` until complete. Counts and validation remain project-wide, even for filtered pages. Restart pagination on `STATUS_SNAPSHOT_CHANGED`. Project view returns validation, checkpoint, counts, compact track summaries, runtime worktrees, and sorted `stagedTrackCandidates` with canonical-presence, validity, path/hash manifest, errors, and next action. Focused views always return the complete `errors` array when `valid: false` and a `focusedErrors` subset for the selected track and its dependencies. Track view requires `trackId` and returns `kind: "canonical_track"` for canonical state, including any matching shadowed `stagedCandidate`. If only `.cadre/stage/track-<id>` exists, it instead returns `kind: "staged_track_candidate"` and recovery guidance. Implementation view adds graph, scheduler, and focused worktrees, with optional `executionId` (omit or use `null` to select persisted state); it rejects candidate-only tracks with `TRACK_CANDIDATE_ONLY`. Malformed canonical, malformed stage, candidate-only, shadowed, and unknown states remain distinct. Legacy projects report `upgradeRequired` and target versions.
 
 Focused canonical track and implementation views include nullable `nextStep`, also returned by `execution_finish`. It carries `action` (`invoke_skill`, `await_approval`, or `blocked`), logical `plugin: "cadre"` and nullable `skill`, `projectRoot`, `trackId`, nullable current `executionId`, nullable `prerequisite`, and `reason`. The agent resolves the installed skill through the host and executes it in the same task. Codex/Claude use the Cadre plugin workflow; Zed uses `cadre-review` or `cadre-implement`. The MCP does not dispatch skills itself.
+
+**Pending release.** Project-status track rows gain an optional `decision` field: for an experiment, for example `undecided` or `promoted by <track>`; for its deciding track, `promotes <experiment>` or `withdraws <experiment>`. A completed experiment with no deciding track returns `nextStep.action: "await_decision"` with `skill: null`: ask the human to promote it through Revise or withdraw it through Revert. Autopilot never decides.
 
 Before an invocation, satisfy `implementation_bookkeeping_commit` or `review_bookkeeping_commit` when returned; resume from journal and Git evidence without duplicate commits. A pending review promotion routes back to review even after partial transition to `in_progress`. A clean Autonomous checkpoint returns `await_approval`: review must revalidate evidence with `review_complete` prepare and obtain explicit approval before applying its token. Legacy ambiguous authority and blocked loops stop with an actionable reason. Normal modes and terminal tracks return `null` and retain their ordinary gates. Next steps describe current persisted progress, even when status also requests a historical execution.
 
@@ -179,7 +183,7 @@ Approval-aware initialization. Prepare requires staged `product.md`, `guidelines
 
 ## tracks_render
 
-Validates and atomically regenerates deterministic `tracks.md`.
+Validates and atomically regenerates deterministic `tracks.md`. Pending release: a project with an experiment gets a `Decision` column showing each experiment's derived disposition and each successor's `promotes`/`withdraws` link.
 
 ## Common Guarantees
 
@@ -190,6 +194,7 @@ Validates and atomically regenerates deterministic `tracks.md`.
 - Multi-file initialization, execution finish, clean review, and refresh with archival converge after interruption without duplicate cycles or history; byte, HEAD, hash, or journal drift remains a hard failure.
 - `.cadre/stage/` is Git-ignored and never canonical or committed.
 - Older formats remain readable for diagnostics. Delivery and staging fail with `PROJECT_UPGRADE_REQUIRED` and the 3.9.0 bridge instructions.
+- Pending release: a project last approved by a newer Cadre fails mutation with `RUNTIME_UPGRADE_REQUIRED` and update instructions instead. Refresh archive selection of an undecided experiment fails with `EXPERIMENT_UNDECIDED`.
 - Complete proposal manifests remain in structured proposals/journals; apply receipts stay compact.
 - Errors return one JSON text block containing `{ error: { code, message, details? } }`.
 

@@ -92,6 +92,9 @@ destructive data changes, security/privacy policy, new production dependencies
 or services, spending, and scope changes. Insufficient factual evidence also
 requires investigation or a question rather than an invented justification.
 
+Pending release: Autopilot never decides whether to promote or withdraw an
+[experiment](/workflows#experiment-tracks); that is a human product decision.
+
 Each consequential delegated selection records its option, rationale, evidence,
 and delegated authority before dependent implementation. It is never labelled
 human-approved. Verification, stalled-remediation limits, review, and final
