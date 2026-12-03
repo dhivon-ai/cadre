@@ -11,6 +11,7 @@ Pending release; not part of the published 4.3.1 package. The runtime version is
 - Refresh skips undecided experiments by default and rejects explicit selection with `EXPERIMENT_UNDECIDED`; it archives an experiment once its deciding track is completed.
 - Status shows `decision=…`, `next=decide`, and `undecided_experiments`; `tracks.md` gains a `Decision` column only when experiments exist. MCP project-status track rows gain an optional `decision`; `nextStep` gains `await_decision`.
 - Prevent Revise from changing track type or experiment links.
+- Raise the serialized MCP tool catalog limit to 160 KiB and describe the inputs, effects and follow-up steps for all 21 tools.
 - Add `RUNTIME_UPGRADE_REQUIRED` for projects approved by a newer Cadre, replacing the misleading 3.9.0 bridge advice. Cadre 4.3.1 still shows the old message for v11 projects.
 
 ## [4.3.1] - 2026-12-03

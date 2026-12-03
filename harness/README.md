@@ -476,7 +476,7 @@ The `cadre` stdio server exposes active immutable resources at `cadre://template
 Adaptive prepare/apply tools use a strict `request` union: prepare accepts only
 its declared fields, while apply accepts only an unchanged `proposalToken`.
 `candidate_apply` also supports explicit resume and reconcile requests. The MCP
-selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. The Node-18-compatible serialized tool catalog is kept below 80 KiB, including the context and handoff contracts. The MCP
+selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.3.1 caps the serialized tool catalog at 80 KiB. The pending release allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
 server cannot approve its own proposals or run arbitrary shell commands. Its
 Git surface is limited to derived Cadre worktree creation, non-squash
 integration, status, and verified cleanup. It never force-deletes a branch,

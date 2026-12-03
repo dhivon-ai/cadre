@@ -30,6 +30,7 @@ The runtime version is unchanged until release preparation.
 - Experiments require v11 and the `<!-- cadre:experiments:v1 -->` workflow marker. Existing projects adopt them through an approved Refresh. Existing v5–v10 projects remain supported. After an approved Refresh stamps a project v11, all contributors need a v11-capable client to make further changes.
 - New `RUNTIME_UPGRADE_REQUIRED`: a project last approved by a newer Cadre (newer template set or runtime label) now asks you to update Cadre instead of giving the misleading `cadre-ai@3.9.0` bridge advice. Cadre 4.3.1 itself still shows the old message for v11 projects.
 - Ten primary commands plus the temporary Quick alias, four approval modes, and 21 MCP tools remain.
+- Raise the serialized MCP tool catalog limit to 160 KiB and describe the inputs, effects and follow-up steps for all 21 tools.
 
 See [experiment tracks](/workflows#experiment-tracks) for the full rules.
 

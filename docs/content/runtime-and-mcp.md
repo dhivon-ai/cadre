@@ -97,7 +97,7 @@ task, execution, batch, commit, digest, and timestamp formats are constrained at
 the tool boundary. Output schemas use Node-18-compatible object roots that
 advertise the complete stable field superset; server-side refinements still
 require each emitted value to match one exact success or structured-error
-variant. The serialized catalog is capped at 80 KiB.
+variant. Cadre 4.3.1 caps the serialized tool catalog at 80 KiB. The pending release raises the limit to 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
 
 ## Adaptive Command Contract
 

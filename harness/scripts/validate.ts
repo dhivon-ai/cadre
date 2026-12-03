@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { TEMPLATE_IDS, TEMPLATE_SET_VERSION, templateCatalog } from "../src/domain/templates.js";
 import { createCadreServer } from "../src/mcp/server.js";
-import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
+import { CADRE_MCP_TOOL_NAMES, MAX_MCP_TOOL_CATALOG_BYTES } from "../src/mcp/tool-names.js";
 import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -314,8 +314,9 @@ try {
   const tools = await client.listTools();
   const catalogBytes = Buffer.byteLength(JSON.stringify(tools.tools));
   if (tools.tools.length !== 21) errors.push(`MCP catalog: expected 21 tools, found ${tools.tools.length}`);
-  if (catalogBytes > 80 * 1024) errors.push(`MCP catalog: ${catalogBytes} bytes exceeds the 80 KiB limit`);
+  if (catalogBytes > MAX_MCP_TOOL_CATALOG_BYTES) errors.push(`MCP catalog: ${catalogBytes} bytes exceeds the ${MAX_MCP_TOOL_CATALOG_BYTES}-byte limit`);
   for (const tool of tools.tools) {
+    if (!tool.description?.trim()) errors.push(`MCP catalog: ${tool.name} has no description`);
     if (!tool.outputSchema) errors.push(`MCP catalog: ${tool.name} has no output schema`);
   }
   await client.close();
