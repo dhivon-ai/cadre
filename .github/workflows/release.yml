@@ -58,11 +58,42 @@ jobs:
         run: pnpm --filter cadre-ai validate
       - name: Pack dry-run
         run: pnpm --filter cadre-ai pack --dry-run
+      - name: Build and pack the release artifact
+        working-directory: harness
+        env:
+          CADRE_RELEASE_SOURCEMAPS: ${{ runner.temp }}/cadre-sourcemaps
+        run: |
+          pnpm build
+          node --import tsx scripts/validate.ts
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Upload release source maps
+        working-directory: harness
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || secrets.SENTRY_PROJECT }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          maps="$RUNNER_TEMP/cadre-sourcemaps"
+          if [[ ! -d "$maps" ]]; then
+            echo "Telemetry-free build; no source maps to upload."
+            exit 0
+          fi
+          : "${SENTRY_AUTH_TOKEN:?Set the SENTRY_AUTH_TOKEN Actions secret}"
+          : "${SENTRY_ORG:?Set the SENTRY_ORG repository variable}"
+          : "${SENTRY_PROJECT:?Set the SENTRY_PROJECT repository variable}"
+          for bundle in cadre-cli.mjs cadre-mcp.mjs; do
+            test -s "$maps/$bundle.map"
+            tar -xOf "$RUNNER_TEMP/cadre-ai-$RELEASE_VERSION.tgz" "package/dist/$bundle" | cmp - "$maps/$bundle"
+          done
+          pnpm dlx @sentry/cli@3.8.2 sourcemaps upload --strict --validate --wait \
+            --url-prefix 'app:///' --release "cadre-ai@$RELEASE_VERSION" "$maps"
       - name: Publish cadre-ai
         working-directory: harness
         env:
           NPM_CHANNEL: ${{ steps.release.outputs.channel }}
-        run: npm publish --access public --provenance --tag "$NPM_CHANNEL"
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: npm publish "$RUNNER_TEMP/cadre-ai-$RELEASE_VERSION.tgz" --access public --provenance --tag "$NPM_CHANNEL"
 
   verify-npm:
     name: Verify npm availability
