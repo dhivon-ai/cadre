@@ -27,7 +27,7 @@ and current executions. It reports:
 - ready, running, awaiting-approval, blocked, conflicted, and integrated nodes;
 - dirty or orphaned managed worktrees;
 - review/archive readiness and validation errors;
-- pending release: each experiment's derived `decision=…` and the
+- each experiment's derived `decision=…` and the
   `undecided_experiments` count.
 
 Status never repairs or normalizes state.
@@ -67,7 +67,7 @@ eligible completed tracks in dependency order. Review the complete selection
 and consequences in one batch approval before mutation.
 
 Refresh validates the entire selection before promotion. One ineligible track
-rejects the batch. Pending release: default selection skips undecided
+rejects the batch. Default selection skips undecided
 experiments, and selecting one fails with `EXPERIMENT_UNDECIDED`. Promotion uses journaled, resumable writes and moves; an
 interruption may leave partial progress, which resumes under the original
 approval before the single combined refresh commit and receipt reconciliation.

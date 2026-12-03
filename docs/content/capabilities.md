@@ -18,7 +18,7 @@ through archived learning.
 |---|---|
 | Clients | Stable native user plugins for Codex/Claude and stable global skills plus custom MCP for Zed Agent. |
 | Project creation | Greenfield/brownfield classification, optional Git initialization, approved context, workflow, styleguides, and patterns. |
-| Tracks | Feature and bug specifications, acceptance criteria, dependencies, phased plans, and learning seeds. Pending release: experiment tracks with derived promotion or withdrawal. |
+| Tracks | Feature, bug, and experiment tracks with acceptance criteria, dependencies, phased plans, and learning seeds. Experiments also record what to measure and how to withdraw the change. |
 | Planning | Validated acyclic phase/task graphs with derived phase and track manual-verification barriers. |
 | Implementation | Parallel-by-default or explicitly sequential execution, with a global ready queue, phase-local task waves, clean mode handoffs, and resumable journals. |
 | Isolation | Phase and task workers in Cadre-managed sibling Git worktrees. |

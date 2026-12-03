@@ -76,9 +76,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             </p>
             <Link
               className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
-              href="/release-notes#431---2026-12-03"
+              href="/release-notes#440---2026-12-03"
             >
-              What’s new in Cadre 4.3.1
+              What’s new in Cadre 4.4.0
               <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
@@ -88,35 +88,35 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="border-t" aria-labelledby="pending-decisions-title">
           <div className="site-width py-12 lg:py-16">
             <p className="mb-3 text-sm font-semibold text-cadre-teal">
-              Cadre 4.3.0
+              Cadre 4.4.0
             </p>
             <h2
               id="pending-decisions-title"
               className="text-3xl font-semibold tracking-tight"
             >
-              Describe the change with Start.
+              Test an idea with an experiment track.
             </h2>
             <p className="mt-4 max-w-3xl leading-7 text-muted-foreground">
-              Start checks existing work, then uses Quick for a bounded fix or
-              Track for a migration or coordinated change. Track brings design
-              and material decisions into the approval process.
+              Use Start to propose an experiment. Before implementation, agree on
+              what to measure and how to withdraw the change. Review the results
+              before deciding whether to keep it.
             </p>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {[
                 [
-                  "Conditional design.md",
-                  "Record the approach, interfaces, and failure handling when the work needs design. Approve it with the spec and plan.",
-                  "/configuration#choose-a-design-baseline",
+                  "Plan the experiment",
+                  "Write the hypothesis, measurement method, and decision criteria into the experiment spec.",
+                  "/workflows#experiment-tracks",
                 ],
                 [
-                  "Clarification before affected work",
-                  "Ask about unresolved material choices. Pause affected tasks while independent work continues.",
-                  "/configuration#handle-implementation-decisions",
+                  "Promote the result",
+                  "Use Revise to create a feature track that other work can depend on.",
+                  "/workflow-reference#revise",
                 ],
                 [
-                  "Technical Autopilot",
-                  "Opt into evidenced internal decisions within approved constraints. Product choices and final completion still need you.",
-                  "/configuration#choose-decision-policy",
+                  "Withdraw the change",
+                  "Use Revert to create a bug track that follows the withdrawal plan.",
+                  "/workflow-reference#revert",
                 ],
               ].map(([title, description, href]) => (
                 <div key={href} className="border-t pt-5">
@@ -238,9 +238,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                 client supplies the model; Cadre supplies the workflow.
               </p>
               <p className="mt-4 leading-7 text-muted-foreground">
-                Installing 4.3.0 makes Start available in all three clients.
-                An approved Refresh brings an existing project onto the v9
-                design and decision contract.
+                Cadre 4.4.0 adds experiment tracks in all three clients.
+                New projects include them. Existing projects can adopt them
+                through an approved Refresh.
               </p>
               <Link
                 className="site-link mt-6 inline-flex items-center gap-2 font-semibold"

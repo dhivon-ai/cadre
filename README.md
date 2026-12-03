@@ -8,7 +8,7 @@
   A human-governed, Git-aware delivery harness for OpenAI Codex, Claude Code, and Zed Agent.
 </p>
 
-Cadre turns approved project context into resumable feature and bug tracks. It
+Cadre turns approved project context into resumable feature, bug, and experiment tracks. It
 combines specification, dependency-aware planning, parallel implementation,
 manual verification, review, revision, Quick changes, Refresh with archival, revert, and Git
 provenance without asking an agent to invent workflow state.
@@ -19,21 +19,9 @@ provenance without asking an agent to invent workflow state.
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai).
 
-**Cadre 4.3.1** adds a bundled Rust guide and lets Create include separate project-authored styleguides in the setup approval.
+**Cadre 4.4.0** adds experiment tracks. Define what you want to learn, how to measure it, and what evidence would justify keeping or withdrawing the change. After review, use Revise to promote the experiment through a feature track or Revert to withdraw it through a bug track.
 
-Cadre 4.3.0 introduced Start for new work. Describe the change once. Cadre
-verifies a bounded fix through Quick or prepares a Track specification and plan for
-a migration or coordinated change. Invoke Track directly when you want a plan,
-even for a small fix. Direct Quick is deprecated in 4.3.0 and remains available in 4.3.1.
-
-Install `cadre-ai@4.3.1`, run `cadre-ai install --target all`, and reload your
-client to discover Start. Existing supported projects adopt template v10 through an
-approved Refresh. Quick records, receipts, and interrupted work carry forward.
-
-**Pending release:** experiment tracks build and measure an idea whose future is
-undecided. Nothing may depend on an experiment; a later feature track promotes it
-or a bug track withdraws it. See the
-[experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
+Run `npm install -g cadre-ai@4.4.0`, then `cadre-ai install --target all --scope user` and reload your client. New projects start with template v11. Existing schema-2 projects on v5–v10 can continue their current work and adopt experiments through an approved Refresh. See the [experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
 
 ## What changes in 4.2.0
 
@@ -78,7 +66,7 @@ execution. See the [testing and release documentation](https://cadre.dhivon.ai/t
 
 ## Unified Refresh
 
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.1 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v10. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
+Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.4.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v11. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
 
 ```text
 Create → Start ┬→ Quick → verified outcome ────────────┐
@@ -109,7 +97,7 @@ Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.3.0:
+Three optional capabilities are planned beyond 4.4.0:
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -120,7 +108,7 @@ Three optional capabilities are planned beyond 4.3.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.3.0; no delivery dates
+These are upcoming roadmap items, not features included in 4.4.0; no delivery dates
 are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## What Cadre Provides

@@ -2,20 +2,13 @@
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai).
 
-**Cadre 4.3.1** adds a bundled Rust guide and lets Create include separate project-authored styleguides in the setup approval.
+**Cadre 4.4.0** adds experiment tracks. Define what you want to learn, how to measure it, and what evidence would justify keeping or withdrawing the change. After review, use Revise to promote the experiment through a feature track or Revert to withdraw it through a bug track.
 
-Cadre 4.3.0 introduced Start for new work. Describe the change once. Cadre
-verifies a bounded fix through Quick or prepares a Track specification and plan for
-a migration or coordinated change. Invoke Track directly when you want a plan,
-even for a small fix. Direct Quick is deprecated in 4.3.0 and remains available in 4.3.1.
-
-Install `cadre-ai@4.3.1`, run `cadre-ai install --target all`, and reload your
-client to discover Start. Existing supported projects adopt template v10 through an
-approved Refresh. Quick records, receipts, and interrupted work carry forward.
+Run `npm install -g cadre-ai@4.4.0`, then `cadre-ai install --target all --scope user` and reload your client. New projects start with template v11. Existing schema-2 projects on v5–v10 can continue their current work and adopt experiments through an approved Refresh. See the [experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
 
 Cadre is a human-governed, Git-aware delivery harness for Codex, Claude Code,
 and Zed Agent. All three integrations are stable as of Cadre 3.9.1.
-Cadre turns project context into resumable feature and bug tracks,
+Cadre turns project context into resumable feature, bug, and experiment tracks,
 carries learning forward between phases, and records implementation provenance
 in Git.
 
@@ -72,7 +65,7 @@ execution. See the [testing and release documentation](https://cadre.dhivon.ai/t
 
 ## Unified Refresh
 
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.1 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v10. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
+Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.4.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v11. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
 
 ```text
 Create → Start ┬→ Quick → verified outcome ────────────┐
@@ -103,7 +96,7 @@ Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.3.0:
+Three optional capabilities are planned beyond 4.4.0:
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -114,7 +107,7 @@ Three optional capabilities are planned beyond 4.3.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.3.0; no delivery dates
+These are upcoming roadmap items, not features included in 4.4.0; no delivery dates
 are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## Capabilities
@@ -125,7 +118,7 @@ are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 - Parallel-by-default implementation of dependency DAGs, with an explicit sequential mode.
 - Isolated phase and task workers in Cadre-managed Git worktrees, coordinated and integrated only by the main agent.
 - Feature and bug tracks with functional requirements, non-functional requirements, acceptance criteria, dependencies, phased tasks, and manual-verification gates.
-- Pending release: experiment tracks for undecided ideas, with a hypothesis, decision criteria, and withdrawal plan. Nothing may depend on an experiment; a successor feature promotes it (Revise) or a successor bug withdraws it (Revert). Requires template set v11 adopted through an approved Refresh.
+- Experiment tracks for undecided ideas, with a hypothesis, decision criteria, and withdrawal plan. Nothing may depend on an experiment; a successor feature promotes it (Revise) or a successor bug withdraws it (Revert). Requires template set v11 adopted through an approved Refresh.
 - Dependency enforcement before implementation and cascading-impact analysis after specification, workflow, stack, styleguide, or pattern changes.
 - Incremental learning in each track's `learning.md`; each phase reads its declared dependency learning and applicable constraints before work starts.
 - Review → remediation → implementation cycles until the human accepts a clean review.
@@ -393,7 +386,7 @@ Only `review` can mark a track completed. Only `refresh` can mark it archived. T
 - `planned`, `in_progress`, and `ready_for_review` tracks can revise their approved baseline. Active work is reconciled first, completed commits are preserved, and changed scope at review time returns the track to implementation and manual verification.
 - A revision that adds an incomplete dependency returns the track to `planned` so implementation remains blocked.
 - `completed` and `archived` tracks remain immutable; Cadre proposes a successor feature or bug track referencing the original.
-- Pending release: a completed experiment stays undecided until a successor feature `promotes` it or a successor bug `withdraws` it. Refresh archives it only after that successor completes. Type and experiment links cannot change through revision.
+- A completed experiment stays undecided until a successor feature `promotes` it or a successor bug `withdraws` it. Refresh archives it only after that successor completes. Type and experiment links cannot change through revision.
 
 Defects found against the already approved specification belong to `review`. Use `revise` when the desired behavior, scope, requirement, or acceptance criterion itself changes.
 
@@ -447,7 +440,7 @@ Important sources of truth:
 
 ## MCP capabilities
 
-The `cadre` stdio server exposes active immutable resources at `cadre://templates/v10/...` and 21 tools:
+The `cadre` stdio server exposes active immutable resources at `cadre://templates/v11/...` and 21 tools:
 
 | Tool | Mutation | Purpose |
 | --- | --- | --- |
@@ -476,7 +469,7 @@ The `cadre` stdio server exposes active immutable resources at `cadre://template
 Adaptive prepare/apply tools use a strict `request` union: prepare accepts only
 its declared fields, while apply accepts only an unchanged `proposalToken`.
 `candidate_apply` also supports explicit resume and reconcile requests. The MCP
-selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.3.1 caps the serialized tool catalog at 80 KiB. The pending release allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
+selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.4.0 allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
 server cannot approve its own proposals or run arbitrary shell commands. Its
 Git surface is limited to derived Cadre worktree creation, non-squash
 integration, status, and verified cleanup. It never force-deletes a branch,
@@ -539,7 +532,7 @@ pnpm --filter cadre-ai validate
 
 ### Memory format upgrade
 
-Cadre 4.3.1 packages template set v10 and supports existing 4.0.0, 4.1.0, 4.2.0, and 4.3.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.3.1. Published v1–v9 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
+Cadre 4.4.0 packages template set v11 and supports existing 4.0.0, 4.1.0, 4.2.0, 4.3.0, and 4.3.1 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.4.0. Published v1–v10 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
 
 Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, and Zed. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 

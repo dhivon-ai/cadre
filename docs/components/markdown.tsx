@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 // Keep inbound links to the preview guides working after their release headings change.
 const previousHeadingIds: Record<string, string> = {
+  "440---2026-12-03": "unreleased--experiment-tracks",
   "430---2026-12-03": "unreleased--decisions-design-and-technical-autopilot",
   "cadre-430": "pending-release-decisions-and-design",
   "design-and-decision-policy": "pending-design-and-decision-policy",

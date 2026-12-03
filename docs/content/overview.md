@@ -55,13 +55,13 @@ It remains valid without completed tracks or new guidance.
 
 ## Experiment tracks
 
-Pending release. An experiment track builds and measures an idea whose future
+An experiment track builds and measures an idea whose future
 is undecided. Nothing may depend on it; a later track promotes or withdraws it.
 [Read about experiment tracks](/workflows#experiment-tracks).
 
 ## Cadre 4.3.0
 
-Start routes new work before editing. Direct Quick is a temporary alias through 4.3.1.
+Start routes new work before editing. Direct Quick is a deprecated alias in 4.4.0.
 The v9 contract adds implementation clarification, conditional track design, and opt-in technical Autopilot.
 [Read the decisions and design guide](/decisions-and-design) for examples,
 approval boundaries, Refresh adoption, and context-cost limits.

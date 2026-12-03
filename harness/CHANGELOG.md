@@ -1,16 +1,15 @@
 # Changelog
 
-## [Unreleased]
-
-Pending release; not part of the published 4.3.1 package. The runtime version is unchanged until release preparation.
+## [4.4.0] - 2026-12-03
 
 - Add `experiment` track type with template set v11 and the new `track/experiment-spec` template (hypothesis, measures and method, decision criteria, footprint, withdrawal plan). Experiments require v11 and the `<!-- cadre:experiments:v1 -->` workflow marker, adopted through an approved Refresh.
 - Reject dependencies on experiments. Promotion is a successor `feature` with `promotes` (via Revise); withdrawal is a successor `bug` with `withdraws` (via Revert). The target must be a completed or archived experiment, with at most one deciding track. Disposition is derived, never stored.
-- Pin the decided experiment's `spec.md` and `learning.md` in the deciding track's dependency context without changing its format.
+- Pin the experiment’s spec and learning in the deciding track’s dependency context. Schema-2 dependency context also pins any required design.
 - Add the Experiment dependencies spec section: planning and Revise classify overlaps with undecided experiments as hard, soft, or incidental and present hard and soft ones to the human. Start asks about experiment intent when wording is ambiguous.
 - Refresh skips undecided experiments by default and rejects explicit selection with `EXPERIMENT_UNDECIDED`; it archives an experiment once its deciding track is completed.
 - Status shows `decision=…`, `next=decide`, and `undecided_experiments`; `tracks.md` gains a `Decision` column only when experiments exist. MCP project-status track rows gain an optional `decision`; `nextStep` gains `await_decision`.
 - Prevent Revise from changing track type or experiment links.
+- Execution now checks that every declared prerequisite is completed or archived and rejects direct dependencies on experiments. Withdrawal recovery checks the experiment’s required design against the approved evidence.
 - Raise the serialized MCP tool catalog limit to 160 KiB and describe the inputs, effects and follow-up steps for all 21 tools.
 - Add `RUNTIME_UPGRADE_REQUIRED` for projects approved by a newer Cadre, replacing the misleading 3.9.0 bridge advice. Cadre 4.3.1 still shows the old message for v11 projects.
 

@@ -259,7 +259,7 @@ or remove that selection and prepare the complete batch again.
 
 ## Refresh Skips Or Rejects An Experiment
 
-**Pending release.** `EXPERIMENT_UNDECIDED` means the selected experiment has no
+`EXPERIMENT_UNDECIDED` means the selected experiment has no
 completed promotion or withdrawal. Refresh's default selection skips it silently;
 explicit selection rejects the batch. Decide it first: Revise proposes a
 `feature` that promotes it, Revert proposes a `bug` that withdraws it. Complete
@@ -267,7 +267,7 @@ that track, then run Refresh again. Status shows the current `decision=…`.
 
 ## A Track Cannot Depend On An Experiment
 
-**Pending release.** Validation reports `cannot depend on experiment <id>;
+Validation reports `cannot depend on experiment <id>;
 promote it and depend on the promotion track`. Remove the experiment from
 `dependencies` and depend on its promotion track instead; a drafting or planned
 track may name an unfinished promotion track. Related errors:
@@ -282,7 +282,7 @@ track may name an unfinished promotion track. Related errors:
 
 ## Runtime Upgrade Required
 
-**Pending release.** `RUNTIME_UPGRADE_REQUIRED` means a newer Cadre last
+`RUNTIME_UPGRADE_REQUIRED` means a newer Cadre last
 approved this project (a newer template set or runtime label). Project files are
 unchanged. Update `cadre-ai` to the latest release, run
 `cadre-ai install --target all --scope user`, and reload the client. Do not
@@ -306,7 +306,7 @@ and marketplace catalogs. Do not edit ignored `harness/dist/` bundles as source.
 
 ## Older Project Format Warning
 
-`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.3.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
+`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.4.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
 
 ## Telemetry Configuration And Missing Events
 

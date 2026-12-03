@@ -45,12 +45,12 @@ Track `state.json` includes:
 | Field | Meaning |
 |---|---|
 | `schemaVersion` | State schema version. |
-| `trackId`, `title`, `type` | Stable identity; type is `feature` or `bug`, or `experiment` (pending release). |
+| `trackId`, `title`, `type` | Stable identity. Supported types are `feature`, `bug`, and `experiment`. |
 | `status` | Lifecycle state. |
 | `checkpoint` | Durable workflow checkpoint. |
 | `revision` | Track baseline revision. |
-| `dependencies` | Other track IDs required before implementation. Pending release: never an experiment. |
-| `promotes`, `withdraws` | Pending release; optional. The completed or archived experiment this `feature` promotes or this `bug` withdraws. |
+| `dependencies` | Prerequisite feature or bug track IDs. To depend on a promoted experiment, use its promotion track ID. |
+| `promotes`, `withdraws` | Optional. The completed or archived experiment this `feature` promotes or this `bug` withdraws. |
 | `commits.spec`, `commits.plan` | Approved artifact commit provenance. |
 | `artifactProgress` | Completed writes in the pending operation. |
 | `operation` | Current journaled mutation or `null`. |
@@ -64,7 +64,7 @@ Paths and active phase/task are derived; they are not duplicated in state.
 
 | Path | Meaning |
 |---|---|
-| `spec.md` | Goal, scope, functional/non-functional requirements, acceptance criteria, dependencies, additional information, and impact. Pending release: experiment dependencies, or the experiment spec sections. |
+| `spec.md` | Goal, scope, functional/non-functional requirements, acceptance criteria, dependencies, additional information, and impact. Feature and bug specs also identify experiment dependencies. Experiment specs record the hypothesis, measures, and withdrawal plan. |
 | `plan.md` | Revisioned phase/task DAG, manual barriers, completion markers, and commit SHAs. |
 | `learning.md` | Marked Pattern Seed plus phase/task learning and provenance. |
 | `bugs/` | Approved review finding artifacts. |
@@ -91,8 +91,8 @@ questions are not silently converted into blockers.
 
 ## Experiment tracks
 
-**Pending release.** Not part of the published 4.3.1 package. Available with
-template set v11 once an approved Refresh adds the
+New v11 projects include experiments. Existing projects adopt them through an
+approved Refresh that adds the
 `<!-- cadre:experiments:v1 -->` section to `.cadre/workflow.md`.
 
 | Artifact or field | Meaning |
@@ -103,7 +103,7 @@ template set v11 once an approved Refresh adds the
 | `track/experiment-spec` template | Experiment `spec.md`: hypothesis, measures and method, decision criteria, footprint, withdrawal plan, then the usual requirements and acceptance criteria. |
 | Spec `Decides experiment` line | On feature and bug specs: none, or the experiment promoted or withdrawn. |
 | Spec `Experiment dependencies` section | Each overlapping undecided experiment classified as hard, soft, or incidental, with the human's choice. |
-| Dependency context | A promoting or withdrawing track pins the experiment's `spec.md` and `learning.md`. The file format is unchanged. |
+| Dependency context | A promoting or withdrawing track pins the experiment's `spec.md`, `learning.md`, and (with schema-2 dependency context) any required `design.md`. The file format is unchanged. |
 
 A track sets at most one of `promotes` and `withdraws`; its target must be a
 completed or archived experiment, and each experiment has at most one deciding
@@ -149,7 +149,7 @@ are `pending`, `running`, `awaiting_approval`, `committed`, `integrating`,
 Resolve `op:<operationId>` through receipt reconciliation before Git range
 commands. Preserve legacy `.cadre/operations/` refresh/archive journals as
 historical evidence. Pending operations using removed legacy mutation paths
-require recovery with Cadre 3.9.0 before returning to 4.3.0.
+require recovery with Cadre 3.9.0 before returning to 4.4.0.
 
 ## Ignored Runtime Paths
 

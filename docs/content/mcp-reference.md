@@ -1,6 +1,6 @@
 ---
 title: MCP Reference
-description: Immutable v10 resources and the 21 Cadre MCP tools.
+description: Immutable v11 resources and the 21 Cadre MCP tools.
 section: Reference
 order: 210
 ---
@@ -22,9 +22,7 @@ The prepare token is available in the selected JSON representation; applied resu
 
 ## Template Resources
 
-The active catalog is readable at `cadre://templates/v10/<logical-id>`. Only v10 is packaged; existing schema-2/v5 projects remain supported without migration.
-
-**Pending release.** The next release packages only v11 at `cadre://templates/v11/<logical-id>`, adding `track/experiment-spec` (artifact path `spec.md`). v5–v10 projects remain supported.
+Cadre 4.4.0 packages template set v11 at `cadre://templates/v11/<logical-id>`. The new `track/experiment-spec` resource supplies the experiment’s `spec.md`. Existing schema-2 projects on v5–v10 remain supported.
 
 ## workflow_elicit
 
@@ -41,7 +39,7 @@ to discover or read one template only when the client supports them.
 
 Maps technologies to default logical styleguide IDs, resource URIs, paths, and hashes without returning unchanged guide bodies.
 
-**Cadre 4.3.1 (v10).** Rust and Cargo select `styleguide/rust`. During Create, include each project-authored `styleguides/<slug>.md` in the exact staged file list. `styleguideIds` selects bundled defaults. Both are covered by the same approval digest.
+Rust and Cargo select `styleguide/rust`. During Create, include each project-authored `styleguides/<slug>.md` in the exact staged file list. `styleguideIds` selects bundled defaults. Both are covered by the same approval digest.
 
 ## context_read
 
@@ -61,7 +59,7 @@ Requires the project root and accepts `view: project | track | implementation` p
 
 Focused canonical track and implementation views include nullable `nextStep`, also returned by `execution_finish`. It carries `action` (`invoke_skill`, `await_approval`, or `blocked`), logical `plugin: "cadre"` and nullable `skill`, `projectRoot`, `trackId`, nullable current `executionId`, nullable `prerequisite`, and `reason`. The agent resolves the installed skill through the host and executes it in the same task. Codex/Claude use the Cadre plugin workflow; Zed uses `cadre-review` or `cadre-implement`. The MCP does not dispatch skills itself.
 
-**Pending release.** Project-status track rows gain an optional `decision` field: for an experiment, for example `undecided` or `promoted by <track>`; for its deciding track, `promotes <experiment>` or `withdraws <experiment>`. A completed experiment with no deciding track returns `nextStep.action: "await_decision"` with `skill: null`: ask the human to promote it through Revise or withdraw it through Revert. Autopilot never decides.
+Project-status track rows gain an optional `decision` field: for an experiment, for example `undecided` or `promoted by <track>`; for its deciding track, `promotes <experiment>` or `withdraws <experiment>`. A completed experiment with no deciding track returns `nextStep.action: "await_decision"` with `skill: null`: ask the human to promote it through Revise or withdraw it through Revert. Autopilot never decides.
 
 Before an invocation, satisfy `implementation_bookkeeping_commit` or `review_bookkeeping_commit` when returned; resume from journal and Git evidence without duplicate commits. A pending review promotion routes back to review even after partial transition to `in_progress`. A clean Autonomous checkpoint returns `await_approval`: review must revalidate evidence with `review_complete` prepare and obtain explicit approval before applying its token. Legacy ambiguous authority and blocked loops stop with an actionable reason. Normal modes and terminal tracks return `null` and retain their ordinary gates. Next steps describe current persisted progress, even when status also requests a historical execution.
 
@@ -181,11 +179,11 @@ Removes a verified integrated worktree/branch and records node completion. Retry
 
 ## project_init_candidate
 
-Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides and project-authored styleguides, and selected logical styleguide IDs. The server generates v10 workflow and selected default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
+Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides and project-authored styleguides, and selected logical styleguide IDs. The server generates v11 workflow and selected default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
 
 ## tracks_render
 
-Validates and atomically regenerates deterministic `tracks.md`. Pending release: a project with an experiment gets a `Decision` column showing each experiment's derived disposition and each successor's `promotes`/`withdraws` link.
+Validates and atomically regenerates deterministic `tracks.md`. A project with an experiment gets a `Decision` column showing each experiment's derived disposition and each successor's `promotes`/`withdraws` link.
 
 ## Common Guarantees
 
@@ -196,13 +194,13 @@ Validates and atomically regenerates deterministic `tracks.md`. Pending release:
 - Multi-file initialization, execution finish, clean review, and refresh with archival converge after interruption without duplicate cycles or history; byte, HEAD, hash, or journal drift remains a hard failure.
 - `.cadre/stage/` is Git-ignored and never canonical or committed.
 - Older formats remain readable for diagnostics. Delivery and staging fail with `PROJECT_UPGRADE_REQUIRED` and the 3.9.0 bridge instructions.
-- Pending release: a project last approved by a newer Cadre fails mutation with `RUNTIME_UPGRADE_REQUIRED` and update instructions instead. Refresh archive selection of an undecided experiment fails with `EXPERIMENT_UNDECIDED`.
+- A project last approved by a newer Cadre fails mutation with `RUNTIME_UPGRADE_REQUIRED` and update instructions instead. Refresh archive selection of an undecided experiment fails with `EXPERIMENT_UNDECIDED`.
 - Complete proposal manifests remain in structured proposals/journals; apply receipts stay compact.
 - Errors return one JSON text block containing `{ error: { code, message, details? } }`.
 
 ## Upgrade and recovery
 
-Cadre 4.3.1 ships template set v10 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.3.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
+Cadre 4.4.0 ships template set v11 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.4.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
 
 Create, execution finish and clean review return `receipt` with `operationId`, `receiptHash`, exact Git `trailers`, and commit_pending. Include it in the operation's one commit and reconcile before dependent delivery. No separate execution-start, phase-record, final-verification-phase or clean-evidence-only commits are needed. Persist journals on disk throughout execution. An explicit handoff/blocker checkpoint remains available.
 

@@ -54,7 +54,7 @@ The installed plugin owns the runtime and immutable template catalog.
   refresh history, and project history. It does not duplicate tracks.
 - Track `state.json` owns identity, type, lifecycle status, dependencies,
   revision, checkpoints, commits, pending operation, last execution, review
-  cycles, and history. Pending release: type may be `experiment`, and a
+  cycles, and history. Type may be `experiment`, and a
   successor may record `promotes` or `withdraws`.
 - `spec.md` owns requirements, scope, acceptance, and dependency impact.
 - `plan.md` owns the phase/task graph, completion markers, and commit
@@ -64,7 +64,7 @@ The installed plugin owns the runtime and immutable template catalog.
   commits, merges, and blockers.
 - `learning.md` owns the marked Pattern Seed plus phase/task learning.
 - `tracks.md` is a generated index derived from track-local state. Never edit
-  it by hand. Pending release: it adds a `Decision` column when the project has
+  it by hand. It adds a `Decision` column when the project has
   an experiment.
 
 Track paths are derived from lifecycle status and track ID. Active tracks live
@@ -85,7 +85,7 @@ ready_for_review -- review --> completed -- refresh --> archived
 `revise` can move active work back to planning or implementation. Completed and
 archived tracks remain immutable; changed intent creates a successor.
 
-**Pending release.** An experiment's disposition is derived from its successor:
+An experiment's disposition is derived from its successor:
 a `feature` with `promotes` or a `bug` with `withdraws`. Nothing is written to
 the experiment itself. A completed experiment stays in `tracks/` until that
 successor is completed, then Refresh can archive it.
@@ -124,10 +124,9 @@ until the approved index repair is applied.
 ## Versioning
 
 `runtimeVersion` identifies Cadre behavior. `templateSetVersion` identifies the
-immutable artifact format bundle. Cadre 4.3.1 creates v10 projects with schema-2 state. Existing 3.9.x/schema-2/v5 projects need no migration. Older formats remain readable for diagnostics but require the approved 3.9.0 bridge before mutation in 4.3.0. Active resources use `cadre://templates/v10/...` URIs and include SHA-256 hashes. Artifact schemas are independent: execution journals and receipts still use schema 1.
+immutable artifact format bundle. Cadre 4.4.0 creates v11 projects with schema-2 state. Existing 3.9.x/schema-2/v5 projects need no migration. Older formats remain readable for diagnostics but require the approved 3.9.0 bridge before mutation in 4.4.0. Active resources use `cadre://templates/v11/...` URIs and include SHA-256 hashes. Artifact schemas are independent: execution journals and receipts still use schema 1.
 
-**Pending release.** The next release creates v11 projects and serves
-`cadre://templates/v11/...`. v11 is v10 plus the experiments workflow section,
+Template v11 extends v10 with the experiments workflow section,
 the `track/experiment-spec` template, the spec's Experiment dependencies
 section, and the `experiment` state type. v5–v10 projects keep working; contract
 checks compare template sets in order, so Autopilot, Quick, and design checks

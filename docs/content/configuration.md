@@ -32,7 +32,7 @@ Persistent behavior is defined by approved, version-controlled artifacts under
 | Track `spec.md` | Track scope, requirements, acceptance, and dependencies. |
 | Track `plan.md` | Execution DAG, tasks, verification barriers, and task provenance. |
 | Track `design.md` (v9) | Conditional approved approach, interfaces, failure handling, and verification approach. |
-| Experiment `spec.md` (pending release, v11) | Hypothesis, measures, decision criteria, footprint, and withdrawal plan for an undecided idea. |
+| Experiment `spec.md` (v11) | Hypothesis, measures, decision criteria, footprint, and withdrawal plan for an undecided idea. |
 | Execution journal | Requested/effective mode, worker bound, graph identity, and runtime evidence. |
 
 These files are human-readable sources of truth, not generated projections of
@@ -144,8 +144,8 @@ behavior or design requires revision. Model confidence is not authorization.
 ## Choose Decision Policy
 
 Decision policy is independent of execution scheduling and
-the four approval modes above. After installing 4.3.0, adopt the v9
-workflow contract through an approved Refresh before selecting Autopilot.
+the four approval modes above. Autopilot requires the design and decision policies introduced in v9.
+Projects on earlier templates adopt those policies through an approved Refresh.
 
 | Choice | Execution behavior | Material decisions |
 |---|---|---|

@@ -47,13 +47,13 @@ Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
 `/cadre-start` in Zed. The selected workflow continues in the same conversation.
 Direct Track selects planning even for a small change.
 
-**Pending release.** When wording such as "can we try…", "is it possible to…",
+When wording such as "can we try…", "is it possible to…",
 or "let's try…" suggests an [experiment](#experiment-tracks) and the intent is
 unclear, Start asks whether the work is an experiment or a decided feature.
 
 ## quick
 
-Direct `quick` is deprecated in 4.3.0 and remains available in 4.3.1. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and remains available in 4.4.0. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
@@ -75,7 +75,7 @@ contract. Installation alone does not rewrite project policy.
 
 ## track
 
-Use `track` for a new feature or bug, or (pending release) an
+Use `track` for a new feature or bug, or an
 [experiment](#experiment-tracks). A clear track defaults to one combined
 approval covering:
 
@@ -161,7 +161,7 @@ Revisions assess transitive dependent tracks and never erase completed commit
 provenance. When partial-work disposition can be assessed in advance, it is
 included with all cascading changes in one revision approval.
 
-**Pending release.** A revision cannot change a track's type or its
+A revision cannot change a track's type or its
 `promotes`/`withdraws` link; that is a new track. Revise proposes the successor
 `feature` that promotes a completed experiment.
 
@@ -180,7 +180,7 @@ Refresh selects all eligible completed tracks in dependency order by default. Ex
 
 Blocked-review retry remains focused and cannot archive tracks or consolidate quick outcomes. New archival on older supported projects requires adopting the v8 workflow contract in the same approved refresh diff. Existing archive journals retain their original recovery authority; unapplied archive proposals must be prepared again through Refresh.
 
-**Pending release.** Refresh never archives an undecided experiment. Default
+Refresh never archives an undecided experiment. Default
 selection skips it, and selecting it explicitly fails with
 `EXPERIMENT_UNDECIDED`. The experiment becomes eligible once its promotion or
 withdrawal track is completed.
@@ -212,7 +212,7 @@ and uses additive `git revert` by default. One clean-path approval also covers
 tests, reconciliation, generated state, and provenance. A conflict asks again
 only when its resolution introduces a material choice or changes the proposal.
 
-**Pending release.** Revert proposes the successor `bug` that withdraws a
+Revert proposes the successor `bug` that withdraws a
 completed experiment, following the experiment's withdrawal plan.
 
 ## status
@@ -222,7 +222,7 @@ state, reads managed worktrees, and derives active execution status. It reports
 checkpoints, operations, dependencies, blockers, review/archive readiness,
 uncommitted Cadre state, and the next legal command without normalizing files.
 
-**Pending release.** Experiment rows add `decision=…`. A completed, undecided
+Experiment rows add `decision=…`. A completed, undecided
 experiment shows `next=decide`, and counts include `undecided_experiments`.
 
 ## wisp
@@ -243,8 +243,8 @@ Use the Wisp findings as context for a new Start request.
 | New project context | `create` |
 | Bounded fix, maintenance, or small feature | `start` → Quick |
 | Feature or bug needing coordinated delivery | `start` → Track, or direct `track` |
-| Build and measure an undecided idea (pending release) | `start` → Track with type `experiment` |
-| Keep or remove a completed experiment (pending release) | `revise` to promote, `revert` to withdraw |
+| Build and measure an undecided idea | `start` → Track with type `experiment` |
+| Keep or remove a completed experiment | `revise` to promote, `revert` to withdraw |
 | Execute approved work | `implement` |
 | Evaluate finished implementation | `review` |
 | Change approved intent | `revise` |
@@ -256,8 +256,7 @@ Use the Wisp findings as context for a new Start request.
 
 ## Experiment tracks
 
-**Pending release.** Experiment tracks are not part of the published 4.3.1
-package. They require template set v11 and the experiments section of the
+Cadre 4.4.0 adds experiment tracks. They require template set v11 and the experiments section of the
 approved `workflow.md`. Existing projects adopt them through an approved
 [Refresh](#refresh); version labels alone do not enable them. v5–v10 projects keep
 working unchanged.
@@ -268,6 +267,13 @@ hypothesis, measures and method, decision criteria (promote, withdraw,
 inconclusive), a footprint, and a withdrawal plan alongside the usual
 requirements. A clean review means its evidence can be trusted, not that the idea
 should be kept; learning records the result against the decision criteria.
+
+For example, a team might try passwordless login behind a flag. Before building it,
+they agree to compare sign-in completion with the existing flow for two weeks and
+to keep the change only if completion improves by five percentage points without
+increasing account recovery requests. Review records the results. If the team
+chooses to keep it, Revise proposes a feature to roll it out. If the team chooses
+to withdraw it, Revert proposes a bug track to remove the flagged flow.
 
 No track may depend on an experiment, whatever its status. Work that needs the
 outcome depends on the experiment's promotion track instead; drafting and planned
@@ -285,7 +291,7 @@ Deciding is a human product decision; Autopilot never makes it.
 The target must be a completed or archived experiment, and each experiment has
 at most one deciding track. Type and experiment links are fixed once approved;
 changing them is a new track. The deciding track's dependency context pins the
-experiment's `spec.md` and `learning.md` as evidence.
+experiment's `spec.md`, `learning.md`, and (with schema-2 dependency context) any required `design.md` as evidence.
 
 Disposition is derived from the deciding track, never stored on the experiment:
 `undecided`, `promotion pending in <track>`, `promoted by <track>`,
@@ -332,7 +338,7 @@ Explicit **Autopilot** selects Autonomous execution plus `technical-autopilot` d
 
 Decisions retain the selected option, rationale, evidence and actual authority in the execution journal. Delegated choices are never labelled human-approved. Approved design cannot be silently rewritten. Changed requirements/design go through revise and require reassessed delegation. Final human completion approval and existing verification/stall limits remain unchanged.
 
-Adopt template v9 and its workflow contract through approved Refresh before enabling Autopilot. Do not rewrite historical tracks, old handoffs, receipts or template versions. Existing missing decision policy means `ask`. Policy changes occur through an explicitly authorized new execution at a quiescent revision boundary.
+Autopilot requires the approved workflow policies introduced in v9 and included in v11. Do not rewrite historical tracks, old handoffs, receipts or template versions. Existing missing decision policy means `ask`. Policy changes occur through an explicitly authorized new execution at a quiescent revision boundary.
 
 Keep ordinary designs short (roughly 300–800 tokens as guidance, never a truncation rule). Retained context suppresses repeated unchanged response bodies; fresh workers still need the design. Payload bytes are not billed tokens, and net savings have not been established.
 

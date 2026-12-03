@@ -92,7 +92,7 @@ destructive data changes, security/privacy policy, new production dependencies
 or services, spending, and scope changes. Insufficient factual evidence also
 requires investigation or a question rather than an invented justification.
 
-Pending release: Autopilot never decides whether to promote or withdraw an
+Autopilot never decides whether to promote or withdraw an
 [experiment](/workflows#experiment-tracks); that is a human product decision.
 
 Each consequential delegated selection records its option, rationale, evidence,
@@ -107,9 +107,9 @@ unresolved decision.
 
 ## Adopting the v9 contract
 
-After the release is available, update the runtime/client integration and use
-an approved [Refresh](/workflows#refresh) to adopt template v9 while preserving
-custom project policy. Do not change version labels manually.
+Update the runtime and client integration, then use an approved [Refresh](/workflows#refresh)
+to adopt the current template set while preserving custom project policy. The v11
+workflow includes the design and decision policies introduced in v9. Do not change version labels manually.
 
 New or substantively revised active tracks need a design assessment and any
 required design. Refresh revisions enforce that same contract, including
