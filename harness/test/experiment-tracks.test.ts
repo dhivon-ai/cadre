@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
 import { applyCandidate, previewCandidateApply, type CandidateApplyInput } from "../src/domain/candidate-apply.js";
 import { prepareCandidateStage } from "../src/domain/staging.js";
 import { dependencySources } from "../src/domain/dependency-context.js";
@@ -98,9 +99,10 @@ async function complete(f: Fixture, id = "sample") {
   const review = await call("review_complete", {request: {mode: "prepare", projectRoot: root, trackId: id, approval: "Explicit fixture approval of clean review"}});
   commit(root, (await call("review_complete", {request: {mode: "apply", proposalToken: review.proposalToken}})).receipt);
 }
-function trackCandidate(root: string, id: string, state: Record<string, unknown>, context: Record<string, unknown>): CandidateApplyInput {
+function trackCandidate(root: string, id: string, state: Record<string, unknown>, context: Record<string, unknown>, design?: string): CandidateApplyInput {
   const base = JSON.parse(read(root, ".cadre/tracks/sample/state.json"));
   const files: Record<string, string> = {
+    ...(design === undefined ? {} : { "design.md": design }),
     "spec.md": read(root, ".cadre/tracks/sample/spec.md"),
     "plan.md": read(root, ".cadre/tracks/sample/plan.md").replaceAll(/\[x\]/g, "[ ]").replaceAll(/ <!-- commit: [^>]+ -->/g, "").replaceAll(/- Phase completion commit: .+/g, "- Phase completion commit: pending"),
     "learning.md": read(root, ".cadre/tracks/sample/learning.md"),
@@ -147,6 +149,18 @@ test("an experiment completes, stays out of the archive until decided, and is pr
   assert.match(formatStatus(root).text, /decision=promotion pending in adopt/);
   assert.match(read(root, ".cadre/tracks.md"), /\| `adopt` adopt \| feature \| planned \| 1 \| promotes `sample` \|/);
 
+  const parents = ["adopt"];
+  const sources = dependencySources(root, parents, undefined, 2);
+  const consumer = trackCandidate(root, "consumer", {dependencies: parents}, {dependencies: parents, ...sources,
+    constraints: [{id: "promotion", text: "Use the promoted feature", sources: sources.sources.map(source => source.path)}]});
+  commit(root, applyCandidate(consumer, previewCandidateApply(consumer).digest));
+  const startConsumer = () => f.call("execution_start", {projectRoot: root, trackId: "consumer", approvalMode: "track"});
+  const consumerState = ".cadre/tracks/consumer/state.json";
+  const beforeStart = read(root, consumerState);
+  await assert.rejects(startConsumer, /incomplete dependency adopt/);
+  assert.equal(read(root, consumerState), beforeStart);
+  assert.equal(existsSync(join(root, ".cadre/tracks/consumer/executions")), false);
+
   const second = trackCandidate(root, "withdraw", {type: "bug", withdraws: "sample"}, {...evidence,
     constraints: [{id: "measured", text: "Remove the experiment", sources: evidence.sources.map((source) => source.path)}]});
   assert.throws(() => previewCandidateApply(second), /more than one deciding track \(adopt, withdraw\)/);
@@ -158,10 +172,44 @@ test("an experiment completes, stays out of the archive until decided, and is pr
   commit(root, applyCandidate(input, previewCandidateApply(input).digest));
   assert.deepEqual(validateProject(root).errors, []);
   assert.match(read(root, ".cadre/tracks.md"), /\| `sample` Sample \| experiment \| archived \| 1 \| promoted by adopt \|/);
+  await startConsumer();
+  assert.equal(JSON.parse(read(root, consumerState)).status, "in_progress");
+  assert.deepEqual(validateProject(root).errors, []);
 });
 
 test("revisions and planning cannot change a track's type", async (t) => {
   const f = await fixture(t), {root} = f;
   const input = stage(root, "revise", revisedFiles(root, {...f.load(), type: "bug"}));
   assert.throws(() => previewCandidateApply(input), /preserve track type/);
+});
+
+test("withdrawal fallback returns the experiment's approved design and blocks on missing or drifted design", async (t) => {
+  const f = await fixture(t), {root, call} = f;
+  const design = ["# Design", "- Design revision: 1", ...["Approach", "Interfaces and data flow", "Failure handling",
+    "Alternatives and decisions", "Verification approach"].map(heading => `## ${heading}\nUse the approved retry contract.`)].join("\n");
+  const experiment = trackCandidate(root, "trial", {type: "experiment",
+    design: {required: true, rationale: "Changes the retry contract", revision: 1}}, {...dependencySources(root, [], undefined, 2), constraints: []}, design);
+  commit(root, applyCandidate(experiment, previewCandidateApply(experiment).digest));
+  await complete(f, "trial");
+  const evidence = dependencySources(root, [], undefined, 2, "trial");
+  const withdrawal = trackCandidate(root, "withdraw", {type: "bug", withdraws: "trial"}, {...evidence,
+    constraints: [{id: "rollback", text: "Restore the original retry contract", sources: evidence.sources.map(source => source.path)}]});
+  commit(root, applyCandidate(withdrawal, previewCandidateApply(withdrawal).digest));
+
+  const context = () => call("context_read", {projectRoot: root, trackId: "withdraw", maxBytes: 65536});
+  assert.equal((await context()).dependencyContext.mode, "approved");
+  unlinkSync(join(root, ".cadre/tracks/withdraw/dependency-context.json"));
+  const recovered = await context();
+  assert.equal(recovered.dependencyContext.mode, "full-source-fallback");
+  assert.equal(recovered.contextReady, true);
+  const designPath = ".cadre/tracks/trial/design.md";
+  assert.ok(recovered.excerpts.some((excerpt: {path: string; content: string}) => excerpt.path === designPath && excerpt.content === design));
+  write(root, designPath, design + "\nUnapproved constraint.");
+  const drifted = await context();
+  assert.equal(drifted.contextReady, false);
+  assert.match(drifted.errors.join("\n"), /Approved design changed/);
+  unlinkSync(join(root, designPath));
+  const missing = await context();
+  assert.equal(missing.contextReady, false);
+  assert.match(missing.errors.join("\n"), /Required design.md is missing/);
 });

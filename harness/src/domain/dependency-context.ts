@@ -11,13 +11,30 @@ export const dependencyContextSchema = z.strictObject({ schemaVersion: z.union([
   constraints: z.array(z.strictObject({ id, text: z.string().min(1), sources: z.array(z.string()).min(1) })) });
 export type DependencyContext = z.infer<typeof dependencyContextSchema>;
 
+export function locateTrack(root: string, trackId: string): string {
+  id.parse(trackId);
+  const active = `.cadre/tracks/${trackId}`, archived = `.cadre/archive/${trackId}`;
+  if (!existsSync(join(root, active, "state.json"))) return archived;
+  if (existsSync(join(root, archived, "state.json"))) throw new Error(`Duplicate dependency ${trackId}`);
+  return active;
+}
+
+export function requireCompletedDependencies(root: string, trackId: string, dependencies: unknown = []): void {
+  for (const dependency of z.array(id).parse(dependencies)) {
+    const path = locateTrack(root, dependency);
+    const state = JSON.parse(readSafeArtifact(root, `${path}/state.json`));
+    if (state.trackId !== dependency) throw new Error(`Dependency identity mismatch at ${path}`);
+    if (state.type === "experiment") throw new Error(`${trackId}: cannot depend on experiment ${dependency}`);
+    const expected = path.startsWith(".cadre/archive/") ? "archived" : "completed";
+    if (state.status !== expected) throw new Error(`${trackId}: incomplete dependency ${dependency} (${state.status})`);
+  }
+}
+
 /** Sources for declared dependencies plus, for a promotion or withdrawal, the decided experiment's own evidence. */
 export function dependencySources(root: string, dependencies: string[], read = (path: string) => readSafeArtifact(root, path), schemaVersion: 1 | 2 = 1,
   experiment: string | null = null) {
   const located = (trackId: string) => {
-    const active = `.cadre/tracks/${trackId}`, archived = `.cadre/archive/${trackId}`;
-    if (existsSync(join(root, active, "state.json")) && existsSync(join(root, archived, "state.json"))) throw new Error(`Duplicate dependency ${trackId}`);
-    const parent = existsSync(join(root, active, "state.json")) ? active : archived;
+    const parent = locateTrack(root, trackId);
     return { parent, state: JSON.parse(read(`${parent}/state.json`)) as { dependencies?: unknown; design?: { required?: boolean } } };
   };
   const addSources = (parent: string, state: { design?: { required?: boolean } }) => {
@@ -29,7 +46,6 @@ export function dependencySources(root: string, dependencies: string[], read = (
   const visiting = new Set<string>();
   const visited = new Set<string>(), graph: Array<{ trackId: string; dependencies: string[] }> = [], sources: Array<{ path: string; sha256: string }> = [];
   const visit = (trackId: string) => {
-    id.parse(trackId);
     if (visiting.has(trackId)) throw new Error(`Dependency cycle at ${trackId}`);
     if (visited.has(trackId)) return;
     visiting.add(trackId);
@@ -43,7 +59,7 @@ export function dependencySources(root: string, dependencies: string[], read = (
   };
   dependencies.forEach(visit);
   // The decided experiment is evidence, not a dependency: pin its sources without walking or hashing its graph.
-  if (experiment !== null) { id.parse(experiment); const {parent, state} = located(experiment); addSources(parent, state); }
+  if (experiment !== null) { const {parent, state} = located(experiment); addSources(parent, state); }
   return { graphHash: contentHash(JSON.stringify(graph.sort((a, b) => a.trackId.localeCompare(b.trackId)))), sources: sources.sort((a, b) => a.path.localeCompare(b.path)) };
 }
 

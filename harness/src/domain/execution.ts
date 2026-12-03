@@ -1,4 +1,5 @@
 import { hasTemplateContract } from "./version.js";
+import { requireCompletedDependencies } from "./dependency-context.js";
 import { decisionBaseline } from "./design.js";
 import { carryPendingDecisions, decisionPolicySchema, summarizeDecisions, type DecisionSummary, decisionBlockedNodes, requireDecisionsResolved, updateDecision, validateDecisions, type DecisionPolicy, type DecisionAuthority, type Decision, type DecisionInput, type DecisionResolution } from "./decisions.js";
 import { APPROVAL_POLICY_VERSION, EXECUTION_APPROVAL_MODES, resolveApprovalMode, requireExecutionAuthority, type ExecutionApprovalMode, type ApprovalModeMigration } from "./approval-policy.js";
@@ -344,6 +345,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
   if (!["planned", "in_progress"].includes(state.status)) throw new Error(`track ${input.trackId} is not implementable from ${state.status}`);
   if (state.operation != null) throw new Error(`track ${input.trackId} already has an active operation`);
   if (!isCommitRef(state.commits?.plan)) throw new Error("track has no approved plan commit");
+  requireCompletedDependencies(input.projectRoot, input.trackId, state.dependencies);
   const planReachability = reachableGitCommits(input.projectRoot, [state.commits!.plan!]);
   if (planReachability?.get(state.commits!.plan!) === false) {
     throw new Error(`approved plan commit is not reachable: ${state.commits!.plan!}`);
