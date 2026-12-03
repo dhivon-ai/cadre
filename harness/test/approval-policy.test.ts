@@ -252,7 +252,7 @@ test("Autonomous next steps route persisted recovery and block unsafe continuati
     executionId: "routing", prerequisite: null,
     reason: "Review the complete accumulated implementation in the same task."
   });
-  for (const readiness of [{ errors: ["invalid graph"] }, { upgradeRequired: true }, { staleMemory: true }]) {
+  for (const readiness of [{ errors: ["invalid graph"] }, { upgradeInstructions: "Update Cadre before continuing." }, { staleMemory: true }]) {
     assert.equal(deriveNextStep(f.root, reviewed, readiness)?.action, "blocked");
   }
   const remediation = structuredClone(reviewed);

@@ -13,16 +13,24 @@ export function supportsProjectFormat(project: ProjectFormat | null | undefined)
     && isCompatibleTemplateSet(project.templateSetVersion);
 }
 
+export function requiredUpgrade(project: ProjectFormat | null | undefined) {
+  if (supportsProjectFormat(project)) return null;
+  return isNewerThanRuntime(project)
+    ? { code: "RUNTIME_UPGRADE_REQUIRED", instructions: RUNTIME_UPGRADE_INSTRUCTIONS } as const
+    : { code: "PROJECT_UPGRADE_REQUIRED", instructions: PROJECT_UPGRADE_INSTRUCTIONS } as const;
+}
+
 export function requireSupportedProjectFormat(project: ProjectFormat | null | undefined): void {
-  if (supportsProjectFormat(project)) return;
-  if (isNewerThanRuntime(project)) {
-    throw new CadreError("RUNTIME_UPGRADE_REQUIRED", `This project needs a newer Cadre runtime than ${CADRE_RUNTIME_VERSION}. ${RUNTIME_UPGRADE_INSTRUCTIONS}`,
+  const upgrade = requiredUpgrade(project);
+  if (!upgrade) return;
+  if (upgrade.code === "RUNTIME_UPGRADE_REQUIRED") {
+    throw new CadreError(upgrade.code, `This project needs a newer Cadre runtime than ${CADRE_RUNTIME_VERSION}. ${upgrade.instructions}`,
       { currentRuntimeVersion: project?.runtimeVersion ?? null, currentTemplateSetVersion: project?.templateSetVersion ?? null,
-        runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: TEMPLATE_SET_VERSION, upgradeInstructions: RUNTIME_UPGRADE_INSTRUCTIONS });
+        runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: TEMPLATE_SET_VERSION, upgradeInstructions: upgrade.instructions });
   }
-  throw new CadreError("PROJECT_UPGRADE_REQUIRED",
-    `This project format is not supported for mutation by Cadre ${CADRE_RUNTIME_VERSION}. ${PROJECT_UPGRADE_INSTRUCTIONS}`,
+  throw new CadreError(upgrade.code,
+    `This project format is not supported for mutation by Cadre ${CADRE_RUNTIME_VERSION}. ${upgrade.instructions}`,
     { currentRuntimeVersion: project?.runtimeVersion ?? null, currentTemplateSetVersion: project?.templateSetVersion ?? null,
       currentSchemaVersion: project?.schemaVersion ?? null, targetRuntimeVersion: CADRE_RUNTIME_VERSION,
-      targetTemplateSetVersion: TEMPLATE_SET_VERSION, upgradeInstructions: PROJECT_UPGRADE_INSTRUCTIONS });
+      targetTemplateSetVersion: TEMPLATE_SET_VERSION, upgradeInstructions: upgrade.instructions });
 }

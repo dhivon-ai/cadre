@@ -3,7 +3,7 @@ import { bindProject, operation, phase, outcome, startTelemetry, flushTelemetry,
 import { selectedTracksSchema } from "../domain/refresh-archive.js";
 import { beginQuick, beginQuickInputSchema } from "../domain/quick.js";
 import { quickStatus } from "../domain/quick-history.js";
-import { requireSupportedProjectFormat, supportsProjectFormat } from "../domain/project-format.js";
+import { requiredUpgrade, requireSupportedProjectFormat, supportsProjectFormat } from "../domain/project-format.js";
 import { requireTrackExecutionAuthority } from "../domain/execution.js";
 import { deriveNextStep } from "../domain/next-step.js";
 import { contextInputSchema, readContext } from "../domain/context.js";
@@ -557,12 +557,12 @@ export function createCadreServer(): McpServer {
         ...(stagedCandidate ? { stagedCandidate } : {}),
         warnings: validation.warnings
       };
-      const nextStep = deriveNextStep(root, validation.states.get(trackId), {
-        errors: focused.errors, upgradeRequired: focused.upgradeRequired, staleMemory: focused.staleMemory.length > 0,
-        experiment: experimentDecisionFor(validation.tracks, trackId)
-      });
+      const readiness = {
+        errors: focused.errors, upgradeInstructions: requiredUpgrade(validation.project)?.instructions ?? null,
+        staleMemory: focused.staleMemory.length > 0, experiment: experimentDecisionFor(validation.tracks, trackId)
+      };
       if (view === "track") {
-        return result({ ...focused, nextStep }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);
+        return result({ ...focused, nextStep: deriveNextStep(root, validation.states.get(trackId), readiness) }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);
       }
       const planPath = join(root, ".cadre", track.location, "plan.md");
       const graphErrors: string[] = [];
@@ -577,7 +577,7 @@ export function createCadreServer(): McpServer {
       const trackWorktreeSegment = `${join(".cadre", ".worktrees", trackId)}/`;
       return result({
         ...focused,
-        nextStep: graphErrors.length ? deriveNextStep(root, validation.states.get(trackId), { errors: graphErrors }) : nextStep,
+        nextStep: deriveNextStep(root, validation.states.get(trackId), { ...readiness, errors: [...focused.errors, ...graphErrors] }),
         graph: { valid: graphErrors.length === 0, graph: detail === "full" ? graph : summarizeGraph(graph), errors: graphErrors },
         execution,
         ...(detail === "full" ? { executionJournal } : {}),

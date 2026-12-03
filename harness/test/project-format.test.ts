@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fixture, read, write, json, git, finishCurrent } from "./helpers/revision-fixture.js";
 import { reviewAndArchive } from "./helpers/complete-fixture.js";
-import { supportsProjectFormat, requireSupportedProjectFormat, PROJECT_UPGRADE_INSTRUCTIONS } from "../src/domain/project-format.js";
+import { supportsProjectFormat, requireSupportedProjectFormat, RUNTIME_UPGRADE_INSTRUCTIONS, PROJECT_UPGRADE_INSTRUCTIONS } from "../src/domain/project-format.js";
 import { validateProjectConfig } from "../src/domain/project-config-validation.js";
 import { EXECUTION_APPROVAL_MODES } from "../src/domain/approval-policy.js";
 import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
@@ -53,6 +53,25 @@ test("older project diagnostics expose the complete approved bridge without chan
   assert.match(warnings.join("\n"), /explicitly approved migration/);
   assert.ok(warnings.join("\n").includes(`Then install cadre-ai@${CADRE_RUNTIME_VERSION}`));
   assert.equal(json(project), before);
+});
+
+test("focused status routes future formats to a runtime update and legacy formats to the bridge", async (t) => {
+  const {root, call} = await fixture(t);
+  const path = ".cadre/project.json", project = JSON.parse(read(root, path));
+  for (const [patch, instructions] of [
+    [{templateSetVersion: "v99"}, RUNTIME_UPGRADE_INSTRUCTIONS],
+    [{runtimeVersion: "99.0.0"}, RUNTIME_UPGRADE_INSTRUCTIONS],
+    [{templateSetVersion: "v4"}, PROJECT_UPGRADE_INSTRUCTIONS]
+  ] as const) {
+    write(root, path, json({...project, ...patch}));
+    for (const view of ["track", "implementation"]) {
+      const status = await call("project_status", {projectRoot: root, trackId: "sample", view});
+      assert.equal(status.upgradeRequired, true);
+      assert.ok(status.warnings.some((warning: string) => warning.endsWith(instructions)));
+      assert.equal(status.nextStep.action, "blocked");
+      assert.equal(status.nextStep.reason, instructions);
+    }
+  }
 });
 
 const versions = ["3.9.0", "3.9.1", "3.9.2", "4.0.0"];
