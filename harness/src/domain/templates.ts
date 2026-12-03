@@ -47,6 +47,7 @@ export const TEMPLATE_IDS = [
   "styleguide/maven",
   "styleguide/python",
   "styleguide/react",
+  "styleguide/rust",
   "styleguide/swift",
   "styleguide/swiftui",
   "styleguide/typescript",
@@ -93,6 +94,7 @@ const TEMPLATE_ARTIFACT_PATHS: Partial<Record<(typeof TEMPLATE_IDS)[number], str
   "styleguide/maven": "styleguides/maven.md",
   "styleguide/python": "styleguides/python.md",
   "styleguide/react": "styleguides/react.md",
+  "styleguide/rust": "styleguides/rust.md",
   "styleguide/swift": "styleguides/swift.md",
   "styleguide/swiftui": "styleguides/swiftui.md",
   "styleguide/typescript": "styleguides/typescript.md"
@@ -210,7 +212,8 @@ const STYLEGUIDE_RULES: Array<[RegExp, string[]]> = [
   [/\bmaven\b/i, ["maven"]],
   [/\bgradle\b/i, ["gradle"]],
   [/\bgo(lang)?\b/i, ["go"]],
-  [/\bpython\b/i, ["python"]]
+  [/\bpython\b/i, ["python"]],
+  [/\b(?:rust|rustlang|rustc|cargo)\b/i, ["rust"]]
 ];
 
 export function resolveStyleguides(technologies: string[]): TemplateRecord[] {

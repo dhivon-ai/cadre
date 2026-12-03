@@ -16,7 +16,7 @@ import { committedReceiptForDigest, operationRef, promoteOperation, requireCommi
 import { resolveGitCommit } from "./git.js";
 import { safeProjectRoot } from "./paths.js";
 import { buildTracks, type TracksIndexEntry } from "./tracks-index.js";
-import { CADRE_RUNTIME_VERSION, TEMPLATE_SET_VERSION } from "./version.js";
+import { CADRE_RUNTIME_VERSION, hasTemplateContract, TEMPLATE_SET_VERSION } from "./version.js";
 import { deriveAutonomousReviewCandidate } from "./review-candidate.js";
 import { candidateStateChanges } from "./candidate-state-changes.js";
 import { deriveRevisionCandidate } from "./revision-candidate.js";
@@ -172,7 +172,7 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     const designBody = overlay.has(designPath) || existsSync(join(root, ".cadre", designPath)) ? read(designPath) : null;
     // Revisions adopt the resulting contract, including those bundled with Refresh.
     // Context-only maintenance leaves historical track contracts unchanged.
-    const requiresV9TrackContract = templateSetVersion === "v9"
+    const requiresV9TrackContract = hasTemplateContract(templateSetVersion, "v9")
       && (["track", "revise"].includes(input.workflow) || Boolean(refreshRevision));
     validateDesign(state, designBody, requiresV9TrackContract);
     if (modified("design.md")) state.commits = { ...state.commits, design: reference };

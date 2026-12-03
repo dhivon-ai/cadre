@@ -39,6 +39,8 @@ to discover or read one template only when the client supports them.
 
 Maps technologies to default logical styleguide IDs, resource URIs, paths, and hashes without returning unchanged guide bodies.
 
+**Unreleased (v10).** Rust and Cargo select `styleguide/rust`. During Create, include each project-authored `styleguides/<slug>.md` in the exact staged file list. `styleguideIds` selects bundled defaults. Both are covered by the same approval digest.
+
 ## context_read
 
 Read-only, scoped to `projectRoot`, `trackId`, and optional `executionId`/`nodeId`. Returns required project instructions/styleguides, full approved scope/plan, explicit pattern references, declared dependency learning, and persisted handoffs. Ambiguous learning headings or missing applicability metadata expand the read conservatively. Repository instructions and affected code must still be read through the host before edits.

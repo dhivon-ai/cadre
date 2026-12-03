@@ -250,7 +250,7 @@ if (Object.hasOwn(trackStateTemplate, "activePhase") || Object.hasOwn(trackState
 const styleguideRoot = join(templateRoot, "styleguides");
 for (const name of [
   "go", "java", "kotlin", "maven", "gradle", "javascript", "typescript",
-  "react", "html-css", "flutter", "dart", "swift", "swiftui", "python"
+  "react", "html-css", "flutter", "dart", "swift", "swiftui", "python", "rust"
 ]) {
   const path = join(styleguideRoot, `${name}.md`);
   if (!existsSync(path)) errors.push(`default styleguide: missing ${name}.md`);

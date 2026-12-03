@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { readInspectionText } from "./inspection.js";
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
@@ -112,7 +113,7 @@ export function inspectMemory(input: {
 export function requireFreshTrackMemory(projectRoot: string, trackId: string): void {
   const root = safeProjectRoot(projectRoot);
   const project = JSON.parse(readSafeArtifact(root, ".cadre/project.json")) as { templateSetVersion?: string };
-  if (!["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? "")) return;
+  if (!hasTemplateContract(project.templateSetVersion, "v3")) return;
   const path = `.cadre/tracks/${trackId}/learning.md`;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trackId)) throw new Error("invalid trackId");
   const plan = readSafeArtifact(root, `.cadre/tracks/${trackId}/plan.md`);

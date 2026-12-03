@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fixture, commit, read, write, git, json, revisedFiles } from "./helpers/revision-fixture.js";
 import { prepareCandidateStage } from "../src/domain/staging.js";
 import { previewCandidateApply, applyCandidate, type CandidateApplyInput } from "../src/domain/candidate-apply.js";
+import { TEMPLATE_SET_VERSION } from "../src/domain/version.js";
 import { readTrackDesign } from "../src/domain/design.js";
 import { validateProject, type TrackState } from "../src/domain/state.js";
 
@@ -16,7 +17,7 @@ function prepare(root: string, workflow: CandidateApplyInput["workflow"], files:
 
 function refreshFiles(root: string, id = "contract"): Record<string, string> {
   return { "project.json": read(root, ".cadre/project.json"),
-    "workflow.md": readFileSync(new URL("../templates/v9/init/workflow.md", import.meta.url), "utf8"),
+    "workflow.md": readFileSync(new URL(`../templates/${TEMPLATE_SET_VERSION}/init/workflow.md`, import.meta.url), "utf8"),
     [`refreshes/refresh-${id}.md`]: "# Refresh\nAdopt the current contract; preserve unchanged historical tracks.\n" };
 }
 
@@ -68,7 +69,7 @@ for (const alreadyAdopted of [false, true]) test(`Refresh revision enforces desi
   files["tracks/legacy/dependency-context.json"] = json({ ...JSON.parse(files["tracks/legacy/dependency-context.json"]!), schemaVersion: 2 });
   input = prepare(f.root, "refresh", files);
   commit(f.root, applyCandidate(input, previewCandidateApply(input).digest));
-  assert.equal(JSON.parse(read(f.root, ".cadre/project.json")).templateSetVersion, "v9");
+  assert.equal(JSON.parse(read(f.root, ".cadre/project.json")).templateSetVersion, TEMPLATE_SET_VERSION);
   assert.equal(f.loadLegacy().revision, 2);
   assert.deepEqual(f.loadLegacy().design, state.design);
   assert.equal(JSON.parse(read(f.root, ".cadre/tracks/legacy/dependency-context.json")).schemaVersion, 2);

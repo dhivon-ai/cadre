@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { readTrackDesign } from "./design.js";
 import { validateDecisions } from "./decisions.js";
 import { phase } from "../telemetry/runtime.js";
@@ -133,7 +134,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   let uncertainPatterns = false;
   const addLearning = (path: string, trackId: string, historical: boolean, selected: Set<string> | null, plan: typeof graph) => {
     const body = read(path);
-    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: ["v3", "v4", "v5", "v6", "v7", "v8", "v9"].includes(project.templateSetVersion ?? ""),
+    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: hasTemplateContract(project.templateSetVersion, "v3"),
       historical, readPattern: (path) => read(`.cadre/${path}`) });
     errors.push(...inspected.errors); staleMemory.push(...inspected.stale);
     if (!inspected.metadata) uncertainPatterns = true;

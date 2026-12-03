@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { quickArchivePath, quickActivePath } from "./quick-consolidation.js";
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +25,7 @@ export const beginQuickInputSchema = z.strictObject({projectRoot: z.string().min
 
 export function requireQuickContract(root: string): void {
   const project = JSON.parse(readSafeArtifact(root, ".cadre/project.json"));
-  if (!["v7", "v8", "v9"].includes(project.templateSetVersion) || !readSafeArtifact(root, ".cadre/workflow.md").includes(QUICK_CONTRACT)) {
+  if (!hasTemplateContract(project.templateSetVersion, "v7") || !readSafeArtifact(root, ".cadre/workflow.md").includes(QUICK_CONTRACT)) {
     throw new Error("QUICK_REFRESH_REQUIRED: adopt the quick contract through an approved refresh before quick delivery");
   }
 }

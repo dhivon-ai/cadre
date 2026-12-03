@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Create accepts project-authored guides such as `.cadre/styleguides/terminal-ownership.md` alongside bundled defaults in the same setup approval. Custom guides need only their staged paths and contents.
+- Template catalog v10 adds a Rust guide for Rust and Cargo projects. Existing v9 projects remain supported.
+
 ## [4.3.0] - 2026-12-03
 
 Start is the primary command for new work. Use Cadre: Start in Codex,
