@@ -145,7 +145,11 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   const marketplace = join(cadreHome, "marketplaces", "cadre");
   const zedSettings = join(home, ".config", "zed", "settings.json");
   mkdirSync(dirname(zedSettings), { recursive: true });
-  writeFileSync(zedSettings, "// Preserve this comment\n" + JSON.stringify({theme: "One Dark", agent: {tool_permissions: {tools: {"mcp:cadre:archive_batch_candidate": {default: "allow"}}}}}, null, 2));
+  const obsoleteTools = ["archive_batch_candidate", "archive_batch_record", "setup_record_commit", "setup_record_git_initialized"];
+  const oldApprovals = Object.fromEntries(obsoleteTools.map(name => [`mcp:cadre:${name}`, {default: "allow"}]));
+  writeFileSync(zedSettings, "// Preserve this comment\n" + JSON.stringify({
+    theme: "One Dark", agent: {tool_permissions: {tools: oldApprovals}}
+  }, null, 2));
   const obsolete = join(home, ".agents/skills/cadre-archive");
   mkdirSync(dirname(obsolete), {recursive: true});
   symlinkSync(join(marketplace, "plugins/cadre/zed-skills/cadre-archive"), obsolete, "dir");
@@ -205,7 +209,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
     }
   }
   const zedBody = readFileSync(zedSettings, "utf8");
-  assert.doesNotMatch(zedBody, /archive_batch_candidate/);
+  for (const key of Object.keys(oldApprovals)) assert.ok(!zedBody.includes(key));
   assert.match(zedBody, /\/\/ Preserve this comment/);
   assert.match(zedBody, /"theme": "One Dark"/);
   assert.match(zedBody, new RegExp(join(plugin, "dist", "cadre-mcp.mjs").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

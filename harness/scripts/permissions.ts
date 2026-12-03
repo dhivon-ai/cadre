@@ -33,14 +33,23 @@ export const CLAUDE_APPROVAL = "mcp__cadre__*";
 export const CLAUDE_SERVER_APPROVAL = "cadre";
 export const ZED_MCP_PERMISSION_KEYS = CADRE_MCP_TOOL_NAMES.map((name) => `mcp:cadre:${name}`);
 
-const OBSOLETE_ZED_ARCHIVE_PERMISSION = "mcp:cadre:archive_batch_candidate";
+const RETIRED_ZED_PERMISSIONS = [
+  "mcp:cadre:archive_batch_candidate",
+  "mcp:cadre:archive_batch_record",
+  "mcp:cadre:setup_record_commit",
+  "mcp:cadre:setup_record_git_initialized"
+];
 
 /** Remove only the exact approval shape previously installed by Cadre. */
-function removeObsoleteZedApproval(text: string, tools: Record<string, unknown>): string {
-  const rule = tools[OBSOLETE_ZED_ARCHIVE_PERMISSION];
-  if (!isRecord(rule) || rule.default !== "allow" || Object.keys(rule).length !== 1) return text;
-  return applyEdits(text, modify(text, ["agent", "tool_permissions", "tools", OBSOLETE_ZED_ARCHIVE_PERMISSION], undefined,
-    {formattingOptions: {insertSpaces: true, tabSize: 2, eol: "\n"}}));
+function removeObsoleteZedApprovals(text: string, tools: Record<string, unknown>): string {
+  const formattingOptions = { insertSpaces: true, tabSize: 2, eol: "\n" };
+  for (const key of RETIRED_ZED_PERMISSIONS) {
+    const rule = tools[key];
+    if (isRecord(rule) && rule.default === "allow" && Object.keys(rule).length === 1) {
+      text = applyEdits(text, modify(text, ["agent", "tool_permissions", "tools", key], undefined, { formattingOptions }));
+    }
+  }
+  return text;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -308,7 +317,7 @@ export function configureZedCadre(
     ));
   }
 
-  const withoutObsolete = removeObsoleteZedApproval(proposed, tools);
+  const withoutObsolete = removeObsoleteZedApprovals(proposed, tools);
   let permissionsChanged = withoutObsolete !== proposed;
   proposed = withoutObsolete;
   if (autoApproveMcp) {
@@ -372,7 +381,7 @@ export function removeZedCadreServer(
   ));
   const agent = assertRecordField(root, "agent", settingsPath);
   const permissions = assertRecordField(agent, "tool_permissions", settingsPath);
-  proposed = removeObsoleteZedApproval(proposed, assertRecordField(permissions, "tools", settingsPath));
+  proposed = removeObsoleteZedApprovals(proposed, assertRecordField(permissions, "tools", settingsPath));
   if (proposed !== existing) atomicWrite(settingsPath, proposed.endsWith("\n") ? proposed : `${proposed}\n`);
   return { changed: proposed !== existing, retainedConflict: false };
 }
