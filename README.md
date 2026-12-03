@@ -19,11 +19,15 @@ provenance without asking an agent to invent workflow state.
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai).
 
-**Cadre 4.2.0** adds optional operation telemetry to help diagnose slow MCP
-operations and failures. Telemetry-capable builds default on outside CI, with clear
-installation/startup disclosure, persistent opt-out, and support for your own
-Sentry DSN or a Sentry-free build. Ten workflows, 21 MCP tools, and immutable
-template v8 support Codex, Claude Code, and Zed Agent. See [cadre-ai on npm](https://www.npmjs.com/package/cadre-ai).
+**Cadre 4.3.0** introduces Start for new work. Describe the change once. Cadre
+verifies a bounded fix through Quick or prepares a Track specification and plan for
+a migration or coordinated change. Invoke Track directly when you want a plan,
+even for a small fix. Direct Quick is deprecated in 4.3.0 and scheduled for
+removal in the following release.
+
+Install `cadre-ai@4.3.0`, run `cadre-ai install --target all`, and reload your
+client to discover Start. Existing supported projects adopt template v9 through an
+approved Refresh. Quick records, receipts, and interrupted work carry forward.
 
 ## What changes in 4.2.0
 
@@ -68,15 +72,14 @@ execution. See the [testing and release documentation](https://cadre.dhivon.ai/t
 
 ## Unified Refresh
 
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.2.0 exposes ten workflows and 21 MCP tools with template v8. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
+Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v9. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
 
 ```text
-Create → Track → Implement → Review → completed tracks ─┐
-   └──→ Quick → verified outcomes ─────────────────────┤
-Context + patterns + repository changes ────────────────┤
+Create → Start ┬→ Quick → verified outcome ────────────┐
+               └→ Track → Implement → Review ──────────┤
+Project context, patterns, and repository changes ─────┤
                                                        ↓
                                                     Refresh
-                          context + learning + active seeds + archival
                                   one approval · one receipt · one commit
 ```
 
@@ -87,7 +90,7 @@ batch limit. It also works without completed tracks or new guidance to add.
 
 ## Quick changes
 
-Use `quick` for one bounded fix, refactor, documentation change, test, or small
+Start selects Quick for one bounded fix, refactor, documentation change, test, or small
 feature. It reads relevant Cadre context, implements and verifies the change,
 then asks for one final approval of the diff and outcome record. Material scope
 choices are discussed before editing. One local commit contains the change and
@@ -95,14 +98,12 @@ its durable record. A later approved `refresh` batch consolidates useful lessons
 and moves unchanged records to `.cadre/archive/.quick/`. Routine track context
 loads no quick history; focused search retrieves relevant outcomes when needed.
 
-Invoke `$cadre:quick` in Codex, `/cadre:quick` in Claude Code, or `/cadre-quick`
-in Zed. Cadre 4.2.0 includes Quick and unified Refresh with template v8. Existing v5/v6
-projects retain their workflows; enabling quick requires an approved refresh
-adopting its contract. Wisp remains stateless exploration.
+Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
+`/cadre-start` in Zed. Wisp remains available for stateless exploration.
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.2.0:
+Three optional capabilities are planned beyond 4.3.0:
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -113,7 +114,7 @@ Three optional capabilities are planned beyond 4.2.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.2.0; no delivery dates
+These are upcoming roadmap items, not features included in 4.3.0; no delivery dates
 are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## What Cadre Provides
@@ -157,28 +158,28 @@ Cadre commands are agent skills rather than shell subcommands:
 ```text
 # Codex
 $cadre:create
-$cadre:track Add passwordless login as a feature
+$cadre:start Add passwordless login as a feature
 $cadre:implement passwordless-login
 $cadre:review passwordless-login
 $cadre:refresh passwordless-login
 
 # Claude Code
 /cadre:create
-/cadre:track Add passwordless login as a feature
+/cadre:start Add passwordless login as a feature
 /cadre:implement passwordless-login
 /cadre:review passwordless-login
 /cadre:refresh passwordless-login
 
 # Zed Agent
 /cadre-create
-/cadre-track Add passwordless login as a feature
+/cadre-start Add passwordless login as a feature
 /cadre-implement passwordless-login
 /cadre-review passwordless-login
 /cadre-refresh passwordless-login
 ```
 
-The complete workflow set is `create`, `track`, `implement`, `review`,
-`revise`, `refresh`, `revert`, `status`, `wisp`, and `quick`.
+The ten primary commands are `create`, `start`, `track`, `implement`, `review`,
+`revise`, `refresh`, `revert`, `status`, and `wisp`. The temporary `quick` alias is also callable.
 
 An initialized target project keeps approved mutable delivery state under
 `.cadre/`. The installed payload retains the runtime, skills, worker

@@ -71,7 +71,8 @@
     "tracks_render",
     "common-guarantees",
     "upgrade-and-recovery",
-    "quick-extensions"
+    "quick-extensions",
+    "pending-decision-api-additions"
   ],
   "/development/": [
     "install-the-workspace",
@@ -105,7 +106,9 @@
     "revert",
     "status",
     "wisp",
-    "choosing-the-right-workflow"
+    "choosing-the-right-workflow",
+    "pending-design-and-decision-policy",
+    "start"
   ],
   "/testing-and-release/": [
     "harness-checks",
@@ -150,7 +153,8 @@
     "review-cannot-complete-a-track",
     "archive-rejects-a-batch",
     "source-checkout-validation-fails",
-    "older-project-format-warning"
+    "older-project-format-warning",
+    "pending-fixes-for-zed-staging-and-path-aliases"
   ],
   "/release-notes/": [
     "410---2026-11-06",
@@ -245,7 +249,8 @@
     "runtime-and-packaging",
     "project-context-and-learning",
     "breaking-migration-from-2x",
-    "install-or-upgrade-2"
+    "install-or-upgrade-2",
+    "unreleased--decisions-design-and-technical-autopilot"
   ],
   "/quickstart/": [
     "1-create-project-context",
@@ -277,7 +282,8 @@
     "revert",
     "status",
     "wisp",
-    "lifecycle-ownership"
+    "lifecycle-ownership",
+    "start"
   ],
   "/architecture/": [
     "repository-layout",
@@ -327,7 +333,8 @@
     "what-cadre-solves",
     "lifecycle",
     "ten-workflow-skills",
-    "start-here"
+    "start-here",
+    "pending-release-decisions-and-design"
   ],
   "/configuration-reference/": [
     "project-artifacts",
@@ -336,7 +343,8 @@
     "execution-journal",
     "operation-journals",
     "ignored-runtime-paths",
-    "autonomous-review-state"
+    "autonomous-review-state",
+    "pending-v9-design-and-decisions"
   ],
   "/team-and-polyrepo/": [
     "github--gitlab-coordination",

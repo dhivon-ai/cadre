@@ -1,6 +1,6 @@
 ---
 title: MCP Reference
-description: Immutable v8 resources and the 21 Cadre MCP tools.
+description: Immutable v9 resources and the 21 Cadre MCP tools.
 section: Reference
 order: 210
 ---
@@ -22,7 +22,7 @@ The prepare token is available in the selected JSON representation; applied resu
 
 ## Template Resources
 
-The active catalog is readable at `cadre://templates/v8/<logical-id>`. Only v8 is packaged; existing schema-2/v5 projects remain supported without migration.
+The active catalog is readable at `cadre://templates/v9/<logical-id>`. Only v9 is packaged; existing schema-2/v5 projects remain supported without migration.
 
 ## workflow_elicit
 
@@ -175,7 +175,7 @@ Removes a verified integrated worktree/branch and records node completion. Retry
 
 ## project_init_candidate
 
-Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides, and selected logical styleguide IDs. The server generates unchanged v8 workflow/default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
+Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides, and selected logical styleguide IDs. The server generates default v9 workflow/default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
 
 ## tracks_render
 
@@ -195,11 +195,13 @@ Validates and atomically regenerates deterministic `tracks.md`.
 
 ## Upgrade and recovery
 
-Cadre 4.2.0 ships template set v8 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.2.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
+Cadre 4.3.0 ships template set v9 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.3.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
 
 Create, execution finish and clean review return `receipt` with `operationId`, `receiptHash`, exact Git `trailers`, and commit_pending. Include it in the operation's one commit and reconcile before dependent delivery. No separate execution-start, phase-record, final-verification-phase or clean-evidence-only commits are needed. Persist journals on disk throughout execution. An explicit handoff/blocker checkpoint remains available.
 
 ## Quick extensions
+
+Start selects a route in the skill layer before calling a mutation tool. The bounded route and direct Quick use `begin_quick` and `workflow: "quick"`. Existing checkpoints resume with their recorded identity and Git baseline.
 
 `candidate_apply` accepts `{request: {mode: "begin_quick", projectRoot, quickId,
 intent}}` before product edits. It writes only ignored starting evidence and
@@ -241,9 +243,9 @@ the record; unassessed records stay in the queue. Only receipt-backed committed
 moves count as consolidation. IDs, original contents, and delivery receipts
 remain immutable; resume uses the same batch after interruption.
 
-## Pending decision API additions
+## Decision API additions
 
-Pending release; these additions are not in published 4.2.0. Tool count remains 21.
+Cadre 4.3.0 extends existing tools. The catalog contains 21 tools.
 
 `execution_start` accepts optional `decisionPolicy: "ask" | "technical-autopilot"`, independent of approvalMode and scheduling. Explicit technical delegation requires the approved v9 workflow contract. The journal records policy version, originating authorization and baseline fingerprint. Unchanged in-scope remediation inherits it; scope/design revision requires reassessment and otherwise returns to ask.
 

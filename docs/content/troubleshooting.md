@@ -60,7 +60,7 @@ different server already named `cadre`.
 
 After an update, an already-open Zed workspace can show an empty skill list
 while the links on disk are valid. Run `workspace: reload` to refresh discovery,
-then confirm all ten `cadre-*` skills and the active server.
+then confirm the ten primary `cadre-*` skills plus `cadre-quick` and the active server.
 
 ## Cadre MCP Is Unavailable
 
@@ -69,9 +69,9 @@ Stateful workflows require the installed MCP runtime and must stop rather than
 reconstructing templates or state logic from memory. `wisp` is the only
 workflow that can remain a stateless exploration without MCP.
 
-## Pending fixes for Zed staging and path aliases
+## Zed staging and path aliases
 
-The following fixes are pending release and are not in published 4.2.0.
+Cadre 4.3.0 includes both fixes. If Start is missing, reinstall the integration and reload the client. In Zed, run `workspace: reload` and open a fresh Agent thread.
 
 If Zed's indexed file tools cannot find an ignored candidate directory, inspect
 the exact `stagePath` returned by `candidate_stage_prepare` using the terminal.
@@ -273,7 +273,7 @@ and marketplace catalogs. Do not edit ignored `harness/dist/` bundles as source.
 
 ## Older Project Format Warning
 
-`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.2.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
+`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.3.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
 
 ## Telemetry Configuration And Missing Events
 

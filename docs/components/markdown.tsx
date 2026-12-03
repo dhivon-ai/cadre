@@ -9,6 +9,16 @@ import { CodeBlock } from "@/components/code-block"
 import { MermaidDiagram } from "@/components/mermaid-diagram"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
+// Keep inbound links to the preview guides working after their release headings change.
+const previousHeadingIds: Record<string, string> = {
+  "430---2026-12-03": "unreleased--decisions-design-and-technical-autopilot",
+  "cadre-430": "pending-release-decisions-and-design",
+  "design-and-decision-policy": "pending-design-and-decision-policy",
+  "v9-design-and-decisions": "pending-v9-design-and-decisions",
+  "decision-api-additions": "pending-decision-api-additions",
+  "zed-staging-and-path-aliases": "pending-fixes-for-zed-staging-and-path-aliases",
+}
+
 export function Markdown({ content }: { content: string }) {
   return (
     <article className="docs-prose max-w-3xl">
@@ -16,6 +26,12 @@ export function Markdown({ content }: { content: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSlug]}
         components={{
+          h2: ({ id, children }) => (
+            <h2 id={id}>
+              {id && previousHeadingIds[id] && <span id={previousHeadingIds[id]} />}
+              {children}
+            </h2>
+          ),
           a: ({ href = "", children }) => {
             if (href.startsWith("http")) {
               return (

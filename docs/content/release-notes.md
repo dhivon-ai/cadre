@@ -1,15 +1,29 @@
 ---
 title: Release Notes
-description: Cadre release notes, upgrade guidance, and unreleased clarification, conditional design, technical Autopilot, and Zed integration fixes.
+description: Cadre release notes, upgrade guidance, and Start, implementation clarification, conditional design, technical Autopilot, and Zed integration fixes.
 section: Reference
 order: 230
 ---
 
 # Release Notes
 
-## Unreleased — decisions, design, and technical Autopilot
+## 4.3.0 - 2026-12-03
 
-These changes are pending release and are not part of the published 4.2.0 package.
+Start is the primary command for new work. Use Cadre: Start in Codex,
+`/cadre:start` in Claude Code, or `/cadre-start` in Zed. Start inspects scope and
+existing checkpoints before editing. Quick delivers a bounded change with one
+final approval. Track prepares a specification, plan, and conditional design
+for approval. You can still ask for Track directly on any size of change.
+
+**Deprecation.** Direct `quick` shows one notice and continues in 4.3.0. Removal is
+planned for the following release. Start uses the same bounded-work procedure.
+Existing Quick checkpoints, records, archived history, and receipts remain usable.
+
+**Upgrade.** Run `npm install -g cadre-ai@4.3.0`, then
+`cadre-ai install --target all --scope user`. Reload your client (in Zed, reload
+the workspace and open a new Agent thread). Installing enables Start. Existing
+supported schema-2 projects, including 4.2.0 projects, adopt the v9 project
+contract through an approved Refresh.
 
 ### Clarification and technical Autopilot
 
@@ -24,16 +38,25 @@ These changes are pending release and are not part of the published 4.2.0 packag
 - Approve design with the spec/plan package. Its verification approach references acceptance criteria and describes design-specific evidence rather than repeating criteria or task commands.
 - Include design in candidate manifests, receipts, revision, recovery, provenance, dependency context, retained retrieval, revert, and archive handling. Execution decisions remain in journals; changing approved design requires revision.
 - Enforce the v9 assessment, required design, and dependency coverage on active tracks revised through Refresh, while preserving legacy baselines during context-only maintenance.
-- Preserve v1–v8 template bytes, supported older projects, historical journals and free-text questions without fabricated design or delegation. Adopt the new project contract through approved Refresh. Ten workflows, four approval modes, and 21 MCP tools remain.
+- Preserve v1–v8 template bytes, supported older projects, historical journals and free-text questions without fabricated design or delegation. Adopt the new project contract through approved Refresh. Ten primary commands plus the temporary Quick alias, four approval modes, and 21 MCP tools remain.
 
 ### Integration fixes
 
 - Use canonical project identity for owned build caches, preventing `/var` versus `/private/var` aliases from rejecting the same macOS temporary project. Recognized legacy identities migrate without deleting outputs; foreign ownership and unsafe symlinks still fail.
+- On Zed upgrades, retire exact default approvals for removed setup and archive tools. Customized rules are preserved.
 - Generated Zed skills author ignored candidate staging through terminal tools, preserving exact manifests, safe quoting, validation, and combined approval. This avoids depending on Zed's indexed file tools for ignored directories.
 
 ### Validation and measurement limits
 
-The final local regression run passed 582 harness tests with no failures or
+Native Codex fixture runs exercised a bounded README fix, a migration requiring
+design, an explicit Track request for a one-line fix, an ambiguous request,
+direct Quick, and a Quick checkpoint created by the 4.2.0 runtime. The ambiguous
+request paused before staging. Both planned changes stopped for planning
+approval before product edits. Only direct Quick displayed the deprecation
+notice. The 4.2.0 fixture resumed its original baseline, then completed one
+receipt-bearing commit with a simulated fixture approval.
+
+The pre-release design and decision regression run passed 582 harness tests with no failures or
 skips, plus type checking, package validation, packaging, and documentation checks.
 
 Native Zed sample runs exercised product clarification before edits, evidenced

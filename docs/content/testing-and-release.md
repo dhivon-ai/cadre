@@ -97,10 +97,9 @@ Verify:
 - Claude launches `${CLAUDE_PLUGIN_ROOT}/dist/cadre-mcp.mjs`;
 - Codex has the plugin-scoped MCP approval mode;
 - Claude has both the `cadre` enabled server and `mcp__cadre__*` allow rule;
-- Zed Agent has ten global `cadre-*` skills, an active Cadre context server, and exact
+- Zed Agent has ten primary global `cadre-*` skills plus the deprecated Quick alias, an active Cadre context server, and exact
   `mcp:cadre:<tool>` allow entries;
-- new Codex and Zed sessions plus a reloaded Claude session discover all ten
-  workflows.
+- new Codex and Zed sessions plus a reloaded Claude session discover the ten primary commands and the temporary Quick alias.
 
 There is no current `install --check` mode. Native listing and a real skill/MCP
 smoke test are the verification path. Zed has no plugin-list CLI, so verify its
@@ -175,7 +174,7 @@ user authorization; local validation does not imply it.
 
 The `release.yml` workflow publishes only a published, non-prerelease GitHub
 release to npm's `latest` channel. A tag push alone does not publish. Prepare
-4.2.0 locally first; creating a tag, pushing, publishing a GitHub release, and
+4.3.0 locally first; creating a tag, pushing, publishing a GitHub release, and
 publishing to npm require explicit authorization.
 
 For `cadre-ai`, configure the GitHub Actions trusted publisher with organization
@@ -193,9 +192,9 @@ including prepack. Missing, empty, or invalid values produce Sentry-free package
 five configurations on Node 18/20/22 using a recording transport. Never commit
 a real DSN or embed it in workflow YAML.
 
-- Keep the runtime, harness/docs packages, and both plugin manifests at `4.2.0`.
-  Complete the release gates and use the prepared 4.2.0 release notes.
-- Use `release-4.2.0` for the stable release tag after authorization. The tag's
+- Keep the runtime, harness/docs packages, and both plugin manifests at `4.3.0`.
+  Complete the release gates and use the prepared 4.3.0 release notes.
+- Use `release-4.3.0` for the stable release tag after authorization. The tag's
   version must exactly match the package; prerelease versions are rejected.
 - The workflow checks the tag/version pair, runs harness checks, tests and
   package validation, then publishes with `--tag latest --provenance`.
@@ -208,7 +207,7 @@ a real DSN or embed it in workflow YAML.
 - Never move an existing release tag or reuse a published npm version. Fix a
   failed candidate and validate a new version when its contents need to change.
 
-After publication, users install with `npm install -g cadre-ai@4.2.0` and run
+After publication, users install with `npm install -g cadre-ai@4.3.0` and run
 the normal installer. For native installer validation without changing personal
 installations, use a disposable home and client configuration directories for
 all installer and client processes.

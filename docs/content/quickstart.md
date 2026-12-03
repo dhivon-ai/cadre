@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Create project context, choose Quick or a planned track, and bring the learning together with Refresh.
+description: Create project context, use Start for a bounded fix or a planned migration, and bring the learning together with Refresh.
 section: Get started
 order: 30
 ---
@@ -13,10 +13,8 @@ Cadre commands are agent skills, not `cadre-ai` shell subcommands.
 Codex, Claude Code, and native Zed Agent support is stable. The commands below
 use each client's native skill integration.
 
-> **Next release preview:** conditional `design.md`, implementation clarification,
-> and technical Autopilot are described at the relevant steps below. They are
-> not included in published 4.2.0; [see configuration](/configuration#choose-decision-policy)
-> for adoption and decision-policy choices.
+> In 4.3.0, installing the integration enables Start. Adopt the v9 design and
+> decision policies in an existing supported project through an approved Refresh.
 
 ## 1. Create Project Context
 
@@ -46,27 +44,24 @@ approval prompts.
 
 ## Choose Your First Workflow
 
-After Create, choose the smallest path that fits the work:
-
-- **Quick:** one bounded fix, test, refactor, or documentation change. Use the example below.
-- **Planned track:** a feature or bug that needs a specification and dependency plan. Continue with [step 2](#2-create-a-feature-or-bug-track).
-
-Quick and unified Refresh require [Cadre 4.1.0 or newer](/release-notes).
+After Create, describe the change to Start. It inspects the work, then uses Quick
+for a bounded outcome or Track for coordinated delivery. A matching checkpoint
+resumes in place. Use direct Track whenever you explicitly want a plan.
 
 ### A Bounded Change With Quick
 
 ```text
 # Codex
-$cadre:quick Fix the broken installation link in README and verify it
+$cadre:start Fix the broken installation link in README and verify it
 
 # Claude Code
-/cadre:quick Fix the broken installation link in README and verify it
+/cadre:start Fix the broken installation link in README and verify it
 
 # Zed Agent
-/cadre-quick Fix the broken installation link in README and verify it
+/cadre-start Fix the broken installation link in README and verify it
 ```
 
-Cadre implements the bounded change, verifies it, and presents the result and
+Start selects Quick and records the starting state. Cadre implements the bounded change, verifies it, and presents the result and
 outcome record for one final approval and one combined commit. Material scope
 choices are clarified first. Quick does not create a track or require the track
 review lifecycle. Later, [Refresh](#6-refresh-and-archive-completed-work) assesses
@@ -77,19 +72,19 @@ Quick-only project, invoke Refresh without a track ID.
 
 ```text
 # Codex
-$cadre:track Add passwordless login as a feature
+$cadre:start Add passwordless login and migrate stored sign-in credentials
 
 # Claude Code
-/cadre:track Add passwordless login as a feature
+/cadre:start Add passwordless login and migrate stored sign-in credentials
 
 # Zed Agent
-/cadre-track Add passwordless login as a feature
+/cadre-start Add passwordless login and migrate stored sign-in credentials
 ```
 
-Cadre proposes specification, plan, learning, dependency context and state together when the request is clear. One approval covers the validated graph, commit groups, inherited constraints, pattern seed, lifecycle transition, generated state and one receipt-bearing commit.
+The credential migration selects Track. Cadre proposes specification, plan, learning, dependency context and state together when the request is clear. One approval covers the validated graph, commit groups, inherited constraints, pattern seed, lifecycle transition, generated state and one receipt-bearing commit.
 Ask for staged specification/plan review explicitly when desired.
 
-**Pending v9:** planning also assesses whether `design.md` is needed. Architecture,
+**With v9,** planning also assesses whether `design.md` is needed. Architecture,
 public interfaces, persisted data/migrations, and consequential reliability or
 security changes require design; ordinary local changes can use a short spec
 approach. Required design joins the same combined approval. Its verification
@@ -141,7 +136,7 @@ review, and fix in-scope findings until clean, with one final completion approva
 Parallel/Sequential scheduling remains independent. Phase, Track, and Autonomous
 do not add a start-approval prompt.
 
-**Pending v9:** implementation defaults to decision policy `ask`. Cadre investigates
+**With v9,** implementation defaults to decision policy `ask`. Cadre investigates
 unknown facts and follows established conventions for routine details. Unresolved
 material choices are recorded before affected edits; those tasks and dependents
 wait while independent work can continue.
@@ -207,8 +202,7 @@ tracks; explicit IDs limit the batch. An explicit empty selection performs
 context maintenance without track archival. Refresh also works when no tracks
 are completed and when archival justifies no guidance changes.
 
-For a bounded fix or documentation change, use `quick` instead of creating a
-track. One final approval covers the verified change and its outcome record. A
+For a bounded fix or documentation change, use `start` to enter Quick. One final approval covers the verified change and its outcome record. A
 later Refresh assesses up to 20 quick outcomes alongside the selected tracks;
 there is no separate track batch limit. See [Quick](workflows.md#quick).
 

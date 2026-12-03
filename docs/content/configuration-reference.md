@@ -70,9 +70,9 @@ Paths and active phase/task are derived; they are not duplicated in state.
 | `revisions/` | Approved semantic revision records. |
 | `executions/` | Immutable/resumable execution journals. |
 
-## Pending v9 design and decisions
+## v9 design and decisions
 
-Pending release; these additions are not in published 4.2.0.
+Available with the v9 project contract in Cadre 4.3.0.
 
 | Artifact or field | Meaning |
 |---|---|
@@ -124,7 +124,7 @@ are `pending`, `running`, `awaiting_approval`, `committed`, `integrating`,
 Resolve `op:<operationId>` through receipt reconciliation before Git range
 commands. Preserve legacy `.cadre/operations/` refresh/archive journals as
 historical evidence. Pending operations using removed legacy mutation paths
-require recovery with Cadre 3.9.0 before returning to 4.2.
+require recovery with Cadre 3.9.0 before returning to 4.3.0.
 
 ## Ignored Runtime Paths
 

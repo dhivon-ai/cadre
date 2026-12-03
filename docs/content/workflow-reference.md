@@ -1,6 +1,6 @@
 ---
 title: Workflow Reference
-description: Invocation, eligibility, mutations, and terminal outcomes for all ten Cadre skills.
+description: Invocation, eligibility, mutations, and terminal outcomes for the ten primary Cadre commands and the deprecated Quick alias.
 section: Reference
 order: 200
 ---
@@ -30,9 +30,25 @@ Invoke a skill as `$cadre:<name>` in Codex, `/cadre:<name>` in Claude Code, or
 - **Stops when:** setup is complete; an initialized project routes to refresh
   or status.
 
+## start
+
+Use Start for new work. It reads project status and inspects the repository before
+editing or opening a checkpoint. A matching checkpoint resumes at its recorded
+step. Changes to an approved track's scope go through Revise. Cadre asks a
+focused question only when the answer changes the route or the work.
+
+| Request using the same command | Result |
+|---|---|
+| `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
+| `/cadre:start Migrate stored project IDs and update all consumers` | Track prepares the specification, migration design on v9, and phased plan for approval before implementation. |
+
+Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
+`/cadre-start` in Zed. The selected workflow continues in the same conversation.
+Direct Track selects planning even for a small change.
+
 ## quick
 
-Use `quick` for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
@@ -67,7 +83,7 @@ contract. Installation alone does not rewrite project policy.
 - **Writes:** `state.json`, `spec.md`, `plan.md`, `learning.md`, dependency context and receipt in one combined commit.
 - **Stops at:** `planned` with recorded spec/plan commits.
 
-**Pending v9:** assess conditional `design.md` and record the rationale. Required
+**With v9,** assess conditional `design.md` and record the rationale. Required
 design joins the spec/plan approval and receipt. Resolve material planning
 questions first; implementation Autopilot does not delegate planning.
 
@@ -88,7 +104,7 @@ questions first; implementation Autopilot does not delegate planning.
   automatically invokes review after bookkeeping and continues in-scope remediation.
   It returns to the author only after a clean review or a blocker.
 
-**Pending v9:** material choices become structured decisions that gate affected
+**With v9,** material choices become structured decisions that gate affected
 work. Decision policy defaults to `ask`, including existing Autonomous/`auto`.
 Explicit **Autopilot** adds technical-only delegation to Autonomous execution;
 product/external choices and final completion still need human authority.
@@ -174,7 +190,7 @@ Blocked-review retry remains focused and cannot archive tracks or consolidate qu
 - **Writes:** no Cadre lifecycle state. `.cadre/wisps/` is used only for an
   initialized project that already ignores it; otherwise disposable output
   uses an OS temporary directory and never creates `.cadre/`.
-- **Promotion:** recommend `quick` for bounded work or `track` for coordinated delivery before implementation.
+- **Promotion:** recommend `start` for new work before implementation.
 
 ## Lifecycle Ownership
 

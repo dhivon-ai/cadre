@@ -18,11 +18,11 @@ The installed `cadre@cadre` plugin contains:
 
 ```text
 skills/                  # create, track, implement, review, revise,
-                         # refresh, revert, status, wisp, and quick
+                         # start, refresh, revert, status, wisp, plus the deprecated quick alias
 zed-skills/              # generated cadre-* adapters for native Zed Agent
 agents/                  # Claude phase and task worker definitions
 dist/cadre-mcp.mjs       # self-contained stdio MCP runtime
-templates/v8/            # active cohesive-change and bounded-context templates
+templates/v9/            # active cohesive-change and bounded-context templates
 .codex-plugin/           # Codex manifest
 .claude-plugin/          # Claude manifest
 ```

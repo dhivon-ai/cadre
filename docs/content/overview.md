@@ -9,8 +9,8 @@ order: 10
 # Documentation
 
 Cadre, a product of Dhivon AI, brings approved project context and resumable
-workflows to Codex, Claude Code, and Zed. Start with installation, then choose
-Quick or a planned track. Your repository keeps approved state in `.cadre/`.
+workflows to Codex, Claude Code, and Zed. Start with installation, then use
+Start to route a change to Quick or Track. Your repository keeps approved state in `.cadre/`.
 
 ## Start Here
 
@@ -31,8 +31,7 @@ Quick or a planned track. Your repository keeps approved state in `.cadre/`.
 
 ## Lifecycle
 
-Start with approved context. Use a track for specified and planned delivery, or
-Quick for a bounded change. Verify the result and approve completion. Bring the
+Start with approved context. Describe the change to Start. It routes coordinated work to Track and a bounded change to Quick. Verify the result and approve completion. Bring the
 learning together through Refresh.
 
 [Follow the first-workflow walkthrough](/quickstart) or consult the
@@ -48,11 +47,18 @@ It remains valid without completed tracks or new guidance.
 
 ## Ten Workflow Skills
 
-[Create](/workflow-reference#create), [Track](/workflow-reference#track),
+[Create](/workflow-reference#create), [Start](/workflow-reference#start), [Track](/workflow-reference#track),
 [Implement](/workflow-reference#implement), [Review](/workflow-reference#review),
-[Revise](/workflow-reference#revise), [Quick](/workflow-reference#quick),
+[Revise](/workflow-reference#revise),
 [Refresh](/workflow-reference#refresh), [Revert](/workflow-reference#revert),
 [Status](/workflow-reference#status), and [Wisp](/workflow-reference#wisp).
+
+## Cadre 4.3.0
+
+Start routes new work before editing. Direct Quick is a temporary alias through 4.3.0.
+The v9 contract adds implementation clarification, conditional track design, and opt-in technical Autopilot.
+[Read the decisions and design guide](/decisions-and-design) for examples,
+approval boundaries, Refresh adoption, and context-cost limits.
 
 ## Cadre 4.2.0
 
@@ -60,13 +66,6 @@ Version 4.2.0 adds optional timing, sanitized-error, and inventory telemetry.
 It is on by default outside CI with clear disclosure, persistent opt-out, own-DSN
 support, and Sentry-free builds. Existing 4.1.0 projects need no migration.
 [Configure or disable telemetry](/configuration#optional-telemetry).
-
-## Pending release: decisions and design
-
-The next release adds material implementation clarification, conditional
-`design.md`, and opt-in technical Autopilot. These are not in published 4.2.0.
-[Read the decisions and design guide](/decisions-and-design) for examples,
-approval boundaries, Refresh adoption, and context-cost limits.
 
 ## Cadre 4.1.0
 

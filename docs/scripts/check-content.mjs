@@ -107,8 +107,8 @@ function checkWorkflowCoverage(docsBySlug) {
     .sort()
   const reference = docsBySlug.get("workflow-reference")?.content ?? ""
 
-  if (workflows.length !== 10) {
-    fail(`Expected 10 current workflow skills, found ${workflows.length}: ${workflows.join(", ")}`)
+  if (workflows.length !== 11 || !workflows.includes("quick") || !workflows.includes("start")) {
+    fail(`Expected ten primary skills and the temporary quick alias, found ${workflows.length}: ${workflows.join(", ")}`)
   }
   for (const workflow of workflows) {
     if (!reference.includes(`## ${workflow}\n`)) {
@@ -169,7 +169,7 @@ function checkCurrentModel(docsBySlug) {
   requireText(docsBySlug, "getting-started", "Zed Agent support is stable")
   requireText(docsBySlug, "mcp-reference", "planValidations")
   requireText(docsBySlug, "mcp-reference", "staged_track_candidate")
-  for (const workflow of ["create", "track", "implement", "review", "refresh"]) {
+  for (const workflow of ["create", "start", "implement", "review", "refresh"]) {
     requireText(docsBySlug, "quickstart", `$cadre:${workflow}`)
     requireText(docsBySlug, "quickstart", `/cadre:${workflow}`)
     requireText(docsBySlug, "quickstart", `/cadre-${workflow}`)

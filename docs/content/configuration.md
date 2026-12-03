@@ -11,9 +11,9 @@ order: 90
 Persistent behavior is defined by approved, version-controlled artifacts under
 `.cadre/`. Cadre does not use the retired `cadre/config.json` policy model.
 
-> **Next release: design and decision policies.** Tracks gain conditional
+> **Cadre 4.3.0 design and decision policies.** Tracks gain conditional
 > `design.md`, explicit implementation clarification, and opt-in technical
-> Autopilot. These are implemented but not yet published in 4.2.0.
+> Autopilot. Existing supported projects adopt these policies through an approved Refresh.
 
 [When to use design.md](#choose-a-design-baseline) ·
 [How decisions flow](#handle-implementation-decisions) ·
@@ -31,7 +31,7 @@ Persistent behavior is defined by approved, version-controlled artifacts under
 | `.cadre/patterns/index.md` | Durable reusable patterns and provenance. |
 | Track `spec.md` | Track scope, requirements, acceptance, and dependencies. |
 | Track `plan.md` | Execution DAG, tasks, verification barriers, and task provenance. |
-| Track `design.md` (pending v9) | Conditional approved approach, interfaces, failure handling, and verification approach. |
+| Track `design.md` (v9) | Conditional approved approach, interfaces, failure handling, and verification approach. |
 | Execution journal | Requested/effective mode, worker bound, graph identity, and runtime evidence. |
 
 These files are human-readable sources of truth, not generated projections of
@@ -100,7 +100,7 @@ boundary and approval.
 
 ## Choose A Design Baseline
 
-**Pending release, v9 contract.** Planning requires `design.md` for changes to
+**With the v9 contract,** Planning requires `design.md` for changes to
 cross-component architecture, public interfaces, persisted data/migrations, or
 consequential reliability/security mechanisms. A routine local change following
 an established pattern can keep a short approach in the spec.
@@ -120,7 +120,7 @@ remain in the journal. See the [worked verification example](/decisions-and-desi
 
 ## Handle Implementation Decisions
 
-**Pending release.** Inspect repository evidence first. Unknown facts require
+Inspect repository evidence first. Unknown facts require
 investigation. Routine details supported by existing conventions do not need a
 new decision call. Unresolved material choices follow this flow:
 
@@ -142,8 +142,8 @@ behavior or design requires revision. Model confidence is not authorization.
 
 ## Choose Decision Policy
 
-**Pending release.** Decision policy is independent of execution scheduling and
-the four approval modes above. After installing the next release, adopt the v9
+Decision policy is independent of execution scheduling and
+the four approval modes above. After installing 4.3.0, adopt the v9
 workflow contract through an approved Refresh before selecting Autopilot.
 
 | Choice | Execution behavior | Material decisions |

@@ -2,11 +2,15 @@
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai).
 
-**Cadre 4.2.0** adds optional operation telemetry to help diagnose slow MCP
-operations and failures. Telemetry-capable builds default on outside CI, with clear
-installation/startup disclosure, persistent opt-out, and support for your own
-Sentry DSN or a Sentry-free build. Ten workflows, 21 MCP tools, and immutable
-template v8 support Codex, Claude Code, and Zed Agent. See [cadre-ai on npm](https://www.npmjs.com/package/cadre-ai).
+**Cadre 4.3.0** introduces Start for new work. Describe the change once. Cadre
+verifies a bounded fix through Quick or prepares a Track specification and plan for
+a migration or coordinated change. Invoke Track directly when you want a plan,
+even for a small fix. Direct Quick is deprecated in 4.3.0 and scheduled for
+removal in the following release.
+
+Install `cadre-ai@4.3.0`, run `cadre-ai install --target all`, and reload your
+client to discover Start. Existing supported projects adopt template v9 through an
+approved Refresh. Quick records, receipts, and interrupted work carry forward.
 
 Cadre is a human-governed, Git-aware delivery harness for Codex, Claude Code,
 and Zed Agent. All three integrations are stable as of Cadre 3.9.1.
@@ -67,15 +71,14 @@ execution. See the [testing and release documentation](https://cadre.dhivon.ai/t
 
 ## Unified Refresh
 
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.2.0 exposes ten workflows and 21 MCP tools with template v8. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
+Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v9. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
 
 ```text
-Create → Track → Implement → Review → completed tracks ─┐
-   └──→ Quick → verified outcomes ─────────────────────┤
-Context + patterns + repository changes ────────────────┤
+Create → Start ┬→ Quick → verified outcome ────────────┐
+               └→ Track → Implement → Review ──────────┤
+Project context, patterns, and repository changes ─────┤
                                                        ↓
                                                     Refresh
-                          context + learning + active seeds + archival
                                   one approval · one receipt · one commit
 ```
 
@@ -86,7 +89,7 @@ batch limit. It also works without completed tracks or new guidance to add.
 
 ## Quick changes
 
-Use `quick` for one bounded fix, refactor, documentation change, test, or small
+Start selects Quick for one bounded fix, refactor, documentation change, test, or small
 feature. It reads relevant Cadre context, implements and verifies the change,
 then asks for one final approval of the diff and outcome record. Material scope
 choices are discussed before editing. One local commit contains the change and
@@ -94,14 +97,12 @@ its durable record. A later approved `refresh` batch consolidates useful lessons
 and moves unchanged records to `.cadre/archive/.quick/`. Routine track context
 loads no quick history; focused search retrieves relevant outcomes when needed.
 
-Invoke `$cadre:quick` in Codex, `/cadre:quick` in Claude Code, or `/cadre-quick`
-in Zed. Cadre 4.2.0 includes Quick and unified Refresh with template v8. Existing v5/v6
-projects retain their workflows; enabling quick requires an approved refresh
-adopting its contract. Wisp remains stateless exploration.
+Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
+`/cadre-start` in Zed. Wisp remains available for stateless exploration.
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.2.0:
+Three optional capabilities are planned beyond 4.3.0:
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -112,7 +113,7 @@ Three optional capabilities are planned beyond 4.2.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.2.0; no delivery dates
+These are upcoming roadmap items, not features included in 4.3.0; no delivery dates
 are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## Capabilities
@@ -263,7 +264,7 @@ After installation or update:
 - Start a new Codex conversation so the new skills and MCP tools are loaded.
 - In Claude Code, run `/reload-plugins` or start a new session.
 - In Zed, run `workspace: reload` from the command palette, then open a new
-  Agent thread. Confirm all ten skills under AI → Skills and the active Cadre
+  Agent thread. Confirm the ten primary skills and Quick alias under AI → Skills and the active Cadre
   server under AI → MCP Servers. Replacing the installed payload can leave
   an already-open workspace with stale skill discovery until it reloads.
 
@@ -303,9 +304,9 @@ Cadre will:
 ### 2. Create a feature or bug track
 
 ```text
-Codex:      $cadre:track Add passwordless login as a feature
-Claude Code: /cadre:track Fix duplicate invoice creation as a bug
-Zed Agent:   /cadre-track Add passwordless login as a feature
+Codex:      $cadre:start Add passwordless login as a feature
+Claude Code: /cadre:start Fix duplicate invoice creation as a bug
+Zed Agent:   /cadre-start Add passwordless login as a feature
 ```
 
 Cadre proposes and approves together:
@@ -361,7 +362,8 @@ Refresh accepts one or more completed tracks in one resumable batch. It distills
 | Command | Purpose |
 | --- | --- |
 | `create` | Initialize or resume Cadre, classify project context, initialize Git when needed, and establish approved project artifacts. |
-| `quick` | Deliver a bounded change with one final approval, one combined commit, and a durable outcome record. |
+| `start` | Start or resume work through Quick or Track. |
+| `quick` (deprecated) | Deliver a bounded change with one final approval, one combined commit, and a durable outcome record. |
 | `track` | Create or resume a feature/bug specification, phased plan, dependency set, and learning seed. |
 | `implement` | Execute or resume the approved phase/task DAG in parallel by default or explicitly sequentially, with worktrees, tests, learning, approvals, and commit provenance. |
 | `review` | Review a ready track, record approved findings, add remediation phases, or complete an approved clean cycle. |
@@ -442,7 +444,7 @@ Important sources of truth:
 
 ## MCP capabilities
 
-The `cadre` stdio server exposes active immutable resources at `cadre://templates/v8/...` and 21 tools:
+The `cadre` stdio server exposes active immutable resources at `cadre://templates/v9/...` and 21 tools:
 
 | Tool | Mutation | Purpose |
 | --- | --- | --- |
@@ -534,7 +536,7 @@ pnpm --filter cadre-ai validate
 
 ### Memory format upgrade
 
-Cadre 4.2.0 packages template set v8 and supports existing 4.0.0 and 4.1.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.2.0. Published v1–v7 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
+Cadre 4.3.0 packages template set v9 and supports existing 4.0.0, 4.1.0 and 4.2.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.3.0. Published v1–v8 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
 
 Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, and Zed. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 

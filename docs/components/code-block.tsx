@@ -96,7 +96,7 @@ function HighlightedCadreCommand({ code }: { code: string }) {
 }
 
 function tokenizeCadreCommand(line: string): CommandToken[] {
-  const command = line.match(/^(\s*)(\$cadre:|\/cadre:)([a-z][a-z0-9-]*)/i)
+  const command = line.match(/^(\s*)(\$cadre:|\/cadre[:-])([a-z][a-z0-9-]*)/i)
   if (!command) return [{ kind: "argument", value: line }]
 
   const tokens: CommandToken[] = []

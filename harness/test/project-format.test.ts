@@ -11,8 +11,8 @@ import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
 import { CADRE_RUNTIME_VERSION, LEGACY_RUNTIME_VERSIONS, LEGACY_TEMPLATE_SET_VERSIONS } from "../src/domain/version.js";
 import type { ProjectState } from "../src/domain/state.js";
 
-test("format admission preserves 3.9, 4.0 and 4.1 contracts and rejects obsolete or unknown formats", () => {
-  for (const runtimeVersion of ["3.9.0", "3.9.1", "3.9.2", "4.0.0", "4.1.0", CADRE_RUNTIME_VERSION]) {
+test("format admission preserves 3.9 through 4.2 contracts and rejects obsolete or unknown formats", () => {
+  for (const runtimeVersion of ["3.9.0", "3.9.1", "3.9.2", "4.0.0", "4.1.0", "4.2.0", CADRE_RUNTIME_VERSION]) {
     for (const templateSetVersion of ["v5", "v6", "v7", "v8", "v9"]) {
       const project = {schemaVersion: 2, runtimeVersion, templateSetVersion};
       const before = json(project);

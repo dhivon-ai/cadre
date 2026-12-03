@@ -1,17 +1,17 @@
 ---
 title: Clarification, Design, and Technical Autopilot
 navTitle: Decisions and design
-description: Preview Cadre's implementation clarification, conditional design.md, and technical Autopilot, including approval boundaries and Refresh adoption.
+description: Configure Cadre's implementation clarification, conditional design.md, and technical Autopilot, including approval boundaries and Refresh adoption.
 section: Deliver and maintain
 order: 65
 ---
 
 # Clarification, Design, and Technical Autopilot
 
-These features are implemented for the next release and are **not included in
-published 4.2.0**. The ten workflows and four approval modes stay the same.
-See the [release notes](/release-notes#unreleased--decisions-design-and-technical-autopilot)
-for the delivery status.
+Cadre 4.3.0 adds conditional track design, implementation clarification, and
+opt-in technical Autopilot. Start routes new work into Quick or Track.
+See the [release notes](/release-notes#430---2026-12-03)
+for installation and upgrade details.
 
 ## When Cadre asks
 
@@ -117,8 +117,8 @@ Missing decision policy means `ask`, and old free-text questions do not
 automatically become blocking decisions.
 
 For exact fields and events, see the
-[pending decision API reference](/mcp-reference#pending-decision-api-additions)
-and [artifact reference](/configuration-reference#pending-v9-design-and-decisions).
+[decision API reference](/mcp-reference#decision-api-additions)
+and [artifact reference](/configuration-reference#v9-design-and-decisions).
 
 ## Context and token cost
 

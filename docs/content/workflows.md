@@ -1,14 +1,14 @@
 ---
 title: Workflow Guide
 navTitle: Workflows
-description: When and how to use Cadre's ten lifecycle skills.
+description: When and how to use Cadre’s primary commands and the Quick compatibility alias.
 section: Deliver and maintain
 order: 60
 ---
 
 # Workflow Guide
 
-Cadre exposes ten workflows in all supported clients. In Codex use
+Cadre exposes ten primary commands plus the temporary Quick alias in all supported clients. In Codex use
 `$cadre:<skill>`; in Claude Code use `/cadre:<skill>`; in the Zed Agent use
 `/cadre-<skill>`.
 
@@ -31,9 +31,25 @@ The workflow:
 
 An existing `.cadre/project.json` is resumed, never overwritten.
 
+## start
+
+Use Start for new work. It reads project status and inspects the repository before
+editing or opening a checkpoint. A matching checkpoint resumes at its recorded
+step. Changes to an approved track's scope go through Revise. Cadre asks a
+focused question only when the answer changes the route or the work.
+
+| Request using the same command | Result |
+|---|---|
+| `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
+| `/cadre:start Migrate stored project IDs and update all consumers` | Track prepares the specification, migration design on v9, and phased plan for approval before implementation. |
+
+Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
+`/cadre-start` in Zed. The selected workflow continues in the same conversation.
+Direct Track selects planning even for a small change.
+
 ## quick
 
-Use `quick` for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
@@ -195,19 +211,18 @@ Use `wisp` for a lightweight investigation, question, or spike that should not
 enter Cadre lifecycle state. Disposable output may live under `.cadre/wisps/`
 only when the initialized project already ignores it; otherwise it uses an OS
 temporary directory and never creates `.cadre/`. Ordinary exploration has zero approvals. Persistent product
-changes should use `quick` when bounded or `track` when coordinated; explicitly requested untracked edits
+changes should use `start`; explicitly requested untracked edits
 receive one exact scope approval and are not committed automatically.
 
-Route durable implementation work to `quick` or `track` rather than retroactively
-turning a wisp into Cadre state.
+Use the Wisp findings as context for a new Start request.
 
 ## Choosing The Right Workflow
 
 | Situation | Use |
 |---|---|
 | New project context | `create` |
-| Bounded fix, maintenance, or small feature | `quick` |
-| Feature or bug needing coordinated delivery | `track` |
+| Bounded fix, maintenance, or small feature | `start` → Quick |
+| Feature or bug needing coordinated delivery | `start` → Track, or direct `track` |
 | Execute approved work | `implement` |
 | Evaluate finished implementation | `review` |
 | Change approved intent | `revise` |
@@ -217,9 +232,9 @@ turning a wisp into Cadre state.
 | Inspect health or next actions | `status` |
 | Explore without lifecycle state | `wisp` |
 
-## Pending design and decision policy
+## Design and decision policy
 
-The following behavior is implemented for the next release; it is not available in published 4.2.0.
+Adopt the v9 project contract through an approved Refresh to use the new design and decision policies.
 
 See [Decisions and design](/decisions-and-design) for worked examples,
 Autopilot selection, adoption guidance, and token-cost limits.

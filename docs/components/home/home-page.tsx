@@ -17,9 +17,9 @@ const tasks = [
   {
     title: "Make a bounded change",
     description:
-      "Use Quick for a small fix, test, or documentation change with a verified outcome.",
+      "Give Start a small fix, test, or documentation change to verify through Quick.",
     href: "/quickstart#choose-your-first-workflow",
-    action: "Try Quick",
+    action: "Try Start",
   },
   {
     title: "Plan a feature",
@@ -76,9 +76,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             </p>
             <Link
               className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
-              href="/decisions-and-design"
+              href="/release-notes#430---2026-12-03"
             >
-              Next release: design.md, clarification, and Autopilot
+              What’s new in Cadre 4.3.0
               <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
@@ -88,18 +88,18 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="border-t" aria-labelledby="pending-decisions-title">
           <div className="site-width py-12 lg:py-16">
             <p className="mb-3 text-sm font-semibold text-cadre-teal">
-              Implemented · Pending release
+              Cadre 4.3.0
             </p>
             <h2
               id="pending-decisions-title"
               className="text-3xl font-semibold tracking-tight"
             >
-              Make the design and decisions explicit.
+              Describe the change with Start.
             </h2>
             <p className="mt-4 max-w-3xl leading-7 text-muted-foreground">
-              Coming in the next release, beyond published 4.2.0. Keep simple
-              tracks lightweight, surface material uncertainty, and choose when
-              to delegate internal technical decisions.
+              Start checks existing work, then uses Quick for a bounded fix or
+              Track for a migration or coordinated change. Track brings design
+              and material decisions into the approval process.
             </p>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {[
@@ -151,8 +151,8 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                   "Agree on the product, engineering rules, and project policy before delivery starts.",
                 ],
                 [
-                  "Choose the scope",
-                  "Use a planned track for substantial work or Quick for a bounded change.",
+                  "Describe the change",
+                  "Start inspects scope and resumes a checkpoint, delivers a bounded fix, or prepares a track.",
                 ],
                 [
                   "Verify the result",
@@ -238,10 +238,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                 client supplies the model; Cadre supplies the workflow.
               </p>
               <p className="mt-4 leading-7 text-muted-foreground">
-                Version 4.2.0 adds optional operation telemetry with clear
-                disclosure, persistent opt-out, and your own Sentry destination.
-                Quick and unified Refresh remain available for delivery and
-                maintenance.
+                Installing 4.3.0 makes Start available in all three clients.
+                An approved Refresh brings an existing project onto the v9
+                design and decision contract.
               </p>
               <Link
                 className="site-link mt-6 inline-flex items-center gap-2 font-semibold"

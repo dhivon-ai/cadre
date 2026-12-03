@@ -38,8 +38,7 @@ cadre-ai install --target zed
 cadre-ai doctor
 ```
 
-The npm command installs the latest stable release. Version **4.2.0** includes
-optional telemetry, Quick, and unified Refresh. Telemetry-capable builds default on outside CI;
+The npm command installs the latest stable release. Version **4.3.0** introduces Start and template v9. Telemetry-capable builds default on outside CI;
 use `cadre-ai install --telemetry off` to opt out before installing. See [release notes](/release-notes) for changes and
 upgrade guidance.
 
@@ -69,7 +68,7 @@ After installing or updating:
 - Start a new Codex conversation.
 - In Claude Code, run `/reload-plugins` or start a new session.
 - In Zed, run `workspace: reload` from the command palette, then open a new
-  Agent thread. Confirm all ten Cadre skills and the active MCP server below.
+  Agent thread. Check skill discovery and server health as described below.
   An already-open workspace can retain stale skill discovery after an update.
 
 Confirm installation with the native clients:
@@ -80,10 +79,11 @@ claude plugin list --json
 ```
 
 Codex and Claude should report `cadre@cadre` installed and enabled.
-For Zed, open AI → Skills to confirm all ten `cadre-*` skills and AI → MCP
+For Zed, open AI → Skills to confirm ten primary `cadre-*` skills plus `cadre-quick` and AI → MCP
 Servers to confirm that `cadre` is active.
 
-Once the integration is active, [create project context and choose your first workflow](/quickstart).
+After Create, select **Cadre: Start** in Codex, enter `/cadre:start` in Claude Code,
+or enter `/cadre-start` in Zed. [Try a bounded fix or migration](/quickstart#choose-your-first-workflow).
 
 ## MCP Permission Behavior
 
@@ -146,9 +146,9 @@ cadre-ai install
 Use `--replace-marketplace` only when a marketplace already named `cadre`
 points at a different location that you have reviewed and intend to replace.
 
-Cadre 4.2.0 accepts existing 3.9.0/3.9.1/3.9.2, 4.0.0, and 4.1.0 projects using supported schema-2 state and v5–v8 templates without a version-only refresh. Adopting Quick or unified archival requires an approved Refresh of the workflow contract. Update the installed runtime and start a new client session. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
+Cadre 4.3.0 accepts existing 3.9.0/3.9.1/3.9.2, 4.0.0, 4.1.0, and 4.2.0 projects using supported schema-2 state and v5–v8 templates without a version-only refresh. Installing enables Start. Adopt the v9 project contract through an approved Refresh. Update the installed runtime and start a new client session. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
 
-For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.2.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
+For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.3.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
 
 ## Uninstall
 
@@ -176,7 +176,7 @@ node harness/dist/cadre-cli.mjs install --target all
 Use this path for harness development and release validation, not for normal
 package upgrades.
 
-Cadre 4.2.0 includes Quick and unified Refresh with template v8. Existing v5/v6 projects continue
+Cadre 4.3.0 ships template v9. Existing v5/v6 projects continue
 track workflows unchanged; use an approved refresh to adopt quick before its
 first use. Do not edit version labels by hand.
 

@@ -1,15 +1,34 @@
 # Changelog
 
-## [Unreleased]
+## [4.3.0] - 2026-12-03
+
+Start is the primary command for new work. Use Cadre: Start in Codex,
+`/cadre:start` in Claude Code, or `/cadre-start` in Zed. Start inspects scope and
+existing checkpoints before editing. Quick delivers a bounded change with one
+final approval. Track prepares a specification, plan, and conditional design
+for approval. You can still ask for Track directly on any size of change.
+
+**Deprecation.** Direct `quick` shows one notice and continues in 4.3.0. Removal is
+planned for the following release. Start uses the same bounded-work procedure.
+Existing Quick checkpoints, records, archived history, and receipts remain usable.
+
+**Upgrade.** Run `npm install -g cadre-ai@4.3.0`, then
+`cadre-ai install --target all --scope user`. Reload your client (in Zed, reload
+the workspace and open a new Agent thread). Installing enables Start. Existing
+supported schema-2 projects, including 4.2.0 projects, adopt the v9 project
+contract through an approved Refresh.
+
+### Design, decisions, and integration fixes
 
 - Add explicit implementation clarification gates and durable, digest-bound decisions that block affected execution while independent work continues.
 - Add conditional approved design.md with template v9, provenance, revision, dependency context and retained retrieval. Verification approach references acceptance criteria without repeating them.
 - Add opt-in technical Autopilot as Autonomous execution plus a separate decision policy. Product/external choices and final completion still need human authority. Existing Autonomous remains ask-by-default.
-- Preserve v1–v8 templates and historical journals; adopt the new project contract through approved Refresh. No change to the ten workflows or 21 tools.
+- Preserve v1–v8 templates and historical journals; adopt the new project contract through approved Refresh. The MCP catalog retains 21 tools.
 - Enforce v9 design assessment and dependency coverage for active tracks revised through Refresh while preserving legacy context-only maintenance.
 - Bind owned build caches to canonical project identity, accepting verified legacy temporary-path aliases without deleting outputs or adopting foreign caches.
+- On Zed upgrades, retire exact default approvals for removed setup and archive tools. Customized rules are preserved.
 - Adapt Zed candidate authoring to terminal tools for ignored staging paths, retaining safe quoting, exact manifests, validation, and approval before promotion.
-- Expand the website's pending-feature guide, artifact reference, release notes, navigation, search metadata, and generated sitemap coverage. Native Zed and protocol validation are reported separately; token savings remain unproven.
+- Expand the website's design and decision guide, artifact reference, release notes, navigation, search metadata, and generated sitemap coverage. Native Zed and protocol validation are reported separately; token savings remain unproven.
 
 ## [4.2.0] - 2026-11-08
 

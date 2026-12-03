@@ -9,7 +9,7 @@ import {
 export function WorkflowVisual() {
   return (
     <figure
-      aria-label="Approved context branches into Track or Quick, then feeds into Refresh"
+      aria-label="Create approves context. Start routes work to Quick or Track. Refresh consolidates the outcomes."
       className="rounded-lg border bg-card p-5 sm:p-6"
     >
       <div className="flex items-center gap-3 border-b pb-5">
@@ -29,6 +29,10 @@ export function WorkflowVisual() {
           className="size-4 text-muted-foreground"
           aria-hidden="true"
         />
+      </div>
+      <div className="mb-3 rounded-md border bg-cadre-teal-soft p-4 text-center">
+        <p className="font-semibold">Start</p>
+        <p className="mt-1 text-xs leading-5">Inspect the request and existing work.</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-md border p-4">
@@ -81,7 +85,7 @@ export function WorkflowVisual() {
         </p>
       </div>
       <figcaption className="mt-4 text-xs leading-5 text-muted-foreground">
-        Cadre 4.2.0 · Ten workflows
+        Cadre 4.3.0 · Ten primary commands
       </figcaption>
     </figure>
   )
