@@ -21,7 +21,8 @@ Use this catalog during `create`. Always propose the project template's `stylegu
 | Swift | `swift.md` |
 | SwiftUI | `swift.md` and `swiftui.md` |
 | Python | `python.md` |
+| Rust or Cargo | `rust.md` |
 
-If the stack is not represented, derive a project guide from `styleguides/language.md`, official ecosystem guidance, repository evidence, and user input. Do not invent conventions when a material choice is unclear.
+If the stack is not represented, derive a project guide from `styleguides/language.md`, official ecosystem guidance, repository evidence, and user input. Stage each project-authored guide as a separate `styleguides/<slug>.md` file for the same setup approval.
 
 For brownfield projects, inspect formatter/linter/build configuration and representative source before proposing defaults. Existing automated conventions win unless the human explicitly approves a change.

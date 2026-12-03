@@ -17,7 +17,7 @@ use each client's native skill integration.
 > decision policies in an existing supported project through an approved Refresh.
 >
 > Pending release: [experiment tracks](/workflows#experiment-tracks) for ideas
-> whose future is undecided, adopted through the v10 contract.
+> whose future is undecided, adopted through the v11 contract.
 
 ## 1. Create Project Context
 

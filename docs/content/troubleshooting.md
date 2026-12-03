@@ -274,7 +274,7 @@ track may name an unfinished promotion track. Related errors:
 
 | Message | Fix |
 |---|---|
-| `experiment tracks require the v10 experiments workflow contract` | Adopt the experiments section of `workflow.md` through an approved Refresh. |
+| `experiment tracks require the v11 experiments workflow contract` | Adopt the experiments section of `workflow.md` through an approved Refresh. |
 | `only a feature track can promote an experiment` / `only a bug track can withdraw an experiment` | Use the correct successor type. |
 | `... before the experiment is completed` | Finish the experiment's review first. |
 | `already has a decision in <track>` | An experiment has at most one promotion or withdrawal. |
@@ -286,8 +286,8 @@ track may name an unfinished promotion track. Related errors:
 approved this project (a newer template set or runtime label). Project files are
 unchanged. Update `cadre-ai` to the latest release, run
 `cadre-ai install --target all --scope user`, and reload the client. Do not
-downgrade the project or edit version labels. Cadre 4.3.0 does not have this
-check: on a v10 project it reports `PROJECT_UPGRADE_REQUIRED` with
+downgrade the project or edit version labels. Cadre 4.3.1 does not have this
+check: on a v11 project it reports `PROJECT_UPGRADE_REQUIRED` with
 `cadre-ai@3.9.0` bridge advice. Ignore that advice and update Cadre instead.
 
 ## Source Checkout Validation Fails

@@ -52,7 +52,7 @@ experiment or a decided feature.
 
 ## quick
 
-Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and remains available in 4.3.1. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
@@ -91,7 +91,7 @@ contract. Installation alone does not rewrite project policy.
 design joins the spec/plan approval and receipt. Resolve material planning
 questions first; implementation Autopilot does not delegate planning.
 
-**Pending release (v10 with the experiments contract).** An experiment uses the
+**Pending release (v11 with the experiments contract).** An experiment uses the
 `track/experiment-spec` template: hypothesis, measures and method, decision
 criteria, footprint, and withdrawal plan. No track may depend on an experiment.
 Planning compares new work with every undecided experiment, records hard, soft,
@@ -177,7 +177,7 @@ Blocked-review retry remains focused and cannot archive tracks or consolidate qu
 
 **Pending release.** Default selection skips an undecided experiment; explicit
 selection fails with `EXPERIMENT_UNDECIDED`. An experiment is archived once its
-promotion or withdrawal track is completed. Refresh also adopts the v10
+promotion or withdrawal track is completed. Refresh also adopts the v11
 experiments workflow contract.
 
 ## revert

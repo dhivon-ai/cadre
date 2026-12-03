@@ -9,7 +9,7 @@ import { describeDecision, experimentDecisions, experimentsAdopted, EXPERIMENTS_
 import { requireSupportedProjectFormat } from "../src/domain/project-format.js";
 import { buildTracks } from "../src/domain/tracks-index.js";
 import { formatStatus, validateProject } from "../src/domain/state.js";
-import { isNewerThanRuntime, templateSetAtLeast, CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
+import { isNewerThanRuntime, hasTemplateContract, CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 import { deriveNextStep } from "../src/domain/next-step.js";
 import { fixture, finishCurrent, commit, stage, read, write, git, json, revisedFiles } from "./helpers/revision-fixture.js";
 
@@ -33,13 +33,13 @@ test("experiment link rules forbid dependencies and keep one decision per experi
     /exp: experiment has more than one deciding track \(a, b\)/);
 });
 
-test("experiments and their links require the adopted v10 contract", () => {
-  assert.match(rules([experiment()], false).join(), /require the v10 experiments workflow contract/);
-  assert.match(rules([{ trackId: "adopt", type: "feature", status: "planned", promotes: "exp" }], false).join(), /promotes requires the v10/);
+test("experiments and their links require the adopted v11 contract", () => {
+  assert.match(rules([experiment()], false).join(), /require the v11 experiments workflow contract/);
+  assert.match(rules([{ trackId: "adopt", type: "feature", status: "planned", promotes: "exp" }], false).join(), /promotes requires the v11/);
   assert.deepEqual(rules([{ trackId: "plain", type: "feature", status: "planned", dependencies: [] }], false), []);
-  assert.equal(experimentsAdopted("v10", `# Workflow\n${EXPERIMENTS_CONTRACT}\n`), true);
-  assert.equal(experimentsAdopted("v10", "# Workflow\n"), false);
-  assert.equal(experimentsAdopted("v9", EXPERIMENTS_CONTRACT), false);
+  assert.equal(experimentsAdopted("v11", `# Workflow\n${EXPERIMENTS_CONTRACT}\n`), true);
+  assert.equal(experimentsAdopted("v11", "# Workflow\n"), false);
+  assert.equal(experimentsAdopted("v10", EXPERIMENTS_CONTRACT), false);
 });
 
 test("disposition is derived from the deciding track", () => {
@@ -63,28 +63,28 @@ test("tracks.md gains a Decision column only when the project has an experiment"
 });
 
 test("version checks are ordered and newer projects ask for a newer runtime", () => {
-  assert.equal(templateSetAtLeast("v10", 9), true);
-  assert.equal(templateSetAtLeast("v9", 9), true);
-  assert.equal(templateSetAtLeast("v8", 9), false);
-  assert.equal(templateSetAtLeast("v1x", 1), false);
-  assert.equal(templateSetAtLeast(undefined, 1), false);
-  assert.equal(isNewerThanRuntime({ runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: "v11" }), true);
-  assert.equal(isNewerThanRuntime({ runtimeVersion: "99.0.0", templateSetVersion: "v10" }), true);
-  assert.equal(isNewerThanRuntime({ runtimeVersion: "3.9.0", templateSetVersion: "v9" }), false);
-  assert.throws(() => requireSupportedProjectFormat({ schemaVersion: 2, runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: "v11" }),
+  assert.equal(hasTemplateContract("v11", "v9"), true);
+  assert.equal(hasTemplateContract("v9", "v9"), true);
+  assert.equal(hasTemplateContract("v8", "v9"), false);
+  assert.equal(hasTemplateContract("v1x", "v3"), false);
+  assert.equal(hasTemplateContract(undefined, "v3"), false);
+  assert.equal(isNewerThanRuntime({ runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: "v12" }), true);
+  assert.equal(isNewerThanRuntime({ runtimeVersion: "99.0.0", templateSetVersion: "v11" }), true);
+  assert.equal(isNewerThanRuntime({ runtimeVersion: "3.9.0", templateSetVersion: "v10" }), false);
+  assert.throws(() => requireSupportedProjectFormat({ schemaVersion: 2, runtimeVersion: CADRE_RUNTIME_VERSION, templateSetVersion: "v12" }),
     (error: unknown) => error instanceof CadreError && error.code === "RUNTIME_UPGRADE_REQUIRED" && !/3\.9\.0/.test(error.message));
   assert.throws(() => requireSupportedProjectFormat({ schemaVersion: 2, runtimeVersion: "3.8.0", templateSetVersion: "v4" }),
     (error: unknown) => error instanceof CadreError && error.code === "PROJECT_UPGRADE_REQUIRED");
 });
 
-test("v10 templates carry the experiments contract and leave v9 frozen", () => {
+test("v11 templates carry the experiments contract and leave v10 frozen", () => {
+  const v11 = (path: string) => readFileSync(new URL(`../templates/v11/${path}`, import.meta.url), "utf8");
   const v10 = (path: string) => readFileSync(new URL(`../templates/v10/${path}`, import.meta.url), "utf8");
-  const v9 = (path: string) => readFileSync(new URL(`../templates/v9/${path}`, import.meta.url), "utf8");
-  assert.ok(v10("init/workflow.md").includes(EXPERIMENTS_CONTRACT));
-  assert.ok(!v9("init/workflow.md").includes(EXPERIMENTS_CONTRACT));
-  assert.match(v10("track/state.json"), /feature\|bug\|experiment/);
-  assert.match(v9("track/state.json"), /"\{\{feature\|bug\}\}"/);
-  const spec = v10("track/experiment-spec.md");
+  assert.ok(v11("init/workflow.md").includes(EXPERIMENTS_CONTRACT));
+  assert.ok(!v10("init/workflow.md").includes(EXPERIMENTS_CONTRACT));
+  assert.match(v11("track/state.json"), /feature\|bug\|experiment/);
+  assert.match(v10("track/state.json"), /"\{\{feature\|bug\}\}"/);
+  const spec = v11("track/experiment-spec.md");
   for (const heading of ["Hypothesis", "Measures and method", "Decision criteria", "Footprint", "Withdrawal plan", "Functional Requirements",
     "Non-Functional Requirements", "Acceptance Criteria", "Dependencies", "Additional Information", "Dependent-track impact"]) assert.match(spec, new RegExp(`^## ${heading}$`, "m"));
 });

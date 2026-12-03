@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { readTrackDesign } from "./design.js";
 import { validateDecisions } from "./decisions.js";
 import { phase } from "../telemetry/runtime.js";
@@ -18,7 +19,6 @@ import { markdownHeadings } from "./markdown-context.js";
 import { inspectExecutionBindings } from "./execution-evidence.js";
 import type { TrackState } from "./state.js";
 import { inspectDependencyContext } from "./dependency-context.js";
-import { templateSetAtLeast } from "./version.js";
 import { linkedExperiment } from "./experiment-links.js";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -135,7 +135,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   let uncertainPatterns = false;
   const addLearning = (path: string, trackId: string, historical: boolean, selected: Set<string> | null, plan: typeof graph) => {
     const body = read(path);
-    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: templateSetAtLeast(project.templateSetVersion, 3),
+    const inspected = inspectMemory({ trackId, path, body, graph: plan, required: hasTemplateContract(project.templateSetVersion, "v3"),
       historical, readPattern: (path) => read(`.cadre/${path}`) });
     errors.push(...inspected.errors); staleMemory.push(...inspected.stale);
     if (!inspected.metadata) uncertainPatterns = true;

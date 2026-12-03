@@ -35,9 +35,9 @@ Assess design before drafting: cross-component architecture, public contracts, p
 
 When required, include `track/design` in the template bundle and `design.md` in both exact staging/apply manifests below. Document approach, interfaces/data flow, failure handling, alternatives/selected decisions and verification approach, referencing FR/AC/task IDs. Verification approach describes only design-specific evidence (for example concurrency, fault injection, migration or performance checks); do not repeat acceptance criteria or task-level commands. When ordinary tests suffice, one sentence referencing the criteria is enough. Aim for 300–800 tokens for an ordinary design without truncating constraints. Resolve material planning questions before the single combined approval. Use dependency-context schemaVersion 2, covering every dependency's spec, learning, and required design sources. Existing projects adopt v9 through approved Refresh; retain historical tracks unchanged.
 
-## Experiments (v10 contract)
+## Experiments (v11 contract)
 
-Experiments require template set v10 or later and the `<!-- cadre:experiments:v1 -->` section in `.cadre/workflow.md`; otherwise the runtime rejects them and Refresh must adopt the contract first.
+Experiments require template set v11 or later and the `<!-- cadre:experiments:v1 -->` section in `.cadre/workflow.md`; otherwise the runtime rejects them and Refresh must adopt the contract first.
 
 - **Choosing the type.** Use `experiment` when the work builds and measures something whose future is undecided. If the request reads as a trial ("can we try…", "is it possible to…", "let's try…") and the type is not already settled, ask "Is this an experiment, or a decided feature?" before drafting. Use `track/experiment-spec` instead of `track/spec` for an experiment's `spec.md`: it adds Hypothesis, Measures and method, Decision criteria, Footprint and Withdrawal plan while keeping the required headings. Its acceptance criteria describe a sound experiment, not a good idea.
 - **No dependencies on experiments.** A track may never list an experiment in `dependencies`. Work that needs an experiment depends on its promotion track, which it may name while that track is still drafting or planned.

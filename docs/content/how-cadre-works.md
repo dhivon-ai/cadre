@@ -22,8 +22,8 @@ skills/                  # create, track, implement, review, revise,
 zed-skills/              # generated cadre-* adapters for native Zed Agent
 agents/                  # Claude phase and task worker definitions
 dist/cadre-mcp.mjs       # self-contained stdio MCP runtime
-templates/v9/            # active cohesive-change and bounded-context templates
-                         # (pending release: templates/v10/ adds experiments)
+templates/v10/            # active cohesive-change and bounded-context templates
+                         # pending release: templates/v11/ adds experiments
 .codex-plugin/           # Codex manifest
 .claude-plugin/          # Claude manifest
 ```

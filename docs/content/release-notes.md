@@ -9,7 +9,7 @@ order: 230
 
 ## Unreleased — experiment tracks
 
-These changes are pending release and are not part of the published 4.3.0 package.
+These changes are pending release and are not part of the published 4.3.1 package.
 The runtime version is unchanged until release preparation.
 
 ### Experiment tracks
@@ -24,15 +24,19 @@ The runtime version is unchanged until release preparation.
 - Status rows show `decision=…`, a completed undecided experiment shows `next=decide`, and counts include `undecided_experiments`. `tracks.md` gains a `Decision` column only when the project has an experiment. MCP project-status track rows gain an optional `decision` field; `nextStep` gains action `await_decision`.
 - Type and experiment links can no longer change through Revise. Previously a revision could change a track's type silently.
 
-### Template set v10 and compatibility
+### Template set v11 and compatibility
 
-- Template set v10 is a byte copy of v9 plus the experiments workflow section, `track/experiment-spec`, the Experiment dependencies spec section, and the `experiment` state type. Only v10 is packaged; v1–v9 remain unchanged in source history.
-- Experiments require v10 and the `<!-- cadre:experiments:v1 -->` workflow marker. Existing projects adopt them through an approved Refresh. v5–v9 projects keep working unchanged.
-- Exact v9 checks became ordered template-set checks, so Autopilot, Quick, and the design contract keep working on v10.
-- New `RUNTIME_UPGRADE_REQUIRED`: a project last approved by a newer Cadre (newer template set or runtime label) now asks you to update Cadre instead of giving the misleading `cadre-ai@3.9.0` bridge advice. Cadre 4.3.0 itself still shows the old message for v10 projects.
+- Template set v11 is a byte copy of v10 plus the experiments workflow section, `track/experiment-spec`, the Experiment dependencies spec section, and the `experiment` state type. Only v11 is packaged; v1–v10 remain unchanged in source history.
+- Experiments require v11 and the `<!-- cadre:experiments:v1 -->` workflow marker. Existing projects adopt them through an approved Refresh. Existing v5–v10 projects remain supported. After an approved Refresh stamps a project v11, all contributors need a v11-capable client to make further changes.
+- New `RUNTIME_UPGRADE_REQUIRED`: a project last approved by a newer Cadre (newer template set or runtime label) now asks you to update Cadre instead of giving the misleading `cadre-ai@3.9.0` bridge advice. Cadre 4.3.1 itself still shows the old message for v11 projects.
 - Ten primary commands plus the temporary Quick alias, four approval modes, and 21 MCP tools remain.
 
 See [experiment tracks](/workflows#experiment-tracks) for the full rules.
+
+## 4.3.1 - 2026-12-03
+
+- Create accepts project-authored guides such as `.cadre/styleguides/terminal-ownership.md` alongside bundled defaults in the same setup approval. Custom guides need only their staged paths and contents.
+- Template catalog v10 adds a Rust guide for Rust and Cargo projects. Existing v9 projects remain supported.
 
 ## 4.3.0 - 2026-12-03
 

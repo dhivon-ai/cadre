@@ -447,7 +447,7 @@ export function createCadreServer(): McpServer {
   });
 
   registerTool(CADRE_MCP_TOOLS.contextRead, {
-    title: "Read project or track context", description: "Read required context pages. Quick history is optional targeted search or ID lookup; never overrides requirements.",
+    title: "Read project or track context", description: "Read required context. Optional Quick history by search or ID cannot override requirements.",
     inputSchema: contextInputSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.contextRead],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -471,7 +471,7 @@ export function createCadreServer(): McpServer {
       cursor: z.string().max(1024).optional(), quickCursor: z.string().max(1024).optional(),
       trackId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
       executionId: z.string().regex(/^[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*$/).nullish()
-        .describe("Known persisted execution ID. Omit or use null to select current state; never infer it from trackId.")
+        .describe("Persisted execution ID. Omit or pass null for current state. Never infer from trackId.")
     },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.projectStatus],
     annotations: { readOnlyHint: true, openWorldHint: false }

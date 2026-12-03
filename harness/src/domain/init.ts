@@ -178,11 +178,6 @@ function buildProjectInitProposal(input: MaterializedProjectInit): ProjectInitPr
       : template.content;
     generatedContext.set(descriptor.artifactPath, content);
   }
-  for (const path of approved.keys()) {
-    if (path.startsWith("styleguides/") && !generatedContext.has(path)) {
-      throw new Error(`Initialization override ${path} is not in the selected styleguide set`);
-    }
-  }
   for (const [path, content] of approved) generatedContext.set(path, content);
   const approvedPaths = [...generatedContext.keys()].sort();
   const approvedArtifactHashes = approvedPaths.map((path) => ({ path, sha256: hash(generatedContext.get(path)!) }));

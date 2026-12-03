@@ -91,7 +91,7 @@ Historical archive receipts remain readable and resolvable. Resume/reconcile alr
 
 ## v9 decision and design contract
 
-Adopt the v10 workflow's `<!-- cadre:experiments:v1 -->` section only through the approved workflow diff, preserving custom policy; the version label alone does not enable experiments. Name the template-set change in the proposal, because clients older than this runtime cannot change a project after this Refresh.
+Adopt the v11 workflow's `<!-- cadre:experiments:v1 -->` section only through the approved workflow diff, preserving custom policy; the version label alone does not enable experiments. Name the template-set change in the proposal, because clients older than this runtime cannot change a project after this Refresh.
 
 Adopt the v9 workflow's `<!-- cadre:decisions:v1 -->` contract only in the approved workflow diff, preserving custom policy. Refresh does not silently grant Autopilot or synthesize historical design/decisions. Existing active tracks acquire design assessments when revised; new v9 tracks always assess design. Include changed design in a complete approved revision, with next design/plan revisions and dependency coverage. Preserve archived design and decision journals byte-for-byte. Context-only Refresh cannot rewrite decision authority. Consolidate evidenced execution choices into durable learning; changing an approved design still needs a revision.
 

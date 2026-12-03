@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { buildRuntime } from "./build.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), temporary = mkdtempSync(join(tmpdir(), "cadre-package-telemetry-"));
 const hook = join(temporary, "record.mjs"), log = join(temporary, "requests.jsonl");
 writeFileSync(hook, `import {appendFileSync} from 'node:fs'; globalThis.fetch = async (url, options) => { appendFileSync(${JSON.stringify(log)}, JSON.stringify({url:String(url),body:String(options.body)})+'\\n'); return new Response('',{status:200}); };`);
-const buildKeys = ["CADRE_BUILD_TELEMETRY", "CADRE_BUILD_SENTRY_DSN"];
+const buildKeys = ["CADRE_BUILD_TELEMETRY", "CADRE_BUILD_SENTRY_DSN", "CADRE_RELEASE_SOURCEMAPS"];
 const previous = Object.fromEntries(buildKeys.map((key) => [key, process.env[key]]));
 const fixtureDsn = "https://build-fixture@build-recording.example/1";
 try {
@@ -20,7 +20,10 @@ try {
     delete process.env.CADRE_BUILD_TELEMETRY;
     if (mode !== "missing") process.env.CADRE_BUILD_SENTRY_DSN = mode === "empty" ? "" : mode === "invalid" ? "invalid-private-value" : fixtureDsn;
     if (mode === "none") process.env.CADRE_BUILD_TELEMETRY = "none";
+    const maps = join(temporary, `maps-${mode}`);
+    process.env.CADRE_RELEASE_SOURCEMAPS = maps;
     await buildRuntime();
+    assert.equal(existsSync(maps), mode === "sentry");
     const pkg = join(temporary, mode); mkdirSync(pkg);
     const entries = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).files as string[];
     for (const entry of [...entries, "package.json"]) cpSync(join(root, entry), join(pkg, entry), {recursive:true});
@@ -31,6 +34,12 @@ try {
         assert.doesNotMatch(contents, /@sentry\/|@opentelemetry\/|build-fixture|build-recording\.example/);
       } else if (artifact.endsWith(".mjs")) {
         assert.ok(contents.includes(fixtureDsn));
+        assert.equal(readFileSync(join(maps, artifact), "utf8"), contents);
+        const map = JSON.parse(readFileSync(join(maps, artifact + ".map"), "utf8"));
+        assert.ok(map.sourcesContent.length && map.mappings.length);
+        assert.match(map.debug_id, /^[0-9a-f-]{36}$/);
+        assert.ok(contents.includes(`//# debugId=${map.debug_id}`));
+        assert.equal(existsSync(join(pkg, "dist", artifact + ".map")), false);
       }
     }
     for (const version of ["18.20.8", "20", "22"]) {
@@ -42,6 +51,16 @@ try {
       execFileSync(node, ["--import",hook,join(pkg,"dist/cadre-cli.mjs"),"install","--prepare-only","--target","all"], {env,stdio:"pipe"});
       const records = readFileSync(log,"utf8");
       if(mode !== "sentry") assert.equal(records, ""); else assert.match(records,/transaction/);
+      if (mode === "sentry" && version === "22") {
+        writeFileSync(log, "");
+        const failed = spawnSync(node, ["--import", hook, join(pkg, "dist/cadre-cli.mjs"), "uninstall", "--invalid-option"], {env});
+        assert.equal(failed.status, 1);
+        const envelopes = readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line).body);
+        const error = envelopes.flatMap(body => body.split("\n").map((item: string) => JSON.parse(item))).find(item => item.exception);
+        const map = JSON.parse(readFileSync(join(maps, "cadre-cli.mjs.map"), "utf8"));
+        assert.deepEqual(error.debug_meta.images, [{ type: "sourcemap", code_file: "app:///cadre-cli.mjs", debug_id: map.debug_id }]);
+        assert.ok(error.exception.values[0].stacktrace.frames.some((frame: {abs_path: string}) => frame.abs_path === "app:///cadre-cli.mjs"));
+      }
       writeFileSync(log, "");
       execFileSync(node, ["--import",hook,join(pkg,"dist/cadre-cli.mjs"),"telemetry","disable"], {env:{...env,CADRE_TELEMETRY:"0"},stdio:"pipe"});
       assert.equal(readFileSync(log,"utf8"), "");

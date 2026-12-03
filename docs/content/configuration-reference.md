@@ -91,8 +91,8 @@ questions are not silently converted into blockers.
 
 ## Experiment tracks
 
-**Pending release.** Not part of the published 4.3.0 package. Available with
-template set v10 once an approved Refresh adds the
+**Pending release.** Not part of the published 4.3.1 package. Available with
+template set v11 once an approved Refresh adds the
 `<!-- cadre:experiments:v1 -->` section to `.cadre/workflow.md`.
 
 | Artifact or field | Meaning |

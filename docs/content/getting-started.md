@@ -38,7 +38,7 @@ cadre-ai install --target zed
 cadre-ai doctor
 ```
 
-The npm command installs the latest stable release. Version **4.3.0** introduces Start and template v9. Telemetry-capable builds default on outside CI;
+The npm command installs the latest stable release. Version **4.3.1** ships template v10, including Rust and support for project-authored styleguides during Create. Telemetry-capable builds default on outside CI;
 use `cadre-ai install --telemetry off` to opt out before installing. See [release notes](/release-notes) for changes and
 upgrade guidance.
 
@@ -146,9 +146,9 @@ cadre-ai install
 Use `--replace-marketplace` only when a marketplace already named `cadre`
 points at a different location that you have reviewed and intend to replace.
 
-Cadre 4.3.0 accepts existing 3.9.0/3.9.1/3.9.2, 4.0.0, 4.1.0, and 4.2.0 projects using supported schema-2 state and v5–v8 templates without a version-only refresh. Installing enables Start. Adopt the v9 project contract through an approved Refresh. Update the installed runtime and start a new client session. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
+Cadre 4.3.1 accepts existing 3.9.x and 4.x projects using supported schema-2 state and v5–v9 templates without a version-only refresh. Installing enables Start. Adopt the v9 project contract through an approved Refresh. Update the installed runtime and start a new client session. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
 
-For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.3.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
+For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.3.1, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
 
 ## Uninstall
 
@@ -176,10 +176,10 @@ node harness/dist/cadre-cli.mjs install --target all
 Use this path for harness development and release validation, not for normal
 package upgrades.
 
-Cadre 4.3.0 ships template v9. Existing v5/v6 projects continue
+Cadre 4.3.1 ships template v10. Existing v5/v6 projects continue
 track workflows unchanged; use an approved refresh to adopt quick before its
 first use. Do not edit version labels by hand. A source checkout may contain the
-pending-release template v10 and experiment tracks; see the
+pending-release template v11 and experiment tracks; see the
 [release notes](/release-notes).
 
 ## Optional Telemetry

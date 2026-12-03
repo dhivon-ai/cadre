@@ -2,7 +2,6 @@
 
 - Track: `{{TRACK_ID}}`
 - Type: `{{feature|bug}}`
-- Decides experiment: {{NONE_OR_PROMOTES_OR_WITHDRAWS_EXPERIMENT_ID}}
 - Revision: 1
 - Status: proposed
 
@@ -25,10 +24,6 @@
 ## Dependencies
 
 {{TRACK_DEPENDENCIES_OR_NONE}}
-
-## Experiment dependencies
-
-{{NONE_OR_EACH_UNDECIDED_EXPERIMENT_WITH_HARD_SOFT_OR_INCIDENTAL_CLASSIFICATION_AND_HUMAN_CHOICE}}
 
 ## Approach
 

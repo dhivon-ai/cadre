@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { quickArchivePath, quickActivePath } from "./quick-consolidation.js";
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +15,6 @@ import { requireQuiescentExecution } from "./execution-quiescence.js";
 import { safeProjectRoot } from "./paths.js";
 import type { ExecutionJournal } from "./execution.js";
 import type { ReceiptFile } from "./operation-receipts.js";
-import { templateSetAtLeast } from "./version.js";
 
 export const quickCheckpointSchema = z.strictObject({schemaVersion: z.literal(1), quickId: quickIdSchema,
   intent: z.string().trim().min(1).max(4096), baseline: repositoryBasisSchema,
@@ -25,7 +25,7 @@ export const beginQuickInputSchema = z.strictObject({projectRoot: z.string().min
 
 export function requireQuickContract(root: string): void {
   const project = JSON.parse(readSafeArtifact(root, ".cadre/project.json"));
-  if (!templateSetAtLeast(project.templateSetVersion, 7) || !readSafeArtifact(root, ".cadre/workflow.md").includes(QUICK_CONTRACT)) {
+  if (!hasTemplateContract(project.templateSetVersion, "v7") || !readSafeArtifact(root, ".cadre/workflow.md").includes(QUICK_CONTRACT)) {
     throw new Error("QUICK_REFRESH_REQUIRED: adopt the quick contract through an approved refresh before quick delivery");
   }
 }

@@ -18,7 +18,7 @@
 
 {{LEARNING_ASSESSMENT_AND_PATTERN_CHANGES}}
 
-Record the resolved track selection, evidence and contributing commits, pattern consolidation, and any no-change assessment with its reason. Review derived archive state changes and moves together with context updates. Explicitly record exclusions, including undecided experiments, which stay active until their promotion or withdrawal completes. Record each archived experiment's disposition and carry learning from withdrawn experiments into patterns. Preserve completed history and include active dependency-path relocation and seed reassessment in this same approval.
+Record the resolved track selection, evidence and contributing commits, pattern consolidation, and any no-change assessment with its reason. Review derived archive state changes and moves together with context updates. Explicitly record exclusions. Preserve completed history and include active dependency-path relocation and seed reassessment in this same approval.
 
 ## Active-track impact
 

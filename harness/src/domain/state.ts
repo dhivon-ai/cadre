@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import type { DecisionAuthority } from "./decisions.js";
 import { readTrackDesign, type DesignAssessment } from "./design.js";
 import { bindProject, observeProject, phase } from "../telemetry/runtime.js";
@@ -18,7 +19,6 @@ import { isCommitRef, resolveOperation, pendingOperationErrors } from "./operati
 import { validateTrackSet } from "./track-set-validation.js";
 import { describeDecision, experimentDecisions, experimentsAdopted } from "./experiment-links.js";
 import { validateProjectConfig } from "./project-config-validation.js";
-import { templateSetAtLeast } from "./version.js";
 export { buildTracks } from "./tracks-index.js";
 
 export interface OperationState {
@@ -569,7 +569,7 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
     );
     if (existsSync(learningPath)) {
       const memory = inspectMemory({ trackId: track.id, path: learningPath, body: readFileSync(learningPath, "utf8"),
-        graph: planGraph, required: templateSetAtLeast(project.templateSetVersion, 3) && !["drafting-spec", "drafting-plan"].includes(track.status),
+        graph: planGraph, required: hasTemplateContract(project.templateSetVersion, "v3") && !["drafting-spec", "drafting-plan"].includes(track.status),
         historical: ["completed", "archived"].includes(track.status),
         readPattern: (path) => readSafeArtifact(projectRoot, `.cadre/${path}`) });
       errors.push(...memory.errors);

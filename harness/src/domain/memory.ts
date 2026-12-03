@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { readInspectionText } from "./inspection.js";
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
@@ -6,7 +7,6 @@ import { z } from "zod/v4";
 import { CadreError } from "./errors.js";
 import { safeProjectRoot } from "./paths.js";
 import type { PlanGraph } from "./plan.js";
-import { templateSetAtLeast } from "./version.js";
 
 export const MAX_HANDOFF_BYTES = 8 * 1024;
 export const SEED_START = "<!-- cadre:pattern-seed:start -->";
@@ -113,7 +113,7 @@ export function inspectMemory(input: {
 export function requireFreshTrackMemory(projectRoot: string, trackId: string): void {
   const root = safeProjectRoot(projectRoot);
   const project = JSON.parse(readSafeArtifact(root, ".cadre/project.json")) as { templateSetVersion?: string };
-  if (!templateSetAtLeast(project.templateSetVersion, 3)) return;
+  if (!hasTemplateContract(project.templateSetVersion, "v3")) return;
   const path = `.cadre/tracks/${trackId}/learning.md`;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trackId)) throw new Error("invalid trackId");
   const plan = readSafeArtifact(root, `.cadre/tracks/${trackId}/plan.md`);

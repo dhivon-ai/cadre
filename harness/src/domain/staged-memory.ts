@@ -1,9 +1,9 @@
+import { hasTemplateContract } from "./version.js";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contentHash, inspectMemory, readSafeArtifact } from "./memory.js";
 import { parsePlanContent } from "./plan.js";
 import { candidateArtifactPath, type CandidateFile } from "./staging.js";
-import { templateSetAtLeast } from "./version.js";
 
 /** Inspect the proposed overlay, including unchanged inputs that approval must bind. */
 export function inspectStagedMemory(projectRoot: string, candidateId: string, files: CandidateFile[]) {
@@ -61,7 +61,7 @@ export function inspectStagedMemory(projectRoot: string, candidateId: string, fi
     const reportedPath = originalPaths.get(path) ?? path;
     if (historical) historicalPaths.push(reportedPath);
     const inspected = inspectMemory({ trackId: id, path: reportedPath, body: read(path), graph,
-      required: templateSetAtLeast(project.templateSetVersion, 3), historical, readPattern: read });
+      required: hasTemplateContract(project.templateSetVersion, "v3"), historical, readPattern: read });
     return { path: reportedPath, valid: inspected.errors.length === 0 && inspected.stale.length === 0,
       errors: inspected.errors, stale: inspected.stale };
   });

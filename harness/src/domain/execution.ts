@@ -1,3 +1,4 @@
+import { hasTemplateContract } from "./version.js";
 import { decisionBaseline } from "./design.js";
 import { carryPendingDecisions, decisionPolicySchema, summarizeDecisions, type DecisionSummary, decisionBlockedNodes, requireDecisionsResolved, updateDecision, validateDecisions, type DecisionPolicy, type DecisionAuthority, type Decision, type DecisionInput, type DecisionResolution } from "./decisions.js";
 import { APPROVAL_POLICY_VERSION, EXECUTION_APPROVAL_MODES, resolveApprovalMode, requireExecutionAuthority, type ExecutionApprovalMode, type ApprovalModeMigration } from "./approval-policy.js";
@@ -18,7 +19,6 @@ import { renderTracksWithState } from "./tracks-index.js";
 import { isGitAncestor, reachableGitCommits, resolveGitCommit } from "./git.js";
 import { committedOperationReceipt, isCommitRef, operationRef, promoteOperation, requireCommittedOperations } from "./operation-receipts.js";
 import { executionBuildCache } from "./build-cache.js";
-import { templateSetAtLeast } from "./version.js";
 
 export const EXECUTION_NODE_STATUSES = [
   "pending", "running", "awaiting_approval", "committed", "integrating",
@@ -381,7 +381,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
   const decisionPolicy = decisionPolicySchema.parse(input.decisionPolicy ?? inherited?.policy ?? "ask");
   if (decisionPolicy === "technical-autopilot") {
     const project = JSON.parse(readSafeArtifact(input.projectRoot, ".cadre/project.json"));
-    if (!templateSetAtLeast(project.templateSetVersion, 9) || !readSafeArtifact(input.projectRoot, ".cadre/workflow.md").includes("<!-- cadre:decisions:v1 -->")) throw new Error("Technical Autopilot requires approved Refresh to the v9 workflow contract");
+    if (!hasTemplateContract(project.templateSetVersion, "v9") || !readSafeArtifact(input.projectRoot, ".cadre/workflow.md").includes("<!-- cadre:decisions:v1 -->")) throw new Error("Technical Autopilot requires approved Refresh to the v9 workflow contract");
   }
   const decisionAuthority: DecisionAuthority = input.decisionPolicy === undefined && inherited ? inherited : {
     policyVersion: 1, policy: decisionPolicy, originExecutionId: input.executionId,

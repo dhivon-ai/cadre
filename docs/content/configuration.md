@@ -32,7 +32,7 @@ Persistent behavior is defined by approved, version-controlled artifacts under
 | Track `spec.md` | Track scope, requirements, acceptance, and dependencies. |
 | Track `plan.md` | Execution DAG, tasks, verification barriers, and task provenance. |
 | Track `design.md` (v9) | Conditional approved approach, interfaces, failure handling, and verification approach. |
-| Experiment `spec.md` (pending release, v10) | Hypothesis, measures, decision criteria, footprint, and withdrawal plan for an undecided idea. |
+| Experiment `spec.md` (pending release, v11) | Hypothesis, measures, decision criteria, footprint, and withdrawal plan for an undecided idea. |
 | Execution journal | Requested/effective mode, worker bound, graph identity, and runtime evidence. |
 
 These files are human-readable sources of truth, not generated projections of

@@ -40,7 +40,7 @@ import {
 } from "../scripts/permissions.js";
 import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
 import { CADRE_MCP_OUTPUT_SCHEMAS } from "../src/mcp/output-schemas.js";
-import { TEMPLATE_IDS } from "../src/domain/templates.js";
+import { TEMPLATE_IDS, TEMPLATE_SET_VERSION, resolveStyleguides } from "../src/domain/templates.js";
 import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 import {
   buildWorkflowElicitation,
@@ -56,7 +56,7 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const templateRoot = join(root, "templates", "v5", "init");
 const legacyTemplateRoot = join(root, "templates", "v1", "init");
-const providerRoot = join(root, "templates", "v10");
+const providerRoot = join(root, "templates", TEMPLATE_SET_VERSION);
 
 test("published v1 templates remain byte-for-byte immutable", () => {
   const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true })
@@ -1690,8 +1690,8 @@ test("installer prepares a shared three-client payload", async () => {
   assert.equal(codexManifest.version, `${CADRE_RUNTIME_VERSION}+codex.test-build`);
   assert.equal(claudeManifest.version, `${CADRE_RUNTIME_VERSION}+claude.test-build`);
   assert.ok(existsSync(join(pluginRoot, "dist", "cadre-mcp.mjs")));
-  assert.ok(existsSync(join(pluginRoot, "templates", "v10", "track", "spec.md")));
-  assert.ok(existsSync(join(pluginRoot, "templates", "v10", "init", "gitignore.template")));
+  assert.ok(existsSync(join(pluginRoot, "templates", TEMPLATE_SET_VERSION, "track", "spec.md")));
+  assert.ok(existsSync(join(pluginRoot, "templates", TEMPLATE_SET_VERSION, "init", "gitignore.template")));
   assert.ok(existsSync(join(pluginRoot, "agents", "cadre-phase-worker.md")));
   assert.ok(existsSync(join(pluginRoot, "agents", "cadre-task-worker.md")));
   assert.equal(existsSync(join(pluginRoot, "scripts")), false);
@@ -1727,7 +1727,7 @@ test("installer prepares a shared three-client payload", async () => {
     assert.ok(tools.tools.some((tool) => tool.name === "project_status"));
     const resources = await client.listResources();
     assert.deepEqual(
-      resources.resources.map((resource) => resource.uri.replace("cadre://templates/v10/", "")),
+      resources.resources.map((resource) => resource.uri.replace(`cadre://templates/${TEMPLATE_SET_VERSION}/`, "")),
       [...TEMPLATE_IDS]
     );
   } finally {
@@ -2075,22 +2075,22 @@ test("compiled MCP exposes versioned templates and initializes projects without 
     );
     agentVisibleResult(fallback);
     const resources = await client.listResources();
-    assert.ok(resources.resources.some((resource) => resource.uri === "cadre://templates/v10/track/spec"));
+    assert.ok(resources.resources.some((resource) => resource.uri === `cadre://templates/${TEMPLATE_SET_VERSION}/track/spec`));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v10/track/revise-operation"
+      (resource) => resource.uri === `cadre://templates/${TEMPLATE_SET_VERSION}/track/revise-operation`
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v10/project/refresh-operation"
+      (resource) => resource.uri === `cadre://templates/${TEMPLATE_SET_VERSION}/project/refresh-operation`
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v10/project/gitignore"
+      (resource) => resource.uri === `cadre://templates/${TEMPLATE_SET_VERSION}/project/gitignore`
     ));
     assert.ok(resources.resources.some(
-      (resource) => resource.uri === "cadre://templates/v10/track/revert-operation"
+      (resource) => resource.uri === `cadre://templates/${TEMPLATE_SET_VERSION}/track/revert-operation`
     ));
 
-    const workflow = await client.readResource({ uri: "cadre://templates/v10/project/workflow" });
-    assert.equal(workflow.contents[0]?.uri, "cadre://templates/v10/project/workflow");
+    const workflow = await client.readResource({ uri: `cadre://templates/${TEMPLATE_SET_VERSION}/project/workflow` });
+    assert.equal(workflow.contents[0]?.uri, `cadre://templates/${TEMPLATE_SET_VERSION}/project/workflow`);
     assert.match((workflow.contents[0] as { text?: string }).text ?? "", /^# Cadre Workflow/);
 
     const bundle = await client.callTool({
@@ -3314,11 +3314,55 @@ test("wisp keeps uninitialized repositories free of Cadre state", () => {
   assert.match(wisp, /never create `.cadre`/);
 });
 
+test("Rust and Cargo select one bundled Rust guide", () => {
+  const ids = (technologies: string[]) => resolveStyleguides(technologies).map((guide) => guide.id);
+  const expected = ["project/styleguides/general", "styleguide/rust"];
+  assert.deepEqual(ids(["Rust"]), expected);
+  assert.deepEqual(ids(["Cargo.toml", "rustc", "Rust"]), expected);
+  assert.deepEqual(ids(["Cargo workspace"]), expected);
+  assert.deepEqual(ids(["rustic"]), ["project/styleguides/general"]);
+});
+
+test("Create binds custom styleguides and bundled overrides to the same approval", (t) => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "cadre-custom-styleguide-"));
+  t.after(() => rmSync(projectRoot, { recursive: true, force: true }));
+  const files = {
+    "product.md": "# Product\n",
+    "guidelines.md": "# Guidelines\n",
+    "tech-stack.md": "# Stack\nRust\n",
+    "styleguides/rust.md": "# Rust\nUse typed request IDs.\n",
+    "styleguides/terminal-ownership.md": "# Terminals\nThe session owns its PTY handle.\n"
+  };
+  const stagedFiles = Object.keys(files);
+  prepareCandidateStage(projectRoot, "create", stagedFiles);
+  for (const [path, body] of Object.entries(files)) {
+    const staged = join(projectRoot, ".cadre/stage/create", path);
+    mkdirSync(dirname(staged), { recursive: true });
+    writeFileSync(staged, body);
+  }
+  const input = {
+    projectRoot, projectName: "Terminal", context: "greenfield" as const, gitDisposition: "initialize" as const,
+    baseCommit: null, approvedAt: "2026-12-03T00:00:00Z", stagedFiles,
+    styleguideIds: resolveStyleguides(["Rust"]).map((guide) => guide.id)
+  };
+  const path = "styleguides/terminal-ownership.md";
+  assert.throws(() => previewProjectInitCandidate({ ...input, styleguideIds: [...input.styleguideIds, "styleguide/terminal-ownership"] }), /Unknown Cadre template/);
+  const preview = previewProjectInitCandidate(input);
+  assert.equal(existsSync(join(projectRoot, ".cadre", path)), false);
+  writeFileSync(join(projectRoot, ".cadre/stage/create", path), "# Changed guide\n");
+  assert.throws(() => applyProjectInitCandidate(input, preview.digest), /changed after preview/);
+  const revised = previewProjectInitCandidate(input);
+  applyProjectInitCandidate(input, revised.digest);
+  assert.equal(readFileSync(join(projectRoot, ".cadre", path), "utf8"), "# Changed guide\n");
+  assert.equal(readFileSync(join(projectRoot, ".cadre/styleguides/rust.md"), "utf8"), files["styleguides/rust.md"]);
+  assert.ok(existsSync(join(projectRoot, ".cadre/styleguides/general.md")));
+});
+
 test("default styleguide catalog covers the supported stack", () => {
   const styleguideRoot = join(providerRoot, "styleguides");
   const expected = [
     "go", "java", "kotlin", "maven", "gradle", "javascript", "typescript",
-    "react", "html-css", "flutter", "dart", "swift", "swiftui", "python"
+    "react", "html-css", "flutter", "dart", "swift", "swiftui", "python", "rust"
   ];
   for (const name of expected) {
     const body = readFileSync(join(styleguideRoot, `${name}.md`), "utf8");

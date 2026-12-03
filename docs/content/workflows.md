@@ -53,7 +53,7 @@ unclear, Start asks whether the work is an experiment or a decided feature.
 
 ## quick
 
-Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and remains available in 4.3.1. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
@@ -256,10 +256,10 @@ Use the Wisp findings as context for a new Start request.
 
 ## Experiment tracks
 
-**Pending release.** Experiment tracks are not part of the published 4.3.0
-package. They require template set v10 and the experiments section of the
+**Pending release.** Experiment tracks are not part of the published 4.3.1
+package. They require template set v11 and the experiments section of the
 approved `workflow.md`. Existing projects adopt them through an approved
-[Refresh](#refresh); version labels alone do not enable them. v5–v9 projects keep
+[Refresh](#refresh); version labels alone do not enable them. v5–v10 projects keep
 working unchanged.
 
 A track's type is `feature`, `bug`, or `experiment`. An experiment builds and

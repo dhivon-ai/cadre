@@ -1,6 +1,6 @@
-import { templateSetAtLeast } from "./version.js";
+import { hasTemplateContract } from "./version.js";
 
-/** Experiments are opt-in: a v10+ project whose approved workflow carries this marker. */
+/** Experiments are opt-in: a v11+ project whose approved workflow carries this marker. */
 export const EXPERIMENTS_CONTRACT = "<!-- cadre:experiments:v1 -->";
 export const TRACK_TYPES = ["feature", "bug", "experiment"] as const;
 export type TrackType = (typeof TRACK_TYPES)[number];
@@ -32,7 +32,7 @@ export function isTrackType(type: unknown): type is TrackType {
 }
 
 export function experimentsAdopted(templateSetVersion: unknown, workflow: string | null | undefined): boolean {
-  return templateSetAtLeast(templateSetVersion, 10) && typeof workflow === "string" && workflow.includes(EXPERIMENTS_CONTRACT);
+  return hasTemplateContract(templateSetVersion, "v11") && typeof workflow === "string" && workflow.includes(EXPERIMENTS_CONTRACT);
 }
 
 /** The experiment a track promotes or withdraws, if any. */
@@ -68,11 +68,11 @@ export function validateExperimentLinks(tracks: LinkedTrack[], adopted: boolean,
   for (const track of tracks) {
     const id = track.trackId;
     if (track.type === "experiment" && !adopted) {
-      errors.push(`${id}: experiment tracks require the v10 experiments workflow contract; adopt it through an approved Refresh`);
+      errors.push(`${id}: experiment tracks require the v11 experiments workflow contract; adopt it through an approved Refresh`);
     }
     const links = EXPERIMENT_LINK_FIELDS.filter((field) => track[field] !== undefined);
     if (!links.length) continue;
-    if (!adopted) { errors.push(`${id}: ${links.join(" and ")} requires the v10 experiments workflow contract`); continue; }
+    if (!adopted) { errors.push(`${id}: ${links.join(" and ")} requires the v11 experiments workflow contract`); continue; }
     if (links.length > 1) { errors.push(`${id}: a track cannot both promote and withdraw an experiment`); continue; }
     const field = links[0]!, target = track[field];
     if (typeof target !== "string" || !ID.test(target)) { errors.push(`${id}: ${field} must be a track ID`); continue; }

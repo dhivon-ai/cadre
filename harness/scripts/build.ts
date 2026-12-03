@@ -1,6 +1,7 @@
 import { build } from "esbuild";
+import { randomUUID } from "node:crypto";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { validDsn } from "../src/telemetry/config.js";
@@ -23,9 +24,13 @@ export async function buildRuntime(): Promise<string[]> {
   const dsn = process.env.CADRE_BUILD_SENTRY_DSN ?? "";
   const telemetry = process.env.CADRE_BUILD_TELEMETRY !== "none" && validDsn(dsn);
   if (!telemetry) process.stderr.write("Building without Sentry telemetry (disabled or missing/invalid build DSN).\n");
+  const mapDirectory = telemetry ? process.env.CADRE_RELEASE_SOURCEMAPS : undefined;
+  if (mapDirectory) mkdirSync(mapDirectory, { recursive: true });
   const inputs = new Set<string>();
   const outputs = await Promise.all(bundles.map(async (bundle) => {
     const output = resolve(projectRoot, bundle.output);
+    const debugId = mapDirectory ? randomUUID() : "";
+    const codeFile = `app:///${basename(output)}`;
     mkdirSync(dirname(output), { recursive: true });
     const result = await build({
       entryPoints: [resolve(projectRoot, bundle.entry)],
@@ -34,7 +39,9 @@ export async function buildRuntime(): Promise<string[]> {
       format: "esm",
       platform: "node",
       target: "node18",
-      sourcemap: false,
+      write: false,
+      sourcemap: mapDirectory ? "external" : false,
+      footer: debugId ? { js: `//# debugId=${debugId}` } : {},
       minify: false,
       legalComments: "none",
       metafile: true,
@@ -47,13 +54,24 @@ export async function buildRuntime(): Promise<string[]> {
             return telemetry ? undefined : { path: resolve(projectRoot, "src/telemetry/sentry-none.ts") };
           });
           build.onLoad({ filter: /^defaults$/, namespace: "cadre-build-telemetry" }, () => ({
-            contents: `export const DEFAULT_DSN = ${JSON.stringify(telemetry ? dsn : "")}; export const TELEMETRY_AVAILABLE = ${telemetry};`,
+            contents: `export const DEFAULT_DSN = ${JSON.stringify(telemetry ? dsn : "")}; export const TELEMETRY_AVAILABLE = ${telemetry}; export const DEBUG_IMAGE = ${JSON.stringify(debugId ? { type: "sourcemap", code_file: codeFile, debug_id: debugId } : null)};`,
             loader: "js"
           }));
         }
       }],
       banner: { js: `${bundle.executable ? "#!/usr/bin/env node\n" : ""}import { createRequire as cadreCreateRequire } from "node:module"; const require = cadreCreateRequire(import.meta.url);` }
     });
+    for (const file of result.outputFiles) {
+      if (file.path === output) {
+        writeFileSync(output, file.contents);
+        if (mapDirectory) writeFileSync(join(mapDirectory, basename(output)), file.contents);
+      } else if (mapDirectory && file.path === output + ".map") {
+        const map = { ...JSON.parse(file.text), debug_id: debugId };
+        writeFileSync(join(mapDirectory, basename(file.path)), JSON.stringify(map));
+      } else {
+        throw new Error(`Unexpected bundle output: ${file.path}`);
+      }
+    }
     for (const input of Object.keys(result.metafile.inputs)) inputs.add(input);
     if (bundle.executable) chmodSync(output, 0o755);
     return output;

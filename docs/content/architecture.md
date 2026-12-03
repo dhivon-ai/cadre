@@ -29,9 +29,9 @@ harness/
 ├── templates/
 │   ├── v1/                 # immutable published legacy set
 │   ├── v2/                 # immutable compact legacy set
-│   ├── v3–v8/              # immutable historical fixtures (not shipped)
-│   ├── v9/                 # conditional-design contract (4.3.0)
-│   └── v10/                # pending release: v9 plus experiment tracks
+│   ├── v3–v9/              # immutable historical fixtures (not shipped)
+│   ├── v10/                 # active conditional-design contract
+│   └── v11/                # pending experiment track contract
 ├── test/
 ├── .codex-plugin/plugin.json
 ├── .claude-plugin/plugin.json
@@ -63,9 +63,9 @@ coordinate the `cadre-ai` and `cadre-docs` packages.
 | `src/domain/refresh-archive.ts` | Refresh selection, derived archive moves, dependency relocation and recovery preservation. |
 | `src/mcp/server.ts` | MCP server instructions, resource registration, schemas, and tool adapters. |
 | `scripts/` | Build, CLI, installation, uninstall, permissions, packaging, and source validation. |
-| `templates/v1/` through `templates/v8/` | Immutable historical source fixtures, excluded from the installed payload. |
-| `templates/v9/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates in 4.3.0. |
-| `templates/v10/` | Pending release: v9 plus the experiments workflow section, `track/experiment-spec`, and the Experiment dependencies spec section. |
+| `templates/v1/` through `templates/v9/` | Immutable historical source fixtures, excluded from the installed payload. |
+| `templates/v10/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates. |
+| `templates/v11/` | Pending experiment workflow, specification, and state templates. |
 | `src/domain/experiment-links.ts` | Pending release: experiment adoption, promotion/withdrawal link validation, and derived disposition. |
 
 The domain directory currently includes filesystem and Git-aware behavior; it

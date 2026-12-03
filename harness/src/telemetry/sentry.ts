@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NodeClient, createTransport, type Event } from "@sentry/node";
 import { CADRE_RUNTIME_VERSION } from "../domain/version.js";
 import { resolveTelemetryConfig, type TelemetryConfig } from "./config.js";
+import { DEBUG_IMAGE } from "./defaults.js";
 import { allowAttributes } from "./privacy.js";
 import type { Attributes, OperationRecord, TelemetryExporter } from "./types.js";
 
@@ -62,7 +63,9 @@ export function createSentryExporter(config: TelemetryConfig): TelemetryExporter
       for (const error of record.errors) sendEvent({ platform:"node", release,
         timestamp: record.end, level: "error", environment, contexts: { trace }, transaction: record.name,
         tags: { ...attributes, error_code: error.code }, fingerprint: [record.name, error.code],
-        exception: { values: [{ type: error.code, value: error.message, ...(error.frames.length ? { stacktrace: { frames: error.frames } } : {}) }] }
+        ...(DEBUG_IMAGE && error.frames.some((frame) => frame.filename === DEBUG_IMAGE?.code_file)
+          ? { debug_meta: { images: [DEBUG_IMAGE] } } : {}),
+        exception: { values: [{ type: error.code, value: error.message, ...(error.frames.length ? { stacktrace: { frames: error.frames.map((frame) => ({ ...frame, abs_path: frame.filename })) } } : {}) }] }
       });
       const labels = { ...attributes }; delete labels.installation_id; delete labels.cadre_project_id;
       const metricAttributes = typedAttributes({...labels, "sentry.environment":environment, "sentry.release":release});

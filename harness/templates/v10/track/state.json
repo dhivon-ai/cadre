@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "trackId": "{{TRACK_ID}}",
   "title": "{{TRACK_TITLE}}",
-  "type": "{{feature|bug|experiment}}",
+  "type": "{{feature|bug}}",
   "status": "planned",
   "checkpoint": "ready",
   "revision": 1,

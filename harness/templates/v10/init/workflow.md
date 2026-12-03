@@ -58,8 +58,8 @@ drafting-spec -> drafting-plan -> planned -> in_progress -> ready_for_review
 ```
 
 - Only `review` may mark a track `completed`; only `refresh` may mark it `archived`.
-- Completed or archived intent changes create successor work rather than rewriting terminal history. Experiments are decided only by a promotion or withdrawal successor (see Experiments).
-- Track dependencies are read from track state and must be completed or archived before dependent execution. No track may depend on an experiment.
+- Completed or archived intent changes create successor work rather than rewriting terminal history.
+- Track dependencies are read from track state and must be completed or archived before dependent execution.
 - Every delivery phase ends in a derived `User Manual Verification` barrier. The final phase is the track-level manual-verification barrier.
 - An `implement` invocation authorizes the approved plan under its persisted approval mode. `track` is the default and requires track verification plus ordinary review approval. `phase` additionally pauses at each phase barrier; `governed` adds regular-task and integration decisions. Explicit policy-v2 `autonomous` verifies phases and track, reviews, and implements in-scope remediation until clean, then requires one human completion approval. Parallel scheduling remains the default, with Sequential available independently.
 - Deterministic MCP operations use one call. Approval-aware operations use `prepare`, pause for the human, then `apply` with the unchanged token.
@@ -133,17 +133,3 @@ Existing supported projects adopt this contract through an approved workflow dif
 - Resolve choices against their exact question digest and inspected evidence. Record rationale, selected option, verification and actual authority before dependent edits. Delegated resolutions are not human approval. Preserve final completion approval and verification/stall limits.
 - Design is conditional on material architecture, contracts, data/migrations or reliability/security choices. Record assessment in track state and approve any required design together with spec and plan. Resolve material planning questions before approval; Autopilot applies only during implementation.
 - Approved design is immutable during execution. Execution choices live in journals; changed constraints or newly necessary design require revision. Read required design through context_read and reuse only retained unchanged text. Scope/design revision requires reassessed delegation; never infer it from existing Autonomous mode.
-
-## Experiments
-
-<!-- cadre:experiments:v1 -->
-
-- A track has type `feature`, `bug` or `experiment`. An experiment builds and measures something whose future is undecided. Its spec states a hypothesis, measures and method, decision criteria, footprint and withdrawal plan, alongside the usual requirements.
-- No track may depend on an experiment, whatever its status. Work that needs the experiment's outcome depends on its promotion track instead. Drafting and planned tracks may already name an unfinished promotion track.
-- A clean review of an experiment means its evidence can be trusted, not that the idea should be kept. Learning records the result against the decision criteria.
-- Deciding is a human product decision; Autopilot never makes it. Promotion is a successor `feature` with `promotes: <experiment>`, proposed through Revise. Withdrawal is a successor `bug` with `withdraws: <experiment>`, proposed through Revert and following the withdrawal plan. Each experiment has at most one deciding track. Type and experiment links are fixed once approved; changing them is a new track.
-- A promotion or withdrawal pins the experiment's spec and learning in its dependency context. Disposition is derived from the deciding track and shown in status and tracks.md.
-- When Track plans new work, or Revise changes scope, compare it with every undecided experiment and classify each real overlap as a hard dependency (not viable until promoted), a soft dependency (buildable at the cost of parallel code or rework) or incidental. Record the classification in the spec's Experiment dependencies section and present hard and soft dependencies to the human before approval. Recommend promotion when a completed experiment meets its own decision criteria. Never design around an experiment silently.
-- Treat an undecided experiment's footprint as off limits to other tracks. Review raises unexplained coupling to it as a finding.
-- Refresh never archives an undecided experiment. It archives an experiment once its deciding track has completed, and consolidates learning from withdrawn experiments so the same question is not asked twice.
-- Existing projects adopt experiments through an approved Refresh that adds this section. Version labels alone do not enable experiments.

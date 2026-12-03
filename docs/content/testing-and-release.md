@@ -174,7 +174,7 @@ user authorization; local validation does not imply it.
 
 The `release.yml` workflow publishes only a published, non-prerelease GitHub
 release to npm's `latest` channel. A tag push alone does not publish. Prepare
-4.3.0 locally first; creating a tag, pushing, publishing a GitHub release, and
+4.3.1 locally first; creating a tag, pushing, publishing a GitHub release, and
 publishing to npm require explicit authorization.
 
 For `cadre-ai`, configure the GitHub Actions trusted publisher with organization
@@ -187,14 +187,16 @@ does not update npm's publishing authorization. No npm token belongs in the repo
 
 Store the public ingestion DSN in the `CADRE_SENTRY_DSN` repository Actions
 secret. The release job supplies it as `CADRE_BUILD_SENTRY_DSN` on every rebuild,
-including prepack. Missing, empty, or invalid values produce Sentry-free packages;
+including the final tarball build. Missing, empty, or invalid values produce Sentry-free packages;
 `CADRE_BUILD_TELEMETRY=none` forces that mode. The release gate exercises all
 five configurations on Node 18/20/22 using a recording transport. Never commit
 a real DSN or embed it in workflow YAML.
 
-- Keep the runtime, harness/docs packages, and both plugin manifests at `4.3.0`.
-  Complete the release gates and use the prepared 4.3.0 release notes.
-- Use `release-4.3.0` for the stable release tag after authorization. The tag's
+For telemetry-enabled releases, configure the Actions secret `SENTRY_AUTH_TOKEN` with Sentry's `org:ci` scope and set `SENTRY_ORG` and `SENTRY_PROJECT` to the destination slugs. The release job uploads the CLI and MCP source maps from its private staging directory and waits for processing before publishing the matching tarball. Source maps stay outside the npm package.
+
+- Keep the runtime, harness/docs packages, and both plugin manifests at `4.3.1`.
+  Complete the release gates and use the prepared 4.3.1 release notes.
+- Use `release-4.3.1` for the stable release tag after authorization. The tag's
   version must exactly match the package; prerelease versions are rejected.
 - The workflow checks the tag/version pair, runs harness checks, tests and
   package validation, then publishes with `--tag latest --provenance`.
@@ -207,7 +209,7 @@ a real DSN or embed it in workflow YAML.
 - Never move an existing release tag or reuse a published npm version. Fix a
   failed candidate and validate a new version when its contents need to change.
 
-After publication, users install with `npm install -g cadre-ai@4.3.0` and run
+After publication, users install with `npm install -g cadre-ai@4.3.1` and run
 the normal installer. For native installer validation without changing personal
 installations, use a disposable home and client configuration directories for
 all installer and client processes.

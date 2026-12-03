@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse as parseJsonc } from "jsonc-parser/lib/esm/main.js";
-import { TEMPLATE_IDS, templateCatalog } from "../src/domain/templates.js";
+import { TEMPLATE_IDS, TEMPLATE_SET_VERSION, templateCatalog } from "../src/domain/templates.js";
 import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
 import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 
@@ -86,7 +86,7 @@ test("npm package carries every workflow and immutable template asset", () => {
     ".claude-plugin/plugin.json", ".mcp.codex.json", ".mcp.json",
     "CHANGELOG.md", "LICENSE", "NOTICE", "skills/quick/references/bounded-work.md",
     "agents/cadre-phase-worker.md", "agents/cadre-task-worker.md",
-    "templates/v10/init/wisps/.gitkeep"
+    `templates/${TEMPLATE_SET_VERSION}/init/wisps/.gitkeep`
   ]) {
     assert.ok(files.has(path), `npm package is missing ${path}`);
   }
@@ -96,9 +96,9 @@ test("npm package carries every workflow and immutable template asset", () => {
   ]) {
     assert.ok(files.has(`skills/${skill}/SKILL.md`), `npm package is missing the ${skill} workflow`);
   }
-  assert.ok([...files].filter((path): path is string => typeof path === "string" && path.startsWith("templates/")).every(path => path.startsWith("templates/v10/")), "historical template sets must not ship");
+  assert.ok([...files].filter((path): path is string => typeof path === "string" && path.startsWith("templates/")).every(path => path.startsWith(`templates/${TEMPLATE_SET_VERSION}/`)), "historical template sets must not ship");
   for (const template of templateCatalog()) {
-    const path = `templates/v10/${template.relativePath}`;
+    const path = `templates/${TEMPLATE_SET_VERSION}/${template.relativePath}`;
     assert.ok(files.has(path), `npm package is missing template ${template.id} at ${path}`);
   }
 });
@@ -108,7 +108,7 @@ test("doctor and installer reject an incomplete immutable template catalog", () 
   for (const entry of ["dist", ".codex-plugin", ".claude-plugin", "skills", "templates"]) {
     cpSync(join(root, entry), join(packageRoot, entry), { recursive: true });
   }
-  unlinkSync(join(packageRoot, "templates", "v10", "init", "gitignore.template"));
+  unlinkSync(join(packageRoot, "templates", TEMPLATE_SET_VERSION, "init", "gitignore.template"));
 
   const doctor = spawnSync(process.execPath, [join(packageRoot, "dist", "cadre-cli.mjs"), "doctor"], {
     cwd: packageRoot,
