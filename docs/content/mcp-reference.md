@@ -1,6 +1,6 @@
 ---
 title: MCP Reference
-description: Immutable v9 resources and the 21 Cadre MCP tools.
+description: Immutable v10 resources and the 21 Cadre MCP tools.
 section: Reference
 order: 210
 ---
@@ -22,7 +22,7 @@ The prepare token is available in the selected JSON representation; applied resu
 
 ## Template Resources
 
-The active catalog is readable at `cadre://templates/v9/<logical-id>`. Only v9 is packaged; existing schema-2/v5 projects remain supported without migration.
+The active catalog is readable at `cadre://templates/v10/<logical-id>`. Only v10 is packaged; existing schema-2/v5 projects remain supported without migration.
 
 ## workflow_elicit
 
@@ -39,7 +39,7 @@ to discover or read one template only when the client supports them.
 
 Maps technologies to default logical styleguide IDs, resource URIs, paths, and hashes without returning unchanged guide bodies.
 
-**Unreleased (v10).** Rust and Cargo select `styleguide/rust`. During Create, include each project-authored `styleguides/<slug>.md` in the exact staged file list. `styleguideIds` selects bundled defaults. Both are covered by the same approval digest.
+**Cadre 4.3.1 (v10).** Rust and Cargo select `styleguide/rust`. During Create, include each project-authored `styleguides/<slug>.md` in the exact staged file list. `styleguideIds` selects bundled defaults. Both are covered by the same approval digest.
 
 ## context_read
 
@@ -177,7 +177,7 @@ Removes a verified integrated worktree/branch and records node completion. Retry
 
 ## project_init_candidate
 
-Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides, and selected logical styleguide IDs. The server generates default v9 workflow/default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
+Approval-aware initialization. Prepare requires staged `product.md`, `guidelines.md`, and `tech-stack.md`, optional workflow/styleguide overrides and project-authored styleguides, and selected logical styleguide IDs. The server generates v10 workflow and selected default guides and digest-binds all outputs. Apply journals promotion and writes an immutable receipt with the initial project artifacts. Commit them once and reconcile through `candidate_apply`. Resume an interrupted approved promotion using its operation ID and approval digest; unexpected or differing bytes remain a hard stop. Matching committed receipt replay does not create another initialization commit.
 
 ## tracks_render
 
@@ -197,7 +197,7 @@ Validates and atomically regenerates deterministic `tracks.md`.
 
 ## Upgrade and recovery
 
-Cadre 4.3.0 ships template set v9 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.3.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
+Cadre 4.3.1 ships template set v10 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.3.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
 
 Create, execution finish and clean review return `receipt` with `operationId`, `receiptHash`, exact Git `trailers`, and commit_pending. Include it in the operation's one commit and reconcile before dependent delivery. No separate execution-start, phase-record, final-verification-phase or clean-evidence-only commits are needed. Persist journals on disk throughout execution. An explicit handoff/blocker checkpoint remains available.
 

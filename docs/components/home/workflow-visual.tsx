@@ -85,7 +85,7 @@ export function WorkflowVisual() {
         </p>
       </div>
       <figcaption className="mt-4 text-xs leading-5 text-muted-foreground">
-        Cadre 4.3.0 · Ten primary commands
+        Cadre 4.3.1 · Ten primary commands
       </figcaption>
     </figure>
   )

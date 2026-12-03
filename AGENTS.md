@@ -17,7 +17,7 @@ fixture.
   Codex/Claude, links collision-safe `cadre-*` skills for Zed, and runs the
   bundled `dist/cadre-mcp.mjs` stdio server.
 - The ten primary commands are `create`, `start`, `track`, `implement`, `review`,
-  `revise`, `refresh`, `revert`, `status`, and `wisp`. The deprecated `quick` alias ships through 4.3.0.
+  `revise`, `refresh`, `revert`, `status`, and `wisp`. The deprecated `quick` alias ships through 4.3.1.
 - Initialized projects keep approved mutable state under `.cadre/`. Runtime
   code, skills, worker definitions, and the immutable template catalog remain
   in the installed plugin rather than being copied into the project.

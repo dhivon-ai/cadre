@@ -76,9 +76,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             </p>
             <Link
               className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
-              href="/release-notes#430---2026-12-03"
+              href="/release-notes#431---2026-12-03"
             >
-              What’s new in Cadre 4.3.0
+              What’s new in Cadre 4.3.1
               <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>

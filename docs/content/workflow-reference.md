@@ -48,7 +48,7 @@ Direct Track selects planning even for a small change.
 
 ## quick
 
-Direct `quick` is deprecated in 4.3.0 and scheduled for removal in the following release. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
+Direct `quick` is deprecated in 4.3.0 and remains available in 4.3.1. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
 change, test, or small feature. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for

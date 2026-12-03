@@ -29,8 +29,8 @@ harness/
 ├── templates/
 │   ├── v1/                 # immutable published legacy set
 │   ├── v2/                 # immutable compact legacy set
-│   ├── v3–v8/              # immutable historical fixtures (not shipped)
-│   └── v9/                 # active conditional-design contract
+│   ├── v3–v9/              # immutable historical fixtures (not shipped)
+│   └── v10/                 # active conditional-design contract
 ├── test/
 ├── .codex-plugin/plugin.json
 ├── .claude-plugin/plugin.json
@@ -62,8 +62,8 @@ coordinate the `cadre-ai` and `cadre-docs` packages.
 | `src/domain/refresh-archive.ts` | Refresh selection, derived archive moves, dependency relocation and recovery preservation. |
 | `src/mcp/server.ts` | MCP server instructions, resource registration, schemas, and tool adapters. |
 | `scripts/` | Build, CLI, installation, uninstall, permissions, packaging, and source validation. |
-| `templates/v1/` through `templates/v8/` | Immutable historical source fixtures, excluded from the installed payload. |
-| `templates/v9/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates. |
+| `templates/v1/` through `templates/v9/` | Immutable historical source fixtures, excluded from the installed payload. |
+| `templates/v10/` | Active cohesive-change, receipt, dependency-context, workflow, and styleguide templates. |
 
 The domain directory currently includes filesystem and Git-aware behavior; it
 is not a pure dependency-free DDD layer. Preserve the real capability

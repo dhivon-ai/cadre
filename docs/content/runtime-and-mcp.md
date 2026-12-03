@@ -29,13 +29,13 @@ workflow packets.
 
 ## Template Resources
 
-Every file under active `templates/v9/` is registered as an immutable MCP resource:
+Every file under active `templates/v10/` is registered as an immutable MCP resource:
 
 ```text
-cadre://templates/v9/<logical-id>
+cadre://templates/v10/<logical-id>
 ```
 
-Published `templates/v1/` through `templates/v8/` remain byte-stable in source history and fixtures, but only v9 is shipped. Existing v5–v8 project artifacts remain supported; quick requires an approved refresh adopting the quick contract. The internal
+Published `templates/v1/` through `templates/v9/` remain byte-stable in source history and fixtures, but only v10 is shipped. Existing v5–v9 project artifacts remain supported; quick requires an approved refresh adopting the quick contract. The internal
 catalog records provider paths, but public descriptors expose logical ID, URI,
 eventual artifact path, media type, and SHA-256 hash. Template content appears once: inside structured template descriptors for
 recognized structured clients, or as embedded resources/text blocks for text

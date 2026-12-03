@@ -2,14 +2,15 @@
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai).
 
-**Cadre 4.3.0** introduces Start for new work. Describe the change once. Cadre
+**Cadre 4.3.1** adds a bundled Rust guide and lets Create include separate project-authored styleguides in the setup approval.
+
+Cadre 4.3.0 introduced Start for new work. Describe the change once. Cadre
 verifies a bounded fix through Quick or prepares a Track specification and plan for
 a migration or coordinated change. Invoke Track directly when you want a plan,
-even for a small fix. Direct Quick is deprecated in 4.3.0 and scheduled for
-removal in the following release.
+even for a small fix. Direct Quick is deprecated in 4.3.0 and remains available in 4.3.1.
 
-Install `cadre-ai@4.3.0`, run `cadre-ai install --target all`, and reload your
-client to discover Start. Existing supported projects adopt template v9 through an
+Install `cadre-ai@4.3.1`, run `cadre-ai install --target all`, and reload your
+client to discover Start. Existing supported projects adopt template v10 through an
 approved Refresh. Quick records, receipts, and interrupted work carry forward.
 
 Cadre is a human-governed, Git-aware delivery harness for Codex, Claude Code,
@@ -71,7 +72,7 @@ execution. See the [testing and release documentation](https://cadre.dhivon.ai/t
 
 ## Unified Refresh
 
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v9. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
+Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.3.1 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v10. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
 
 ```text
 Create → Start ┬→ Quick → verified outcome ────────────┐
@@ -444,7 +445,7 @@ Important sources of truth:
 
 ## MCP capabilities
 
-The `cadre` stdio server exposes active immutable resources at `cadre://templates/v9/...` and 21 tools:
+The `cadre` stdio server exposes active immutable resources at `cadre://templates/v10/...` and 21 tools:
 
 | Tool | Mutation | Purpose |
 | --- | --- | --- |
@@ -536,7 +537,7 @@ pnpm --filter cadre-ai validate
 
 ### Memory format upgrade
 
-Cadre 4.3.0 packages template set v9 and supports existing 4.0.0, 4.1.0 and 4.2.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.3.0. Published v1–v8 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
+Cadre 4.3.1 packages template set v10 and supports existing 4.0.0, 4.1.0, 4.2.0, and 4.3.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.3.1. Published v1–v9 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
 
 Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, and Zed. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 

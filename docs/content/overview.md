@@ -55,7 +55,7 @@ It remains valid without completed tracks or new guidance.
 
 ## Cadre 4.3.0
 
-Start routes new work before editing. Direct Quick is a temporary alias through 4.3.0.
+Start routes new work before editing. Direct Quick is a temporary alias through 4.3.1.
 The v9 contract adds implementation clarification, conditional track design, and opt-in technical Autopilot.
 [Read the decisions and design guide](/decisions-and-design) for examples,
 approval boundaries, Refresh adoption, and context-cost limits.
