@@ -38,7 +38,7 @@ import {
   removeZedCadreServer,
   ZED_MCP_PERMISSION_KEYS
 } from "../scripts/permissions.js";
-import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
+import { CADRE_MCP_TOOL_NAMES, MAX_MCP_TOOL_CATALOG_BYTES } from "../src/mcp/tool-names.js";
 import { CADRE_MCP_OUTPUT_SCHEMAS } from "../src/mcp/output-schemas.js";
 import { TEMPLATE_IDS, TEMPLATE_SET_VERSION, resolveStyleguides } from "../src/domain/templates.js";
 import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
@@ -1996,7 +1996,7 @@ test("compiled MCP exposes versioned templates and initializes projects without 
     const tools = await client.listTools();
     assert.equal(tools.tools.length, 21);
     assert.equal(tools.tools.some((tool) => tool.name === "archive_batch_candidate"), false);
-    assert.ok(Buffer.byteLength(JSON.stringify(tools.tools)) <= 80 * 1024);
+    assert.ok(Buffer.byteLength(JSON.stringify(tools.tools)) <= MAX_MCP_TOOL_CATALOG_BYTES);
     for (const name of [
       "workflow_elicit", "template_get_many", "styleguide_resolve", "context_read", "project_status",
       "state_validate", "candidate_stage_prepare", "candidate_inspect", "project_init_candidate",

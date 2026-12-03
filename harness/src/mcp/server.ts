@@ -3,7 +3,7 @@ import { bindProject, operation, phase, outcome, startTelemetry, flushTelemetry,
 import { selectedTracksSchema } from "../domain/refresh-archive.js";
 import { beginQuick, beginQuickInputSchema } from "../domain/quick.js";
 import { quickStatus } from "../domain/quick-history.js";
-import { requireSupportedProjectFormat, supportsProjectFormat } from "../domain/project-format.js";
+import { requiredUpgrade, requireSupportedProjectFormat, supportsProjectFormat } from "../domain/project-format.js";
 import { requireTrackExecutionAuthority } from "../domain/execution.js";
 import { deriveNextStep } from "../domain/next-step.js";
 import { contextInputSchema, readContext } from "../domain/context.js";
@@ -15,7 +15,7 @@ import { inspectStagedMemory } from "../domain/staged-memory.js";
 import { validateStagedState } from "../domain/staged-state.js";
 import { captureRepositoryBasis } from "../domain/repository-basis.js";
 import { fullProjectTracks } from "../domain/status-views.js";
-import { lifecycleSchema, pageTracks, summarizeGraph, summarizeTrackState, trackSources } from "../domain/status-views.js";
+import { experimentDecisionFor, experimentFields, lifecycleSchema, pageTracks, summarizeGraph, summarizeTrackState, trackSources } from "../domain/status-views.js";
 import { McpServer, type RegisteredTool, type ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createHash } from "node:crypto";
@@ -187,9 +187,10 @@ function trackSummary(track: ReturnType<typeof validateProject>["tracks"][number
   };
 }
 
-function projectTrackSummary(track: ReturnType<typeof validateProject>["tracks"][number]) {
+function projectTrackSummary(track: ReturnType<typeof validateProject>["tracks"][number], tracks: ReturnType<typeof validateProject>["tracks"]) {
   const dependencies = track.dependencies ?? [];
   return {
+    ...experimentFields(tracks, track),
     id: track.id,
     title: track.title,
     status: track.status,
@@ -224,7 +225,7 @@ function projectStatusView(validation: ReturnType<typeof validateProject>) {
     targetRuntimeVersion: CADRE_RUNTIME_VERSION,
     targetTemplateSetVersion: TEMPLATE_SET_VERSION,
     counts,
-    tracks: validation.tracks.map(projectTrackSummary),
+    tracks: validation.tracks.map((track) => projectTrackSummary(track, validation.tracks)),
     errors: validation.errors,
     warnings: validation.warnings
   };
@@ -374,7 +375,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.workflowElicit, {
     title: "Workflow decision",
-    description: "Request a decision.",
+    description: "Ask the user for approval or clarification through an MCP form. If the result is fallback_required, ask the same question once in chat.",
     inputSchema: workflowElicitationInputSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.workflowElicit],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -410,7 +411,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.templateGetMany, {
     title: "Read templates",
-    description: "Read templates.",
+    description: "Fetch immutable templates by logical ID. Returns template contents, versioned URIs and SHA-256 digests. Choose text mode for clients that cannot display embedded resources.",
     inputSchema: {
       ids: z.array(z.enum(TEMPLATE_IDS)).min(1),
       contentMode: z.enum(["embedded_resource", "text"]).optional().default("embedded_resource")
@@ -427,7 +428,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.styleguideResolve, {
     title: "Resolve styleguides",
-    description: "Resolve styleguides.",
+    description: "Match the supplied technologies to the general guide and applicable bundled styleguides. Returns template IDs, URIs, artifact paths and hashes. Fetch guide text with template_get_many.",
     inputSchema: { technologies: z.array(z.string()).min(1) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.styleguideResolve],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -446,14 +447,14 @@ export function createCadreServer(): McpServer {
   });
 
   registerTool(CADRE_MCP_TOOLS.contextRead, {
-    title: "Read project or track context", description: "Read required context pages. Quick history is optional targeted search or ID lookup; never overrides requirements.",
+    title: "Read project or track context", description: "Read the approved scope, plan, styleguides, dependency evidence and available handoffs for a track. Follow nextCursor until complete and check contextReady before implementation. Quick history is optional context retrieved by search or ID.",
     inputSchema: contextInputSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.contextRead],
     annotations: { readOnlyHint: true, openWorldHint: false }
   }, async (input) => { try { return result(readContext(input)); } catch (error) { return failure(error); } });
 
   registerTool(CADRE_MCP_TOOLS.diagnosticRead, {
-    title: "Read diagnostics", description: "Read an explicitly requested diagnostic page.",
+    title: "Read diagnostics", description: "Read the full diagnostic identified by a diagnosticId from a truncated error. Pass nextOffset as the offset for the next page until nextOffset is null.",
     inputSchema: { diagnosticId: z.string().uuid(), offset: z.number().int().nonnegative().default(0), maxBytes: z.number().int().min(1024).max(65536).default(49152) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.diagnosticRead],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -461,7 +462,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.projectStatus, {
     title: "Project status",
-    description: "Read project status.",
+    description: "List tracks, experiment decisions, validation findings and staged candidates. Choose track or implementation view with trackId for its checkpoint and next action. Implementation detail can also include the execution journal.",
     inputSchema: {
       projectRoot: z.string().min(1),
       view: z.enum(["project", "track", "implementation"]).optional().default("project"),
@@ -470,7 +471,7 @@ export function createCadreServer(): McpServer {
       cursor: z.string().max(1024).optional(), quickCursor: z.string().max(1024).optional(),
       trackId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
       executionId: z.string().regex(/^[0-9A-Za-z]+(?:-[0-9A-Za-z]+)*$/).nullish()
-        .describe("Known persisted execution ID. Omit or use null to select current state; never infer it from trackId.")
+        .describe("Use the execution ID recorded in the journal. Omit it or pass null for the current execution. A track ID identifies the track and cannot substitute for an execution ID.")
     },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.projectStatus],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -489,7 +490,7 @@ export function createCadreServer(): McpServer {
         return result(
           { ...projectStatusView(validation), detail,
             ...(detail === "full" ? { projectState: validation.project, trackDetails: fullProjectTracks(root, page.tracks, validation.states, validation.plans) } : {}),
-            quick: quickStatus(root, limit, quickCursor), tracks: page.tracks.map(projectTrackSummary), listing: page.listing, staleMemory: validation.staleMemory, stagedTrackCandidates: stagedTrackCandidates(root, validation), worktreeRuntime },
+            quick: quickStatus(root, limit, quickCursor), tracks: page.tracks.map((track) => projectTrackSummary(track, validation.tracks)), listing: page.listing, staleMemory: validation.staleMemory, stagedTrackCandidates: stagedTrackCandidates(root, validation), worktreeRuntime },
           `Cadre project ${validation.errors.length ? "has validation errors" : "is valid"}; ${validation.tracks.length} track${validation.tracks.length === 1 ? "" : "s"}.`
         );
       }
@@ -538,7 +539,7 @@ export function createCadreServer(): McpServer {
       const dependencies = (track.dependencies ?? [])
         .map((id) => validation.tracks.find((candidate) => candidate.id === id))
         .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate))
-        .map(trackSummary);
+        .map((dependency) => trackSummary(dependency));
       const focused = {
         kind: "canonical_track" as const,
         valid: validation.errors.length === 0,
@@ -556,11 +557,12 @@ export function createCadreServer(): McpServer {
         ...(stagedCandidate ? { stagedCandidate } : {}),
         warnings: validation.warnings
       };
-      const nextStep = deriveNextStep(root, validation.states.get(trackId), {
-        errors: focused.errors, upgradeRequired: focused.upgradeRequired, staleMemory: focused.staleMemory.length > 0
-      });
+      const readiness = {
+        errors: focused.errors, upgradeInstructions: requiredUpgrade(validation.project)?.instructions ?? null,
+        staleMemory: focused.staleMemory.length > 0, experiment: experimentDecisionFor(validation.tracks, trackId)
+      };
       if (view === "track") {
-        return result({ ...focused, nextStep }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);
+        return result({ ...focused, nextStep: deriveNextStep(root, validation.states.get(trackId), readiness) }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);
       }
       const planPath = join(root, ".cadre", track.location, "plan.md");
       const graphErrors: string[] = [];
@@ -575,7 +577,7 @@ export function createCadreServer(): McpServer {
       const trackWorktreeSegment = `${join(".cadre", ".worktrees", trackId)}/`;
       return result({
         ...focused,
-        nextStep: graphErrors.length ? deriveNextStep(root, validation.states.get(trackId), { errors: graphErrors }) : nextStep,
+        nextStep: deriveNextStep(root, validation.states.get(trackId), { ...readiness, errors: [...focused.errors, ...graphErrors] }),
         graph: { valid: graphErrors.length === 0, graph: detail === "full" ? graph : summarizeGraph(graph), errors: graphErrors },
         execution,
         ...(detail === "full" ? { executionJournal } : {}),
@@ -589,7 +591,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.stateValidate, {
     title: "Validate state",
-    description: "Validate state.",
+    description: "Validate project configuration, track state, plans, dependencies and derived artifacts. Returns errors, warnings and stale learning findings for the project root.",
     inputSchema: { projectRoot: z.string().min(1) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.stateValidate],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -603,7 +605,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.candidateStagePrepare, {
     title: "Prepare candidate stage",
-    description: "Prepare staging.",
+    description: "Create or resume .cadre/stage/<candidateId>. Omit expectedFiles to preserve the staged tree. Supplying expectedFiles prunes staged files outside that list.",
     inputSchema: {
       projectRoot: z.string().min(1),
       candidateId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -627,7 +629,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.candidateInspect, {
     title: "Inspect candidate",
-    description: "Inspect staging.",
+    description: "Check the exact staged file list and return its path and hash manifest, digest and learning findings. Include one planValidations entry with the intended track status for every staged plan.md.",
     inputSchema: z.strictObject({
       projectRoot: z.string().min(1),
       candidateId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -708,7 +710,7 @@ export function createCadreServer(): McpServer {
   });
 
   registerTool(CADRE_MCP_TOOLS.candidateApply, {
-    title: "Apply candidate", description: "Preview or promote constrained Cadre artifacts; never writes product files or commits.",
+    title: "Apply candidate", description: "Prepare the final Cadre artifact manifest and digest, then apply the proposal token after approval. Commit the returned receipt with Git and reconcile by operation ID. Resume an interrupted promotion with its approval digest. Use begin_quick to stage a Quick checkpoint against the current Git baseline.",
     inputSchema: { request: z.discriminatedUnion("mode", [
       z.strictObject({ mode: z.literal("prepare"), projectRoot: z.string().min(1), candidateId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), workflow: z.enum(["track", "revise", "refresh", "review", "revert", "quick"]), files: z.array(z.string()).min(1), reviewRetry: reviewRetrySchema.optional(), selectedTracks: selectedTracksSchema.optional() }),
       z.strictObject({ mode: z.literal("apply"), proposalToken: proposalTokenSchema }),
@@ -743,7 +745,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.executionGraphValidate, {
     title: "Validate plan",
-    description: "Validate plan DAG.",
+    description: "Parse the active track's canonical plan.md and validate phase and task dependencies against its lifecycle status. Returns the graph, validity and validation errors.",
     inputSchema: { projectRoot: z.string().min(1), trackId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.executionGraphValidate],
     annotations: { readOnlyHint: true, openWorldHint: false }
@@ -771,7 +773,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.reviewComplete, {
     title: "Complete review",
-    description: "Complete review.",
+    description: "Prepare completion of a clean review using the track ID, explicit approval evidence and any accepted risks. Apply the approved proposal token to mark the track completed and obtain the operation receipt.",
     inputSchema: adaptiveInputSchema(reviewCompleteSchema),
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.reviewComplete],
     annotations: { destructiveHint: false, openWorldHint: false }
@@ -830,7 +832,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.executionStart, {
     title: "Start execution",
-    description: "Start execution.",
+    description: "Start execution from the approved track plan. Record the execution ID, requested and effective scheduling modes, approval policy and worker limit in the journal. Use the returned ID for checkpoints.",
     inputSchema: executionStartSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.executionStart],
     annotations: { destructiveHint: false, openWorldHint: false }
@@ -918,7 +920,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.executionCheckpoint, {
     title: "Checkpoint execution",
-    description: "Checkpoint execution.",
+    description: "Apply one journal event to the identified execution and node, such as recording a commit, verification, integration, blocker or decision. Supply the evidence required by that event. The response identifies the transition and ready work.",
     inputSchema: {
       scope: z.strictObject(checkpointScopeSchema),
       action: executionCheckpointActionSchema
@@ -953,7 +955,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.executionStatus, {
     title: "Execution status",
-    description: "Read execution.",
+    description: "Read the compact scheduler state for a persisted track and execution ID. Supply nodeId to inspect one phase or task, including its recorded evidence.",
     inputSchema: {
       projectRoot: z.string().min(1),
       trackId: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -979,7 +981,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.executionFinish, {
     title: "Finish execution",
-    description: "Finish execution.",
+    description: "Verify completed nodes, commits, final verification and worktree cleanup. Update the plan, execution journal and track state to ready_for_review. Commit the returned receipt and reconcile the operation.",
     inputSchema: executionFinishSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.executionFinish],
     annotations: { destructiveHint: false, openWorldHint: false }
@@ -1023,7 +1025,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.worktreeCreate, {
     title: "Create worker worktree",
-    description: "Create worktree.",
+    description: "Create or recover the Git worktree and branch derived from the execution node. Record their path and branch on the node and return its scheduler state.",
     inputSchema: worktreeSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.worktreeCreate],
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false }
@@ -1058,7 +1060,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.integration, {
     title: "Integrate worker",
-    description: "Integrate branch.",
+    description: "Integrate the worker branch into its target by fast-forward or merge and record the result on the execution node. In Governed mode, prepare returns a proposal token to apply after approval.",
     inputSchema: adaptiveInputSchema(worktreeSchema),
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.integration],
     annotations: { destructiveHint: false, openWorldHint: false }
@@ -1115,7 +1117,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.worktreeCleanup, {
     title: "Clean worker",
-    description: "Clean worktree.",
+    description: "Remove the verified, integrated worker worktree and branch for the execution node, then record completion. A retry can finish the checkpoint if Git cleanup already succeeded.",
     inputSchema: worktreeSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.worktreeCleanup],
     annotations: { destructiveHint: true, openWorldHint: false }
@@ -1153,7 +1155,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.projectInitCandidate, {
     title: "Initialize project",
-    description: "Initialize project.",
+    description: "Prepare the initial .cadre artifacts from staged product, guidelines and tech-stack files, selected bundled guides and any staged overrides. Apply the approved proposal token, commit the resulting receipt and reconcile through candidate_apply.",
     inputSchema: adaptiveInputSchema(initCandidateSchema),
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.projectInitCandidate],
     annotations: { destructiveHint: false, openWorldHint: false }
@@ -1198,6 +1200,7 @@ export function createCadreServer(): McpServer {
 
   registerTool(CADRE_MCP_TOOLS.tracksRender, {
     title: "Render tracks index",
+    description: "Regenerate .cadre/tracks.md from validated track states. Return the index path, its SHA-256 digest and whether its contents changed.",
     inputSchema: { projectRoot: z.string().min(1) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.tracksRender],
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false }

@@ -257,6 +257,39 @@ Every selected track must already be completed with a clean review bound to its
 current execution and plan. One ineligible track rejects the whole batch. Fix
 or remove that selection and prepare the complete batch again.
 
+## Refresh Skips Or Rejects An Experiment
+
+**Pending release.** `EXPERIMENT_UNDECIDED` means the selected experiment has no
+completed promotion or withdrawal. Refresh's default selection skips it silently;
+explicit selection rejects the batch. Decide it first: Revise proposes a
+`feature` that promotes it, Revert proposes a `bug` that withdraws it. Complete
+that track, then run Refresh again. Status shows the current `decision=…`.
+
+## A Track Cannot Depend On An Experiment
+
+**Pending release.** Validation reports `cannot depend on experiment <id>;
+promote it and depend on the promotion track`. Remove the experiment from
+`dependencies` and depend on its promotion track instead; a drafting or planned
+track may name an unfinished promotion track. Related errors:
+
+| Message | Fix |
+|---|---|
+| `experiment tracks require the v11 experiments workflow contract` | Adopt the experiments section of `workflow.md` through an approved Refresh. |
+| `only a feature track can promote an experiment` / `only a bug track can withdraw an experiment` | Use the correct successor type. |
+| `... before the experiment is completed` | Finish the experiment's review first. |
+| `already has a decision in <track>` | An experiment has at most one promotion or withdrawal. |
+| `Revision must preserve track type` (or `promotes`/`withdraws`) | Type and experiment links are fixed; propose a new track. |
+
+## Runtime Upgrade Required
+
+**Pending release.** `RUNTIME_UPGRADE_REQUIRED` means a newer Cadre last
+approved this project (a newer template set or runtime label). Project files are
+unchanged. Update `cadre-ai` to the latest release, run
+`cadre-ai install --target all --scope user`, and reload the client. Do not
+downgrade the project or edit version labels. Cadre 4.3.1 does not have this
+check: on a v11 project it reports `PROJECT_UPGRADE_REQUIRED` with
+`cadre-ai@3.9.0` bridge advice. Ignore that advice and update Cadre instead.
+
 ## Source Checkout Validation Fails
 
 From the repository root:

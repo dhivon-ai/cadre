@@ -45,11 +45,12 @@ Track `state.json` includes:
 | Field | Meaning |
 |---|---|
 | `schemaVersion` | State schema version. |
-| `trackId`, `title`, `type` | Stable identity; type is `feature` or `bug`. |
+| `trackId`, `title`, `type` | Stable identity; type is `feature` or `bug`, or `experiment` (pending release). |
 | `status` | Lifecycle state. |
 | `checkpoint` | Durable workflow checkpoint. |
 | `revision` | Track baseline revision. |
-| `dependencies` | Other track IDs required before implementation. |
+| `dependencies` | Other track IDs required before implementation. Pending release: never an experiment. |
+| `promotes`, `withdraws` | Pending release; optional. The completed or archived experiment this `feature` promotes or this `bug` withdraws. |
 | `commits.spec`, `commits.plan` | Approved artifact commit provenance. |
 | `artifactProgress` | Completed writes in the pending operation. |
 | `operation` | Current journaled mutation or `null`. |
@@ -63,7 +64,7 @@ Paths and active phase/task are derived; they are not duplicated in state.
 
 | Path | Meaning |
 |---|---|
-| `spec.md` | Goal, scope, functional/non-functional requirements, acceptance criteria, dependencies, additional information, and impact. |
+| `spec.md` | Goal, scope, functional/non-functional requirements, acceptance criteria, dependencies, additional information, and impact. Pending release: experiment dependencies, or the experiment spec sections. |
 | `plan.md` | Revisioned phase/task DAG, manual barriers, completion markers, and commit SHAs. |
 | `learning.md` | Marked Pattern Seed plus phase/task learning and provenance. |
 | `bugs/` | Approved review finding artifacts. |
@@ -87,6 +88,30 @@ checks, context, dependencies, revert, and archival. It is not a second executio
 journal. See [Decisions and design](/decisions-and-design) for assessment and
 approval rules. Missing legacy policy remains `ask`; historical free-text
 questions are not silently converted into blockers.
+
+## Experiment tracks
+
+**Pending release.** Not part of the published 4.3.1 package. Available with
+template set v11 once an approved Refresh adds the
+`<!-- cadre:experiments:v1 -->` section to `.cadre/workflow.md`.
+
+| Artifact or field | Meaning |
+|---|---|
+| `state.type: "experiment"` | Builds and measures an undecided idea. No track may list it in `dependencies`. |
+| `state.promotes` | On a `feature` successor: the experiment it promotes. Proposed through Revise. |
+| `state.withdraws` | On a `bug` successor: the experiment it withdraws. Proposed through Revert. |
+| `track/experiment-spec` template | Experiment `spec.md`: hypothesis, measures and method, decision criteria, footprint, withdrawal plan, then the usual requirements and acceptance criteria. |
+| Spec `Decides experiment` line | On feature and bug specs: none, or the experiment promoted or withdrawn. |
+| Spec `Experiment dependencies` section | Each overlapping undecided experiment classified as hard, soft, or incidental, with the human's choice. |
+| Dependency context | A promoting or withdrawing track pins the experiment's `spec.md` and `learning.md`. The file format is unchanged. |
+
+A track sets at most one of `promotes` and `withdraws`; its target must be a
+completed or archived experiment, and each experiment has at most one deciding
+track. Type and links cannot change through revision. Disposition (`undecided`,
+`promotion pending in <track>`, `promoted by <track>`, `withdrawal pending in
+<track>`, `withdrawn by <track>`) is derived and never stored. `tracks.md` adds a
+`Decision` column only when the project has an experiment. See
+[experiment tracks](/workflows#experiment-tracks).
 
 ## Execution Journal
 

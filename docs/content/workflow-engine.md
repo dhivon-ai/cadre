@@ -33,7 +33,8 @@ retained across approval turns while their version/hash remains unchanged.
 
 The agent inspects repository evidence and asks only when a material choice
 cannot be safely inferred. Typical gates include root, greenfield/brownfield,
-feature/bug, scope, compatibility, dependencies, treatment of partial work,
+track type (feature, bug, or, pending release, experiment), scope,
+compatibility, dependencies, overlap with undecided experiments, treatment of partial work,
 and project-context change intent.
 
 Questions occur before artifacts or state are written. A plausible guess is not
@@ -113,6 +114,9 @@ from that clean bookkeeping boundary.
 - `refresh` alone can reach `archived`.
 - Completed and archived history is immutable; changed intent becomes a
   successor track.
+- Pending release: an experiment is decided only by a successor `feature`
+  (`promotes`) or `bug` (`withdraws`), and `refresh` archives it only after that
+  successor is completed.
 
 These ownership rules belong in skills, domain validation, tests, and docs so a
 single layer cannot silently weaken them.

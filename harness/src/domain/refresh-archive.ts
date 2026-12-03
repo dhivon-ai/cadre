@@ -8,6 +8,8 @@ import { readSafeArtifact } from "./memory.js";
 import { promotionEvidence, type BeforeEvidence, type PromotionFile } from "./promotion-evidence.js";
 import type { ReceiptFile } from "./operation-receipts.js";
 import type { DependencyContext } from "./dependency-context.js";
+import { CadreError } from "./errors.js";
+import { describeDecision, experimentDecisions } from "./experiment-links.js";
 
 export const REFRESH_ARCHIVE_CONTRACT = "<!-- cadre:refresh-archival:v1 -->";
 export const selectedTracksSchema = z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/));
@@ -22,12 +24,17 @@ export function selectRefreshTracks(root: string, selected?: string[], retry = f
   }
   if (selected?.length === 0) return [];
   const validation = validateProject(root);
-  const ids = selected === undefined ? dependencyOrder(validation.tracks.filter((track) => track.status === "completed" && track.location === `tracks/${track.id}`)) : [...new Set(selected)];
+  // An experiment leaves the active set only after its promotion or withdrawal has completed.
+  const decisions = experimentDecisions(validation.tracks.map((track) => ({ ...track, trackId: track.id })));
+  const pending = (id: string) => decisions.has(id) && !decisions.get(id)!.settled;
+  const ids = selected === undefined ? dependencyOrder(validation.tracks.filter((track) => track.status === "completed" && track.location === `tracks/${track.id}` && !pending(track.id))) : [...new Set(selected)];
   if (!ids.length) return [];
   if (validation.errors.length) throw new Error(validation.errors.join("\n"));
   for (const id of ids) {
     const track = validation.tracks.find((track) => track.id === id), state = validation.states.get(id);
     if (!track || track.location !== `tracks/${id}` || state?.status !== "completed" || state.operation != null) throw new Error(`${id} is not an eligible completed track`);
+    if (pending(id)) throw new CadreError("EXPERIMENT_UNDECIDED", `${id} is an experiment without a completed promotion or withdrawal; decide it before archiving`,
+      { trackId: id, decision: describeDecision(decisions.get(id)) });
     if (present(join(root, ".cadre/archive", id))) throw new Error(`archive target already exists for ${id}`);
   }
   return ids;

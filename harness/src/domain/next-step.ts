@@ -1,15 +1,15 @@
-import { PROJECT_UPGRADE_INSTRUCTIONS } from "./project-format.js";
 import { z } from "zod/v4";
 import { resolveApprovalMode, type ApprovalPolicyReference } from "./approval-policy.js";
 import { requireCleanAutonomousReview, requireReviewProgress } from "./autonomous-review.js";
 import type { TrackState } from "./state.js";
 import { resolveOperation } from "./operation-receipts.js";
 import { CadreError } from "./errors.js";
+import type { ExperimentDecision } from "./experiment-links.js";
 
 // Logical skill identities are resolved by the host, never by sibling file paths.
 // A next step is routing guidance, not dispatch or additional mutation authority.
 export const nextStepSchema = z.strictObject({
-  action: z.enum(["invoke_skill", "await_approval", "blocked"]),
+  action: z.enum(["invoke_skill", "await_approval", "await_decision", "blocked"]),
   plugin: z.literal("cadre"),
   skill: z.enum(["implement", "review"]).nullable(),
   projectRoot: z.string(),
@@ -21,8 +21,8 @@ export const nextStepSchema = z.strictObject({
 export type NextStep = z.infer<typeof nextStepSchema>;
 
 export function deriveNextStep(projectRoot: string, state: TrackState | undefined,
-  readiness: { errors?: string[]; upgradeRequired?: boolean; staleMemory?: boolean } = {}): NextStep | null {
-  if (!state || ["completed", "archived"].includes(state.status)) return null;
+  readiness: { errors?: string[]; upgradeInstructions?: string | null; staleMemory?: boolean; experiment?: ExperimentDecision | undefined } = {}): NextStep | null {
+  if (!state) return null;
   const active = state.operation?.action === "implement";
   const reference = (active ? state.operation : state.lastExecution) as ApprovalPolicyReference | undefined;
   const step = (action: NextStep["action"], skill: NextStep["skill"], reason: string,
@@ -31,6 +31,11 @@ export function deriveNextStep(projectRoot: string, state: TrackState | undefine
     executionId: reference?.executionId ?? null, prerequisite, reason
   });
   const blocked = (reason: string) => step("blocked", null, reason);
+  if (readiness.upgradeInstructions) return blocked(readiness.upgradeInstructions);
+  if (state.status === "completed" && state.type === "experiment" && readiness.experiment && !readiness.experiment.successor) {
+    return step("await_decision", null, "Ask the human to decide this experiment: promote it with Revise (a successor feature that promotes it) or withdraw it with Revert (a successor bug that withdraws it).");
+  }
+  if (["completed", "archived"].includes(state.status)) return null;
   const prerequisite = (kind: "implement" | "review", pending: NextStep["prerequisite"]): NextStep["prerequisite"] => {
     const history = Array.isArray(state.history) ? state.history : [];
     const entry = history.filter((item): item is { action: string; commit: string } => Boolean(item)
@@ -44,7 +49,6 @@ export function deriveNextStep(projectRoot: string, state: TrackState | undefine
     }
     return null;
   };
-  if (readiness.upgradeRequired) return blocked(PROJECT_UPGRADE_INSTRUCTIONS);
   try {
     const mode = resolveApprovalMode(reference, active ? undefined : state.approvalModeMigration);
     if (mode !== "autonomous" && !state.autonomousReview) return null;

@@ -18,7 +18,8 @@ import type { ExecutionJournal } from "./execution.js";
 import { markdownHeadings } from "./markdown-context.js";
 import { inspectExecutionBindings } from "./execution-evidence.js";
 import type { TrackState } from "./state.js";
-import { inspectDependencyContext } from "./dependency-context.js";
+import { inspectDependencyContext, locateTrack } from "./dependency-context.js";
+import { linkedExperiment } from "./experiment-links.js";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const contextInputSchema = z.strictObject({
@@ -101,13 +102,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     return {sources, errors, staleMemory, dependencyContext: undefined, snapshot: contentHash(JSON.stringify({sources, errors, inputs: [...inputHashes].sort()}))};
   }
   if (!input.trackId) throw new Error("Track context requires trackId; use scope: project for project context");
-  const locate = (trackId: string) => {
-    id.parse(trackId);
-    const active = `.cadre/tracks/${trackId}`, archived = `.cadre/archive/${trackId}`;
-    if (existsSync(join(root, active, "state.json")) && existsSync(join(root, archived, "state.json"))) throw new Error(`duplicate track ${trackId}`);
-    return existsSync(join(root, active, "state.json")) ? active : archived;
-  };
-  const trackPath = locate(input.trackId);
+  const trackPath = locateTrack(root, input.trackId);
   const stateBody = read(`${trackPath}/state.json`);
   const state = JSON.parse(stateBody) as TrackState;
   errors.push(...inspectExecutionBindings(join(root, trackPath), state));
@@ -144,16 +139,21 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   };
   addLearning(`${trackPath}/learning.md`, input.trackId, ["completed", "archived"].includes(state.status), phases, graph);
   const visited = new Set([input.trackId]);
+  const addDependencySources = (trackId: string, reason: string) => {
+    const base = locateTrack(root, trackId);
+    const dependency = JSON.parse(read(`${base}/state.json`)) as TrackState;
+    add(`${base}/spec.md`, reason);
+    try {
+      if (readTrackDesign(root, base, dependency) !== null) add(`${base}/design.md`, "dependency design constraints");
+    } catch (error) { errors.push(String(error)); }
+    const plan = parsePlanContent(read(`${base}/plan.md`), `${base}/plan.md`);
+    addLearning(`${base}/learning.md`, trackId, ["completed", "archived"].includes(dependency.status), null, plan);
+    return dependency;
+  };
   const visitDependency = (trackId: string) => {
     if (visited.has(trackId)) return;
     visited.add(trackId);
-    const base = locate(trackId);
-    const dependency = JSON.parse(read(`${base}/state.json`)) as { status: string; dependencies?: string[] };
-    add(`${base}/spec.md`, "declared dependency contract");
-    const dependencyState = JSON.parse(read(`${base}/state.json`)) as TrackState;
-    try { if (readTrackDesign(root, base, dependencyState) !== null) add(`${base}/design.md`, "dependency design constraints"); } catch (error) { errors.push(String(error)); }
-    const plan = parsePlanContent(read(`${base}/plan.md`), `${base}/plan.md`);
-    addLearning(`${base}/learning.md`, trackId, ["completed", "archived"].includes(dependency.status), null, plan);
+    const dependency = addDependencySources(trackId, "declared dependency contract");
     (dependency.dependencies ?? []).forEach(visitDependency);
   };
   let dependencyContext: ContextPage["dependencyContext"];
@@ -163,12 +163,18 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
       const body = read(dependencyPath);
       const approvedReference = state.commits?.dependencyContext ?? state.commits?.plan;
       if (!approvedReference || readGitFileAtCommit(root, approvedReference, dependencyPath) !== body) throw new Error("Dependency context is not the committed approved artifact; reassess or reconcile its receipt");
-      inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read);
+      inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read, linkedExperiment(state));
       add(dependencyPath, "approved dependency contracts and inherited constraints; source fingerprints verified");
       dependencyContext = { mode: "approved" };
     } catch (error) { dependencyContext = { mode: "full-source-fallback", reason: String(error) }; }
-  } else if (state.dependencies?.length) dependencyContext = { mode: "full-source-fallback", reason: "Approved dependency context is missing" };
-  if (dependencyContext?.mode !== "approved") (state.dependencies ?? []).forEach(visitDependency);
+  } else if (state.dependencies?.length || linkedExperiment(state)) dependencyContext = { mode: "full-source-fallback", reason: "Approved dependency context is missing" };
+  if (dependencyContext?.mode !== "approved") {
+    (state.dependencies ?? []).forEach(visitDependency);
+    const experiment = linkedExperiment(state);
+    if (experiment && !visited.has(experiment)) {
+      addDependencySources(experiment, "decided experiment hypothesis, criteria and withdrawal plan");
+    }
+  }
   if (uncertainPatterns) for (const path of readdirSync(join(root, ".cadre/patterns")).filter((path) => /^[a-z0-9-]+\.md$/.test(path) && path !== "index.md")) {
     patternPaths.add(`patterns/${path}`);
   }

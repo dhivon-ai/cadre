@@ -18,6 +18,7 @@ Present:
 - registered Cadre worktrees, worker branches, dirty/conflicted worktrees, and orphaned runtime directories;
 - blockers and stale dependent-track assessments;
 - ready-for-review, completed-not-archived, and archived counts;
+- for each experiment, its derived decision (undecided, promotion or withdrawal pending in a track, promoted, or withdrawn) and the number of undecided experiments. A completed undecided experiment's next step is `decide`: the human promotes it through Revise or withdraws it through Revert;
 - validation errors and uncommitted Cadre state changes.
 - staged proposal manifests, malformed stages, and canonical candidates awaiting safe cleanup.
 

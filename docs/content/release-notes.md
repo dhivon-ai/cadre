@@ -1,11 +1,38 @@
 ---
 title: Release Notes
-description: Cadre release notes, upgrade guidance, and Start, implementation clarification, conditional design, technical Autopilot, and Zed integration fixes.
+description: Cadre release notes, upgrade guidance, unreleased experiment tracks, and Start, implementation clarification, conditional design, technical Autopilot, and Zed integration fixes.
 section: Reference
 order: 230
 ---
 
 # Release Notes
+
+## Unreleased — experiment tracks
+
+These changes are pending release and are not part of the published 4.3.1 package.
+The runtime version is unchanged until release preparation.
+
+### Experiment tracks
+
+- Track type can be `feature`, `bug`, or `experiment`. An experiment builds and measures something whose future is undecided. Its spec, from the new `track/experiment-spec` template, states a hypothesis, measures and method, decision criteria, footprint, and withdrawal plan.
+- No track may depend on an experiment. Work that needs it depends on its promotion track.
+- Promotion is a successor `feature` with `"promotes": "<experiment-id>"`, proposed through Revise. Withdrawal is a successor `bug` with `"withdraws": "<experiment-id>"`, proposed through Revert and following the withdrawal plan. The target must be a completed or archived experiment; each experiment has at most one deciding track. Deciding is a human product decision.
+- Disposition (`undecided`, `promotion pending in`, `promoted by`, `withdrawal pending in`, `withdrawn by`) is derived from the deciding track and never stored. A clean experiment review means its evidence can be trusted, not that the idea is good.
+- A promotion or withdrawal pins the experiment's `spec.md` and `learning.md` in its dependency context. The file format is unchanged.
+- Track planning and Revise compare new work with undecided experiments and classify overlaps as hard, soft, or incidental in a new Experiment dependencies spec section. Hard and soft dependencies go to the human. Start asks whether wording such as "can we try…" means an experiment or a decided feature when intent is unclear.
+- Refresh never archives an undecided experiment: default selection skips it and explicit selection fails with `EXPERIMENT_UNDECIDED`. It archives the experiment once its deciding track is completed.
+- Status rows show `decision=…`, a completed undecided experiment shows `next=decide`, and counts include `undecided_experiments`. `tracks.md` gains a `Decision` column only when the project has an experiment. MCP project-status track rows gain an optional `decision` field; `nextStep` gains action `await_decision`.
+- Type and experiment links can no longer change through Revise. Previously a revision could change a track's type silently.
+
+### Template set v11 and compatibility
+
+- Template set v11 is a byte copy of v10 plus the experiments workflow section, `track/experiment-spec`, the Experiment dependencies spec section, and the `experiment` state type. Only v11 is packaged; v1–v10 remain unchanged in source history.
+- Experiments require v11 and the `<!-- cadre:experiments:v1 -->` workflow marker. Existing projects adopt them through an approved Refresh. Existing v5–v10 projects remain supported. After an approved Refresh stamps a project v11, all contributors need a v11-capable client to make further changes.
+- New `RUNTIME_UPGRADE_REQUIRED`: a project last approved by a newer Cadre (newer template set or runtime label) now asks you to update Cadre instead of giving the misleading `cadre-ai@3.9.0` bridge advice. Cadre 4.3.1 itself still shows the old message for v11 projects.
+- Ten primary commands plus the temporary Quick alias, four approval modes, and 21 MCP tools remain.
+- Raise the serialized MCP tool catalog limit to 160 KiB and describe the inputs, effects and follow-up steps for all 21 tools.
+
+See [experiment tracks](/workflows#experiment-tracks) for the full rules.
 
 ## 4.3.1 - 2026-12-03
 

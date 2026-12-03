@@ -35,7 +35,7 @@ Every file under active `templates/v10/` is registered as an immutable MCP resou
 cadre://templates/v10/<logical-id>
 ```
 
-Published `templates/v1/` through `templates/v9/` remain byte-stable in source history and fixtures, but only v10 is shipped. Existing v5–v9 project artifacts remain supported; quick requires an approved refresh adopting the quick contract. The internal
+Published `templates/v1/` through `templates/v9/` remain byte-stable in source history and fixtures, but only v10 is shipped. Existing v5–v9 project artifacts remain supported; quick requires an approved refresh adopting the quick contract. The pending experiment release packages only v11 and retains support for existing v10 projects. The internal
 catalog records provider paths, but public descriptors expose logical ID, URI,
 eventual artifact path, media type, and SHA-256 hash. Template content appears once: inside structured template descriptors for
 recognized structured clients, or as embedded resources/text blocks for text
@@ -97,7 +97,7 @@ task, execution, batch, commit, digest, and timestamp formats are constrained at
 the tool boundary. Output schemas use Node-18-compatible object roots that
 advertise the complete stable field superset; server-side refinements still
 require each emitted value to match one exact success or structured-error
-variant. The serialized catalog is capped at 80 KiB.
+variant. Cadre 4.3.1 caps the serialized tool catalog at 80 KiB. The pending release raises the limit to 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
 
 ## Adaptive Command Contract
 

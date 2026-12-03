@@ -36,7 +36,7 @@ harness/
 ├── src/domain/              # State, plans, execution, governance, templates
 ├── src/mcp/                 # Typed stdio MCP server
 ├── scripts/                 # TypeScript build, CLI, installer, and validation
-├── templates/v10/           # Active immutable project and track templates
+├── templates/v11/           # Active immutable project and track templates
 ├── test/                    # CLI and integration tests
 ├── .codex-plugin/           # Codex source manifest
 ├── .claude-plugin/          # Claude source manifest

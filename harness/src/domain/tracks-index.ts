@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { safeProjectRoot } from "./paths.js";
+import { describeDecision, experimentDecisions } from "./experiment-links.js";
 
 export interface TracksIndexEntry {
   id: string;
@@ -8,9 +9,14 @@ export interface TracksIndexEntry {
   type: string;
   status: string;
   revision?: number;
+  promotes?: string;
+  withdraws?: string;
 }
 
 export function buildTracks(tracks: TracksIndexEntry[]): string {
+  // The Decision column appears only once a project has an experiment, so existing indexes stay byte-identical.
+  const decisions = experimentDecisions(tracks.map((track) => ({ ...track, trackId: track.id })));
+  if (decisions.size) return buildTracksWithDecisions(tracks, decisions);
   const lines = [
     "# Tracks",
     "",
@@ -23,6 +29,31 @@ export function buildTracks(tracks: TracksIndexEntry[]): string {
     lines.push(`| \`${track.id}\` ${track.title ?? ""} | ${track.type} | ${track.status} | ${track.revision ?? 1} |`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+function buildTracksWithDecisions(tracks: TracksIndexEntry[], decisions: ReturnType<typeof experimentDecisions>): string {
+  const lines = [
+    "# Tracks",
+    "",
+    "Generated from track-local `state.json` files by the Cadre MCP server.",
+    "",
+    "| Track | Type | Status | Revision | Decision |",
+    "| --- | --- | --- | ---: | --- |"
+  ];
+  for (const track of tracks) {
+    const decision = track.type === "experiment" ? describeDecision(decisions.get(track.id))
+      : track.promotes ? `promotes \`${track.promotes}\`` : track.withdraws ? `withdraws \`${track.withdraws}\`` : "—";
+    lines.push(`| \`${track.id}\` ${track.title ?? ""} | ${track.type} | ${track.status} | ${track.revision ?? 1} | ${decision} |`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+/** Index fields read from untrusted track state. */
+export function indexLinks(state: Record<string, unknown>): Pick<TracksIndexEntry, "promotes" | "withdraws"> {
+  return {
+    ...(typeof state.promotes === "string" ? { promotes: state.promotes } : {}),
+    ...(typeof state.withdraws === "string" ? { withdraws: state.withdraws } : {})
+  };
 }
 
 export function renderTracksWithState(
@@ -58,7 +89,8 @@ export function renderTracksWithState(
         type: String(state.type ?? ""),
         status: String(state.status ?? ""),
         ...(typeof state.title === "string" ? { title: state.title } : {}),
-        ...(typeof state.revision === "number" ? { revision: state.revision } : {})
+        ...(typeof state.revision === "number" ? { revision: state.revision } : {}),
+        ...indexLinks(state)
       });
     }
   }

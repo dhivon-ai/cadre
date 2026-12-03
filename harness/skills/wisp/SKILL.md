@@ -13,7 +13,7 @@ When the exploration needs a material clarification and the Cadre MCP is availab
 2. Inspect relevant repository files. Before editing any existing file, read it and its directly relevant context; inspect the directory before creating a file.
 3. Prefer read-only investigation and temporary files outside the repository. Standard Wisp has zero approval prompts. Wisp files never enter Cadre state or commits. Route requested persistent product changes to Start; only when the human explicitly insists on an untracked persistent edit, present one exact scope approval and do not commit automatically.
 4. Return findings, evidence, uncertainty, and a recommendation.
-5. If the result should become product work, recommend Start; do not retroactively mutate Cadre state from the wisp.
+5. If the result should become product work, recommend Start; do not retroactively mutate Cadre state from the wisp. When the next step is to build and measure something that may or may not be kept, say so: Start can route it as an experiment Track.
 
 Wisp bypasses delivery tracking, not safety, repository instructions, or read-before-edit discipline.
 

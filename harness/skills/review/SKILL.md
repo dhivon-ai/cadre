@@ -117,3 +117,9 @@ Default context_read includes no quick history. When prior small changes may mat
 ## Decisions and design
 
 Read the complete approved design and execution decision records. Verify consequential implementation choices against scope, evidence, and actual human or delegated authority. Apply the clarification gate to new material ambiguity before remediation edits; routine conventions need no question, unknown facts require investigation, and workers escalate to main. Autopilot delegates only recorded in-scope technical choices and never changes final approval. Do not rewrite design or resolve product/external decisions under Autonomous authority. Route changed approved design through revise. Pending material decisions prevent completion; ordinary historical openQuestions do not.
+
+## Experiments
+
+For an `experiment`, a clean review means the experiment was conducted properly and its evidence can be trusted, not that the idea should be kept. Check the method and measures against its spec, that changes stay inside its declared footprint and behind any flag, that the withdrawal plan is still possible, and that `learning.md` records the result against the decision criteria. Do not raise "the idea is not worth keeping" as a bug; that is the human's promote-or-withdraw decision after completion.
+
+For any other track, compare its changes with the footprints of undecided experiments. Unexplained coupling to an undecided experiment (importing its module, relying on its flag) is a finding: remove the coupling or promote the experiment first.

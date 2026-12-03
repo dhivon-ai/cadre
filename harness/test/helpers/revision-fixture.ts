@@ -28,7 +28,7 @@ export function stage(root: string, workflow: "track" | "revise" | "refresh", fi
   return candidate;
 }
 export const originalPlan = "# Plan\n- Spec revision: 1\n- Plan revision: 1\n## Phase 1: Deliver\n- Phase dependencies: none\n- [ ] T1.1 First behavior\n  - Task dependencies: none\n  - Commit group: first\n- [ ] T1.2 User Manual Verification\n- Phase completion commit: pending\n## Phase 2: Track-level User Manual Verification\n- [ ] T2.1 User Manual Verification\n- Phase completion commit: pending\n";
-export async function fixture(t: { after: (fn: () => void | Promise<void>) => void }, clientName = "codex") {
+export async function fixture(t: { after: (fn: () => void | Promise<void>) => void }, clientName = "codex", type: "feature" | "bug" | "experiment" = "feature") {
   const root = mkdtempSync(join(tmpdir(), "cadre-revision-")); t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, "init", "-b", "main"); git(root, "config", "user.name", "Revision Fixture"); git(root, "config", "user.email", "fixture@example.test"); git(root, "config", "commit.gpgsign", "false");
   const stagedFiles = ["product.md", "guidelines.md", "tech-stack.md"];
@@ -41,7 +41,7 @@ export async function fixture(t: { after: (fn: () => void | Promise<void>) => vo
     "plan.md": originalPlan,
     "learning.md": '# Learning\n<!-- cadre:pattern-seed:start -->\n## Pattern Seed\n<!-- cadre:memory:start -->\n{"schemaVersion":1,"specRevision":1,"planRevision":1,"patterns":[]}\n<!-- cadre:memory:end -->\nNo applicable patterns.\n<!-- cadre:pattern-seed:end -->\n',
     "dependency-context.json": json({ schemaVersion: 2, specRevision: 1, planRevision: 1, dependencies: [], ...dependencySources(root, []), constraints: [] }),
-    "state.json": json({ schemaVersion: 2, design: {required: false, rationale: "Local fixture behavior follows existing conventions", revision: 0}, trackId: "sample", title: "Sample", type: "feature", status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
+    "state.json": json({ schemaVersion: 2, design: {required: false, rationale: "Local fixture behavior follows existing conventions", revision: 0}, trackId: "sample", title: "Sample", type, status: "planned", checkpoint: "ready", revision: 1, dependencies: [], commits: {}, artifactProgress: [], operation: null, lastExecution: null, reviewCycles: [], history: [] })
   });
   commit(root, applyCandidate(candidate, previewCandidateApply(candidate).digest));
   const server = createCadreServer(), client = new Client({ name: clientName, version: "2.1.0" });

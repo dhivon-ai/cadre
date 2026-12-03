@@ -30,6 +30,11 @@ Install `cadre-ai@4.3.1`, run `cadre-ai install --target all`, and reload your
 client to discover Start. Existing supported projects adopt template v10 through an
 approved Refresh. Quick records, receipts, and interrupted work carry forward.
 
+**Pending release:** experiment tracks build and measure an idea whose future is
+undecided. Nothing may depend on an experiment; a later feature track promotes it
+or a bug track withdraws it. See the
+[experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
+
 ## What changes in 4.2.0
 
 - **Understand bottlenecks:** operation and nested-phase timing, approval wait,

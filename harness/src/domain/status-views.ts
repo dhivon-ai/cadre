@@ -5,6 +5,7 @@ import { contentHash, readSafeArtifact } from "./memory.js";
 import type { PlanGraph } from "./plan.js";
 import type { DiscoveredTrack, TrackState } from "./state.js";
 import { readExecution } from "./execution.js";
+import { describeDecision, experimentDecisions, type ExperimentDecision } from "./experiment-links.js";
 
 export const lifecycleSchema = z.enum(["drafting-spec", "drafting-plan", "planned", "in_progress", "ready_for_review", "completed", "archived"]);
 export const listingSchema = z.strictObject({ total: z.number().int(), returned: z.number().int(), complete: z.boolean(), nextCursor: z.string().nullable() });
@@ -18,6 +19,18 @@ export function pageTracks(tracks: DiscoveredTrack[], options: { statuses?: stri
   const page = selected.slice(cursor.offset, cursor.offset + options.limit), offset = cursor.offset + page.length;
   return { tracks: page, listing: { total: selected.length, returned: page.length, complete: offset === selected.length,
     nextCursor: offset === selected.length ? null : Buffer.from(JSON.stringify({ digest, offset })).toString("base64url") } };
+}
+
+export function experimentDecisionFor(tracks: DiscoveredTrack[], trackId: string): ExperimentDecision | undefined {
+  return experimentDecisions(tracks.map((track) => ({ ...track, trackId: track.id }))).get(trackId);
+}
+
+/** Optional summary field, present only for experiments and the tracks that decide them. */
+export function experimentFields(tracks: DiscoveredTrack[], track: DiscoveredTrack): { decision?: string } {
+  if (track.type === "experiment") return { decision: describeDecision(experimentDecisionFor(tracks, track.id)) };
+  if (typeof track.promotes === "string") return { decision: `promotes ${track.promotes}` };
+  if (typeof track.withdraws === "string") return { decision: `withdraws ${track.withdraws}` };
+  return {};
 }
 
 export function summarizeTrackState(state: TrackState | undefined) {

@@ -22,6 +22,8 @@ export const CADRE_MCP_TOOLS = {
   tracksRender: "tracks_render"
 } as const;
 
+export const MAX_MCP_TOOL_CATALOG_BYTES = 160 * 1024;
+
 export const CADRE_MCP_TOOL_NAMES = Object.freeze(Object.values(CADRE_MCP_TOOLS));
 
 export type CadreMcpToolName = typeof CADRE_MCP_TOOL_NAMES[number];
