@@ -1674,7 +1674,7 @@ test("installer prepares a shared three-client payload", async () => {
   assert.ok(existsSync(join(pluginRoot, "skills", "track", "SKILL.md")));
   for (const workflow of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "quick"
+    "refresh", "revert", "status", "wisp", "start", "quick"
   ]) {
     const zedSkill = readFileSync(join(pluginRoot, "zed-skills", `cadre-${workflow}`, "SKILL.md"), "utf8");
     assert.match(zedSkill, new RegExp(`^name: cadre-${workflow}$`, "m"));
@@ -3055,7 +3055,7 @@ test("compiled MCP presents and normalizes a client-native workflow form", async
 test("plugin namespace is not repeated in skill identities", () => {
   for (const skill of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "quick"
+    "refresh", "revert", "status", "wisp", "start", "quick"
   ]) {
     const body = readFileSync(join(root, "skills", skill, "SKILL.md"), "utf8");
     assert.ok(body.startsWith(`---\nname: ${skill}\n`));
@@ -3066,7 +3066,7 @@ test("plugin namespace is not repeated in skill identities", () => {
 test("every post-create command loads the shared workflow", () => {
   for (const skill of [
     "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "quick"
+    "refresh", "revert", "status", "wisp", "start", "quick"
   ]) {
     const body = readFileSync(join(root, "skills", skill, "SKILL.md"), "utf8");
     assert.match(body, /\.cadre\/workflow\.md/, `${skill} must load the shared workflow`);

@@ -1,6 +1,6 @@
 ---
 name: track
-description: Create or resume a Cadre feature or bug track, including a functional/non-functional specification, acceptance criteria, dependencies, phased task plan, manual-verification gates, and relevant pattern learning seed. Use for the track command or new scoped delivery work.
+description: Create or resume a Cadre feature or bug track, including a functional/non-functional specification, acceptance criteria, dependencies, phased task plan, manual-verification gates, and relevant pattern learning seed. Use when the user explicitly wants a track or Start selects planning.
 ---
 
 # Cadre Track
@@ -60,4 +60,4 @@ Preserve phase history and existing handoffs. For active tracks, keep the marked
 
 ## Quick outcome context
 
-Default context_read includes no quick history. When prior small changes may matter, use quickSearch with a focused query or affected paths (default 5 hits, maximum 10), then load only relevant quickIds. Search covers pending consolidation and archive/.quick/ history. Do not exhaust search pages automatically; nextSearchCursor is optional discovery, separate from required context pagination. Consume all pages of selected records and retain existing required track context. Quick records are historical evidence, never authority to change an approved specification or dependency graph. Track creation can use scope: "project" without a trackId. Route a new bounded change that needs no coordinated delivery or approved-scope revision to quick; do not replace an existing track's execution with quick.
+Default context_read includes no quick history. When prior small changes may matter, use quickSearch with a focused query or affected paths (default 5 hits, maximum 10), then load only relevant quickIds. Search covers pending consolidation and archive/.quick/ history. Do not exhaust search pages automatically; nextSearchCursor is optional discovery, separate from required context pagination. Consume all pages of selected records and retain existing required track context. Quick records are historical evidence, never authority to change an approved specification or dependency graph. Track creation can use scope: "project" without a trackId. An explicit Track request selects planning even for a bounded change. For an undecided new request, recommend Start.

@@ -84,7 +84,7 @@ test("npm package carries every workflow and immutable template asset", () => {
   for (const path of [
     "dist/cadre-cli.mjs", "dist/cadre-mcp.mjs", ".codex-plugin/plugin.json",
     ".claude-plugin/plugin.json", ".mcp.codex.json", ".mcp.json",
-    "CHANGELOG.md", "LICENSE", "NOTICE",
+    "CHANGELOG.md", "LICENSE", "NOTICE", "skills/quick/references/bounded-work.md",
     "agents/cadre-phase-worker.md", "agents/cadre-task-worker.md",
     "templates/v9/init/wisps/.gitkeep"
   ]) {
@@ -92,7 +92,7 @@ test("npm package carries every workflow and immutable template asset", () => {
   }
   for (const skill of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "quick"
+    "refresh", "revert", "status", "wisp", "start", "quick"
   ]) {
     assert.ok(files.has(`skills/${skill}/SKILL.md`), `npm package is missing the ${skill} workflow`);
   }
@@ -182,7 +182,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   assert.ok(existsSync(join(home, ".claude", "settings.json")));
   for (const workflow of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "quick"
+    "refresh", "revert", "status", "wisp", "start", "quick"
   ]) {
     const adapter = join(plugin, "zed-skills", `cadre-${workflow}`, "SKILL.md");
     const link = join(home, ".agents", "skills", `cadre-${workflow}`);
@@ -199,6 +199,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   // Reference paths are relative to their owning SKILL.md, not the reference file.
   for (const skillsRoot of [join(plugin, "skills"), join(plugin, "zed-skills"), join(home, ".agents/skills")]) {
     const prefix = skillsRoot === join(plugin, "skills") ? "" : "cadre-";
+    assert.ok(existsSync(join(skillsRoot, `${prefix}quick`, "references/bounded-work.md")));
     for (const workflow of ["implement", "review"]) {
       const packaged = readFileSync(join(skillsRoot, `${prefix}${workflow}`, "SKILL.md"), "utf8");
       // Packaging retains the self-contained workflow; host adaptation only adds its compatibility header.
@@ -226,7 +227,9 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   assert.throws(() => lstatSync(obsolete), /ENOENT/);
   assert.equal(uninstall.status, 0, uninstall.stderr || uninstall.stdout);
   assert.equal(existsSync(marketplace), false);
-  assert.equal(existsSync(join(home, ".agents", "skills", "cadre-create")), false);
+  for (const name of ["cadre-create", "cadre-start", "cadre-quick"]) {
+    assert.throws(() => lstatSync(join(home, ".agents", "skills", name)), /ENOENT/);
+  }
   const retainedZedBody = readFileSync(zedSettings, "utf8");
   assert.doesNotMatch(retainedZedBody, /archive_batch_candidate/);
   const retainedZed = parseJsonc(retainedZedBody) as { context_servers?: { cadre?: unknown } };

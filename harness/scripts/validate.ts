@@ -11,7 +11,7 @@ import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const skills = [
   "create", "track", "implement", "review", "revise",
-  "refresh", "revert", "status", "wisp", "quick"
+  "refresh", "revert", "status", "wisp", "start", "quick"
 ];
 const errors: string[] = [];
 
@@ -328,5 +328,5 @@ if (errors.length) {
   process.stderr.write(`${errors.join("\n")}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${skills.length} workflows, the three client integrations, typed MCP runtime, and templates.\n`);
+  process.stdout.write(`Validated ${skills.length - 1} primary commands and the deprecated quick alias, the three client integrations, typed MCP runtime, and templates.\n`);
 }
