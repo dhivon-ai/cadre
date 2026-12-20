@@ -1,8 +1,13 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, parse, resolve } from "node:path";
-import { defaultMarketplaceRoot, marketplaceFromHome, optionValue, parseClient, type ClientSelection } from "./cli-options.js";
-import { CLIENTS, commandExists, runCommand, runJson, type ClientName } from "./native-clients.js";
+import { dirname, join, resolve } from "node:path";
+import {
+  assertSafeTarget, clientAvailable, clientPayload, selectedClients, defaultMarketplaceRoot,
+  marketplaceFromHome, optionValue, parseClient, type ClientSelection
+} from "./cli-options.js";
+import { installAntigravity, preflightAntigravity } from "./antigravity.js";
+import { loadInstallIndex, recordInstall } from "./install-index.js";
+import { runCommand, runJson, type ClientName } from "./native-clients.js";
 import { packagePluginMarketplace } from "./package-plugin.js";
 import { configureClaudeMcpApproval, configureCodexMcpApproval, configureZedCadre } from "./permissions.js";
 import { installZedSkillLinks, preflightZedSkillLinks, zedSettingsPath } from "./zed.js";
@@ -82,12 +87,6 @@ function parseInstallOptions(args: string[]): InstallOptions {
   return options;
 }
 
-function selectedClients(selection: ClientSelection): ClientName[] {
-  if (selection === "all") return [...CLIENTS];
-  if (selection !== "auto") return [selection];
-  return CLIENTS.filter(commandExists);
-}
-
 function marketplacePath(entry: MarketplaceEntry): string | null {
   return entry.root ?? entry.path ?? entry.installLocation ?? entry.marketplaceSource?.source ?? null;
 }
@@ -125,7 +124,7 @@ function installCodex(targetRoot: string, allowReplacement: boolean, autoApprove
   const retained = replaceMarketplaceIfNeeded("codex", existing, targetRoot, allowReplacement);
   if (!retained) runCommand("codex", ["plugin", "marketplace", "add", targetRoot]);
   runCommand("codex", ["plugin", "add", pluginId]);
-  const installed = runJson<{ installed?: InstalledEntry[] }>("codex", ["plugin", "list", "--json"]).installed ?? [];
+  const installed = runJson<{ installed?: InstalledEntry[] }>("codex", ["plugin", "list", "--marketplace", "cadre", "--json"]).installed ?? [];
   if (!installed.some((entry) => entry.pluginId === pluginId && entry.installed && entry.enabled)) {
     throw new Error(`Codex did not report ${pluginId} as installed and enabled`);
   }
@@ -167,13 +166,6 @@ function installZed(targetRoot: string, autoApproveMcp: boolean): void {
   process.stdout.write(`Installed ${links.length} Cadre workflow skill links for Zed Agent.\n`);
 }
 
-function assertSafeTarget(targetRoot: string): void {
-  if (targetRoot === parse(targetRoot).root || targetRoot === resolve(homedir())) {
-    throw new Error(`refusing to use broad marketplace root ${targetRoot}`);
-  }
-  if (basename(targetRoot) !== "cadre") throw new Error("marketplace root must end in a directory named cadre");
-}
-
 function prepareMarketplace(targetRoot: string, cachebuster: string | null): string | null {
   const parent = dirname(targetRoot);
   mkdirSync(parent, { recursive: true });
@@ -207,39 +199,63 @@ export function runInstall(args: string[]): number {
 }
 
 function install(options: InstallOptions): number {
-  assertSafeTarget(options.marketplaceRoot);
   const clients = phase("install.discover", () => selectedClients(options.selection));
+  return installClients(options, clients, new Set(options.promptMcpTools ? clients : []));
+}
+
+type ClientOptions = Pick<InstallOptions, "marketplaceRoot" | "cachebuster" | "replaceMarketplace" | "dryRun" | "prepareOnly">;
+
+export function reinstallClients(marketplaceRoot: string, clients: ClientName[], prompts: ReadonlySet<ClientName>): number {
+  startTelemetry();
+  return operation("install", "cli", () => installClients({
+    marketplaceRoot, cachebuster: null, replaceMarketplace: false, dryRun: false, prepareOnly: false
+  }, clients, prompts));
+}
+
+function installClients(options: ClientOptions, clients: ClientName[], prompts: ReadonlySet<ClientName>): number {
+  assertSafeTarget(options.marketplaceRoot);
   if (!options.prepareOnly && clients.length === 0) {
-    throw new Error("No supported client detected. Install Codex, Claude, or Zed, or pass --target codex|claude|zed|all");
+    throw new Error("No supported client detected. Install Codex, Claude, Zed, or Antigravity, or pass --target codex|claude|zed|antigravity|all");
   }
   for (const client of clients) {
-    if (!commandExists(client) && !options.prepareOnly && !options.dryRun) {
+    if (!options.prepareOnly && !options.dryRun && !clientAvailable(client)) {
       throw new Error(`${client} is not installed or not available on PATH`);
     }
   }
   if (options.dryRun) {
     process.stdout.write(`Would prepare Cadre marketplace at ${options.marketplaceRoot}\n`);
     for (const client of clients) {
-      const identity = client === "zed" ? "Cadre skills and MCP server" : pluginId;
+      const identity = clientPayload(client);
       process.stdout.write(`Would install ${identity} for ${client} at user scope\n`);
     }
     return 0;
   }
-  if (!options.prepareOnly && clients.includes("zed")) preflightZedSkillLinks(options.marketplaceRoot);
+  if (!options.prepareOnly) {
+    loadInstallIndex(true);
+    if (clients.includes("zed")) preflightZedSkillLinks(options.marketplaceRoot);
+    if (clients.includes("antigravity")) preflightAntigravity(options.marketplaceRoot, !prompts.has("antigravity"));
+  }
   const backupRoot = phase("install.prepare", () => prepareMarketplace(options.marketplaceRoot, options.cachebuster));
   process.stdout.write(`Prepared Cadre plugin marketplace at ${options.marketplaceRoot}\n`);
   if (backupRoot) process.stdout.write(`Previous marketplace retained at ${backupRoot}\n`);
   if (options.prepareOnly) return 0;
-  const autoApproveMcp = !options.promptMcpTools;
   for (const client of clients) {
+    const autoApproveMcp = !prompts.has(client);
     phase("install.client", () => {
-    if (client === "codex") installCodex(options.marketplaceRoot, options.replaceMarketplace, autoApproveMcp);
-    else if (client === "claude") installClaude(options.marketplaceRoot, options.replaceMarketplace, autoApproveMcp);
-    else installZed(options.marketplaceRoot, autoApproveMcp);
+      if (client === "codex") installCodex(options.marketplaceRoot, options.replaceMarketplace, autoApproveMcp);
+      else if (client === "claude") installClaude(options.marketplaceRoot, options.replaceMarketplace, autoApproveMcp);
+      else if (client === "zed") installZed(options.marketplaceRoot, autoApproveMcp);
+      else {
+        const { links, mcp } = installAntigravity(options.marketplaceRoot, autoApproveMcp);
+        process.stdout.write(`Installed ${links.length} Antigravity skills and configured Cadre MCP in ${mcp.path}\n`);
+      }
+      recordInstall(client, options.marketplaceRoot, !autoApproveMcp);
     });
   }
   process.stdout.write(`Installed Cadre for ${clients.join(", ")}.\n`);
-  process.stdout.write("Start a new client conversation; in Claude Code, run /reload-plugins first.\n");
+  process.stdout.write("Start a new client conversation.\n");
+  if (clients.includes("claude")) process.stdout.write("In Claude Code, run /reload-plugins first.\n");
+  if (clients.includes("antigravity")) process.stdout.write("In Antigravity, check /skills and /mcp in the new session.\n");
   if (clients.includes("zed")) process.stdout.write("In Zed, run workspace: reload from the command palette, then open a new Agent thread.\n");
   return 0;
 }

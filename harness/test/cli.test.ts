@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync, cpSync, existsSync, lstatSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync
+  chmodSync, cpSync, existsSync, lstatSync, symlinkSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -15,7 +15,7 @@ import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "dist", "cadre-cli.mjs");
 
-function installFakeClient(bin: string, name: "codex" | "claude" | "zed", log: string): void {
+function installFakeClient(bin: string, name: "codex" | "claude" | "zed" | "agy", log: string): void {
   const file = join(bin, name);
   const source = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -23,7 +23,7 @@ const args = process.argv.slice(2).join(" ");
 fs.appendFileSync(${JSON.stringify(log)}, ${JSON.stringify(name + " ")} + args + "\\n");
 if (args === "plugin marketplace list --json") {
   process.stdout.write(${JSON.stringify(name === "codex" ? '{"marketplaces":[]}' : "[]")});
-} else if (args === "plugin list --json") {
+} else if (args === "plugin list --json" || args === "plugin list --marketplace cadre --json") {
   process.stdout.write(${JSON.stringify(name === "codex"
     ? '{"installed":[{"pluginId":"cadre@cadre","installed":true,"enabled":true}]}'
     : '[{"id":"cadre@cadre","scope":"user","enabled":true}]')});
@@ -84,15 +84,16 @@ test("npm package carries every workflow and immutable template asset", () => {
   for (const path of [
     "dist/cadre-cli.mjs", "dist/cadre-mcp.mjs", ".codex-plugin/plugin.json",
     ".claude-plugin/plugin.json", ".mcp.codex.json", ".mcp.json",
-    "CHANGELOG.md", "LICENSE", "NOTICE", "skills/quick/references/bounded-work.md",
+    "CHANGELOG.md", "LICENSE", "NOTICE", "skills/start/references/bounded-work.md",
     "agents/cadre-phase-worker.md", "agents/cadre-task-worker.md",
     `templates/${TEMPLATE_SET_VERSION}/init/wisps/.gitkeep`
   ]) {
     assert.ok(files.has(path), `npm package is missing ${path}`);
   }
+  assert.equal([...files].some(path => path?.startsWith("skills/quick/")), false);
   for (const skill of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "start", "quick"
+    "refresh", "revert", "status", "wisp", "start"
   ]) {
     assert.ok(files.has(`skills/${skill}/SKILL.md`), `npm package is missing the ${skill} workflow`);
   }
@@ -132,7 +133,7 @@ test("doctor and installer reject an incomplete immutable template catalog", () 
   assert.equal(existsSync(marketplace), false);
 });
 
-test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged assets", () => {
+test("global CLI installs and uninstalls Codex, Claude, Zed and Antigravity from packaged assets", () => {
   const home = mkdtempSync(join(tmpdir(), "cadre-global-cli-"));
   const bin = join(home, "bin");
   const log = join(home, "client-commands.log");
@@ -140,6 +141,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   installFakeClient(bin, "codex", log);
   installFakeClient(bin, "claude", log);
   installFakeClient(bin, "zed", log);
+  installFakeClient(bin, "agy", log);
   const environment = cliEnv(home, bin);
   const cadreHome = join(home, ".cadre");
   const marketplace = join(cadreHome, "marketplaces", "cadre");
@@ -154,12 +156,21 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   mkdirSync(dirname(obsolete), {recursive: true});
   symlinkSync(join(marketplace, "plugins/cadre/zed-skills/cadre-archive"), obsolete, "dir");
 
+  const oldQuick = join(home, ".agents/skills/cadre-quick");
+  symlinkSync(join(marketplace, "plugins/cadre/zed-skills/cadre-quick"), oldQuick, "dir");
   const install = runCli([
     "install", "--target", "all", "--home", cadreHome, "--cachebuster", "global-test"
   ], environment);
   assert.equal(install.status, 0, install.stderr || install.stdout);
   const plugin = join(marketplace, "plugins", "cadre");
-  // All three clients consume this shared payload. Preserve legal notices byte-for-byte.
+  const agyConfig = join(home, ".gemini/config/mcp_config.json");
+  const agySkills = join(home, ".gemini/config/skills");
+  assert.deepEqual(JSON.parse(readFileSync(agyConfig, "utf8")).mcpServers.cadre.args, [join(plugin, "dist/cadre-mcp.mjs")]);
+  assert.ok(existsSync(join(agySkills, "cadre-start/SKILL.md")));
+  const index = JSON.parse(runCli(["list", "--json"], environment).stdout);
+  assert.deepEqual(Object.keys(index), ["codex", "claude", "zed", "antigravity"]);
+  assert.equal(index.antigravity.installed, true);
+  // All four clients consume this shared payload. Preserve legal notices byte-for-byte.
   for (const file of ["LICENSE", "NOTICE"]) {
     assert.deepEqual(readFileSync(join(plugin, file)), readFileSync(join(root, file)));
     assert.deepEqual(readFileSync(join(root, file)), readFileSync(join(root, "..", file)));
@@ -182,7 +193,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   assert.ok(existsSync(join(home, ".claude", "settings.json")));
   for (const workflow of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "start", "quick"
+    "refresh", "revert", "status", "wisp", "start"
   ]) {
     const adapter = join(plugin, "zed-skills", `cadre-${workflow}`, "SKILL.md");
     const link = join(home, ".agents", "skills", `cadre-${workflow}`);
@@ -197,9 +208,19 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   }
   // Exercise the actual packaged paths, including Zed's global symlink layout.
   // Reference paths are relative to their owning SKILL.md, not the reference file.
-  for (const skillsRoot of [join(plugin, "skills"), join(plugin, "zed-skills"), join(home, ".agents/skills")]) {
+  for (const skillsRoot of [
+    join(plugin, "skills"), join(plugin, "zed-skills"), join(home, ".agents/skills"),
+    join(plugin, "antigravity-skills"), agySkills
+  ]) {
     const prefix = skillsRoot === join(plugin, "skills") ? "" : "cadre-";
-    assert.ok(existsSync(join(skillsRoot, `${prefix}quick`, "references/bounded-work.md")));
+    assert.throws(() => lstatSync(join(skillsRoot, `${prefix}quick`)), /ENOENT/);
+    const start = join(skillsRoot, `${prefix}start`);
+    const instructions = readFileSync(join(start, "SKILL.md"), "utf8");
+    assert.match(instructions, /\(references\/bounded-work\.md\)/);
+    assert.doesNotMatch(instructions, /Quick skill directory|cadre-quick|deprecation notice/i);
+    assert.match(instructions, /simple track.*omit `design\.md`/i);
+    assert.match(instructions, /complex track.*include `design\.md`/i);
+    assert.match(readFileSync(join(start, "references/bounded-work.md"), "utf8"), /begin_quick/);
     for (const workflow of ["implement", "review"]) {
       const packaged = readFileSync(join(skillsRoot, `${prefix}${workflow}`, "SKILL.md"), "utf8");
       // Packaging retains the self-contained workflow; host adaptation only adds its compatibility header.
@@ -220,6 +241,7 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
 
   // Uninstall also removes a retired owned link left by an older installation.
   symlinkSync(join(plugin, "zed-skills/cadre-archive"), obsolete, "dir");
+  symlinkSync(join(plugin, "zed-skills/cadre-quick"), oldQuick, "dir");
   const oldSettings = parseJsonc(zedBody);
   oldSettings.agent.tool_permissions.tools["mcp:cadre:archive_batch_candidate"] = {default: "allow"};
   writeFileSync(zedSettings, JSON.stringify(oldSettings));
@@ -230,6 +252,9 @@ test("global CLI installs and uninstalls Codex, Claude, and Zed from packaged as
   for (const name of ["cadre-create", "cadre-start", "cadre-quick"]) {
     assert.throws(() => lstatSync(join(home, ".agents", "skills", name)), /ENOENT/);
   }
+  assert.equal(JSON.parse(readFileSync(agyConfig, "utf8")).mcpServers.cadre, undefined);
+  assert.throws(() => lstatSync(join(agySkills, "cadre-start")), /ENOENT/);
+  assert.equal(JSON.parse(runCli(["list", "--json"], environment).stdout).antigravity.installed, false);
   const retainedZedBody = readFileSync(zedSettings, "utf8");
   assert.doesNotMatch(retainedZedBody, /archive_batch_candidate/);
   const retainedZed = parseJsonc(retainedZedBody) as { context_servers?: { cadre?: unknown } };
@@ -332,4 +357,91 @@ test("Zed refresh retirement retains user-owned archive skills and custom permis
   assert.equal(removed.status, 0, removed.stderr || removed.stdout);
   assert.equal(readFileSync(skill, "utf8"), "User-owned archive workflow\n");
   assert.deepEqual(parseJsonc(readFileSync(settings, "utf8")).agent.tool_permissions.tools["mcp:cadre:archive_batch_candidate"], custom);
+});
+
+test("first update adopts only verified pre-index clients and honors later removals", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "cadre-migrate-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const bin = join(home, "bin"), state = join(home, ".cadre"), env = cliEnv(home, bin);
+  const root = join(state, "marketplaces/cadre"), plugin = join(root, "plugins/cadre");
+  mkdirSync(bin);
+  const log = join(home, "commands.log");
+  installFakeClient(bin, "zed", log);
+  installFakeClient(bin, "agy", log);
+  const setup = runCli(["install", "--target", "zed", "--prompt-mcp-tools"], env);
+  assert.equal(setup.status, 0, setup.stderr);
+  // Recreate a previous marketplace that had no index or Antigravity adapters.
+  unlinkSync(join(state, "installs.json"));
+  rmSync(join(plugin, "antigravity-skills"), { recursive: true });
+  writeFileSync(join(plugin, ".codex-plugin/plugin.json"), JSON.stringify({ name: "cadre", version: "4.0.0+codex.local" }));
+  const codex = { pluginId: "cadre@cadre", installed: true, enabled: true, version: "4.0.0+codex.local", source: { path: plugin } };
+  const claude = { id: "cadre@cadre", scope: "user", enabled: true, version: "4.0.0+claude.local", readFromFolder: plugin };
+  function report(client: string, output: unknown) {
+    writeFileSync(join(bin, client), `#!/usr/bin/env node\nconsole.log(${JSON.stringify(JSON.stringify(output))});\n`, { mode: 0o755 });
+  }
+  report("codex", { installed: [{ ...codex, enabled: false }] });
+  report("claude", [{ ...claude, readFromFolder: home }]);
+  const list = () => JSON.parse(runCli(["list", "--json"], env).stdout);
+  assert.deepEqual(Object.keys(list()), ["zed"]);
+  report("codex", { installed: [codex] });
+  report("claude", [claude]);
+  const legacy = list();
+  assert.deepEqual(Object.keys(legacy), ["codex", "claude", "zed"]);
+  assert.equal(legacy.codex.version, "4.0.0");
+  assert.equal(legacy.claude.promptMcpTools, true);
+  assert.equal(existsSync(join(state, "installs.json")), false);
+  const remove = runCli(["uninstall", "--target", "claude"], env);
+  assert.equal(remove.status, 0, remove.stderr);
+  assert.equal(list().claude.installed, false);
+  installFakeClient(bin, "codex", log);
+  const refresh = runCli(["update", "--local"], env);
+  assert.equal(refresh.status, 0, refresh.stderr);
+  assert.match(refresh.stdout, /Installed Cadre for codex, zed/);
+  assert.equal(list().zed.version, CADRE_RUNTIME_VERSION);
+  assert.equal(list().codex.version, CADRE_RUNTIME_VERSION);
+  assert.equal(list().claude.installed, false);
+  assert.equal(list().antigravity, undefined);
+  assert.equal(existsSync(join(home, ".codex/config.toml")), false);
+  assert.equal(existsSync(join(home, ".gemini/config/mcp_config.json")), false);
+});
+
+test("offline update keeps newer shared payloads and retries failed custom installations", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "cadre-retry-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const bin = join(home, "bin"), env = cliEnv(home, bin), state = join(home, "custom");
+  mkdirSync(bin);
+  const log = join(home, "commands.log");
+  installFakeClient(bin, "agy", log);
+  installFakeClient(bin, "zed", log);
+  const custom = join(home, "payload/cadre");
+  const install = runCli(["install", "--home", state, "--target", "antigravity", "--marketplace-root", custom], env);
+  assert.equal(install.status, 0, install.stderr);
+  const file = join(state, "installs.json"), index = JSON.parse(readFileSync(file, "utf8"));
+  index.antigravity.version = "1.0.0";
+  index.zed = { ...index.antigravity, version: "99.0.0" };
+  writeFileSync(file, JSON.stringify(index));
+  const refresh = () => runCli(["update", "--home", state, "--local"], env);
+  assert.equal(refresh().stdout, "");
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), index);
+  index.zed.installed = false;
+  writeFileSync(file, JSON.stringify(index));
+  const conflict = join(home, ".gemini/config/skills/cadre-start");
+  unlinkSync(conflict);
+  mkdirSync(conflict);
+  const failed = refresh();
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /retry with cadre-ai update --local/);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), index);
+  rmSync(conflict, { recursive: true });
+  const retried = refresh();
+  assert.equal(retried.status, 0, retried.stderr);
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).antigravity.version, CADRE_RUNTIME_VERSION);
+  assert.ok(realpathSync(conflict).startsWith(realpathSync(custom)));
+  assert.equal(existsSync(join(home, ".cadre")), false);
+  installFakeClient(bin, "codex", log);
+  installFakeClient(bin, "claude", log);
+  const remove = runCli(["uninstall", "--target", "all", "--home", state], env);
+  assert.equal(remove.status, 0, remove.stderr);
+  assert.equal(existsSync(custom), false);
+  assert.equal(existsSync(log), false, "untracked native plugins must remain untouched");
 });

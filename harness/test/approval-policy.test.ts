@@ -296,7 +296,7 @@ test("Autonomous next steps route persisted recovery and block unsafe continuati
   }
 });
 
-for (const name of ["codex", "claude-code", "zed"]) {
+for (const name of ["codex", "claude-code", "zed", "antigravity"]) {
   test(`MCP next steps survive ${name} transport and resume without performing dispatch or completion`, async (t) => {
     const f = fixture(t);
     const server = createCadreServer(), client = new Client({ name, version: "2.1.0" });
@@ -306,7 +306,7 @@ for (const name of ["codex", "claude-code", "zed"]) {
     const call = async (tool: string, args: Record<string, unknown>) => {
       const result = await client.callTool({ name: tool, arguments: { projectRoot: f.root, trackId: "sample", ...args } });
       assert.equal(result.isError, undefined, JSON.stringify(result));
-      assert.equal(Boolean(result.structuredContent), name !== "zed");
+      assert.equal(Boolean(result.structuredContent), name === "codex" || name === "claude-code");
       return (result.structuredContent ?? JSON.parse((result.content as Array<{ text: string }>).at(-1)!.text)) as Record<string, any>;
     };
     const planned = await call("project_status", { view: "implementation" });

@@ -2,30 +2,16 @@ import {
   applyEdits,
   modify,
   parse as parseJsonc,
-  printParseErrorCode,
   type ParseError
 } from "jsonc-parser/lib/esm/main.js";
 import {
-  chmodSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  realpathSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-  readFileSync
-} from "node:fs";
-import { basename, dirname } from "node:path";
+  assertRecordField, assertStringArray, atomicWrite, isRecord, parseJsoncSettings, type PermissionUpdate
+} from "./client-settings.js";
+import { existsSync, readFileSync } from "node:fs";
 import { parse as parseToml } from "smol-toml";
 import { CADRE_MCP_TOOL_NAMES } from "../src/mcp/tool-names.js";
 
-export interface PermissionUpdate {
-  path: string;
-  changed: boolean;
-  rule: string;
-}
+export type { PermissionUpdate };
 
 const CODEX_SECTION = "[plugins.\"cadre@cadre\".mcp_servers.cadre]";
 const CODEX_APPROVAL = "default_tools_approval_mode = \"approve\"";
@@ -50,24 +36,6 @@ function removeObsoleteZedApprovals(text: string, tools: Record<string, unknown>
     }
   }
   return text;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function atomicWrite(path: string, content: string): void {
-  const effectivePath = existsSync(path) && lstatSync(path).isSymbolicLink() ? realpathSync(path) : path;
-  const directory = dirname(effectivePath);
-  mkdirSync(directory, { recursive: true });
-  const temporary = `${directory}/.${basename(effectivePath)}.cadre-${process.pid}-${Date.now()}`;
-  try {
-    writeFileSync(temporary, content, { encoding: "utf8", flag: "wx" });
-    if (existsSync(effectivePath)) chmodSync(temporary, statSync(effectivePath).mode);
-    renameSync(temporary, effectivePath);
-  } finally {
-    if (existsSync(temporary)) unlinkSync(temporary);
-  }
 }
 
 function cadreCodexPolicy(value: unknown): Record<string, unknown> | undefined {
@@ -149,32 +117,13 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
 }
 
-function assertStringArray(value: unknown, field: string, settingsPath: string): string[] {
-  if (value === undefined) return [];
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) {
-    throw new Error(`${settingsPath}: ${field} must be an array of strings`);
-  }
-  return value as string[];
-}
-
 function deniesCadre(rule: string): boolean {
   return rule === "mcp__*" || rule === "mcp__cadre" || rule.startsWith("mcp__cadre__");
 }
 
 export function configureClaudeMcpApproval(settingsPath: string): PermissionUpdate {
-  const existing = existsSync(settingsPath) ? readFileSync(settingsPath, "utf8") : "{}\n";
-  const errors: ParseError[] = [];
-  const parsed = parseJsonc(existing, errors, { allowTrailingComma: true }) as unknown;
-  if (errors.length) {
-    const detail = errors.map((error) => `${printParseErrorCode(error.error)} at ${error.offset}`).join(", ");
-    throw new Error(`Cannot update invalid Claude settings ${settingsPath}: ${detail}`);
-  }
-  if (!isRecord(parsed)) throw new Error(`${settingsPath}: Claude settings root must be an object`);
-  const root = isRecord(parsed) ? parsed : {};
-  const permissions = isRecord(root.permissions) ? root.permissions : {};
-  if (root.permissions !== undefined && !isRecord(root.permissions)) {
-    throw new Error(`${settingsPath}: permissions must be an object`);
-  }
+  const { existing, root } = parseJsoncSettings(settingsPath, "Claude settings");
+  const permissions = assertRecordField(root, "permissions", settingsPath);
   const deny = assertStringArray(permissions.deny, "permissions.deny", settingsPath);
   const conflict = deny.find(deniesCadre);
   if (conflict) {
@@ -229,29 +178,6 @@ export interface ZedConfigurationUpdate extends PermissionUpdate {
   permissionsChanged: boolean;
 }
 
-function parseJsoncSettings(settingsPath: string): { existing: string; root: Record<string, unknown> } {
-  const existing = existsSync(settingsPath) ? readFileSync(settingsPath, "utf8") : "{}\n";
-  const errors: ParseError[] = [];
-  const parsed = parseJsonc(existing, errors, { allowTrailingComma: true }) as unknown;
-  if (errors.length) {
-    const detail = errors.map((error) => `${printParseErrorCode(error.error)} at ${error.offset}`).join(", ");
-    throw new Error(`Cannot update invalid Zed settings ${settingsPath}: ${detail}`);
-  }
-  if (!isRecord(parsed)) throw new Error(`${settingsPath}: Zed settings root must be an object`);
-  return { existing, root: parsed };
-}
-
-function assertRecordField(
-  owner: Record<string, unknown>,
-  field: string,
-  settingsPath: string
-): Record<string, unknown> {
-  const value = owner[field];
-  if (value === undefined) return {};
-  if (!isRecord(value)) throw new Error(`${settingsPath}: ${field} must be an object`);
-  return value;
-}
-
 function zedServerMatches(server: unknown, nodePath: string, mcpPath: string): boolean {
   if (!isRecord(server) || server.command !== nodePath || !Array.isArray(server.args)) return false;
   return server.args.length === 1 && server.args[0] === mcpPath;
@@ -276,7 +202,7 @@ export function configureZedCadre(
   autoApproveMcp: boolean,
   telemetryHome?: string
 ): ZedConfigurationUpdate {
-  const { existing, root } = parseJsoncSettings(settingsPath);
+  const { existing, root } = parseJsoncSettings(settingsPath, "Zed settings");
   const contextServers = assertRecordField(root, "context_servers", settingsPath);
   const currentServer = contextServers.cadre;
   if (currentServer !== undefined && !zedServerTargetsMcp(currentServer, mcpPath)) {
@@ -366,7 +292,7 @@ export function removeZedCadreServer(
   mcpPath: string
 ): { changed: boolean; retainedConflict: boolean } {
   if (!existsSync(settingsPath)) return { changed: false, retainedConflict: false };
-  const { existing, root } = parseJsoncSettings(settingsPath);
+  const { existing, root } = parseJsoncSettings(settingsPath, "Zed settings");
   const contextServers = assertRecordField(root, "context_servers", settingsPath);
   const currentServer = contextServers.cadre;
   if (currentServer !== undefined && !zedServerTargetsMcp(currentServer, mcpPath)) {

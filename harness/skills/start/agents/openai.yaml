@@ -1,4 +1,4 @@
 interface:
   display_name: "Cadre: Start"
-  short_description: "Start a bounded change or a planned track"
+  short_description: "Choose Quick or Track based on scope and risk"
   default_prompt: "Use $start to inspect my request and follow the appropriate Cadre workflow."

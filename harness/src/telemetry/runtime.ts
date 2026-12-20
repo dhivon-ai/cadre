@@ -79,7 +79,7 @@ export function operation<T>(name: string, kind: OperationRecord["kind"], run: (
   let ctx: Context;
   try {
     const client = options.client?.name.toLowerCase() ?? "unknown";
-    const family = client.includes("codex") ? "codex" : client.includes("claude") ? "claude" : client.includes("zed") ? "zed" : "unknown";
+    const family = ["codex", "claude", "zed", "antigravity"].find(name => client.includes(name)) ?? "unknown";
     let identity: Attributes = {};
     try { identity = telemetryIdentity(options.projectRoot); } catch { /* Read-only homes remain usable. */ }
     const spanId = id(8);

@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TEMPLATE_SET_VERSION, templateCatalog } from "../src/domain/templates.js";
+import { createAntigravitySkillAdapters } from "./antigravity.js";
 import { createZedSkillAdapters } from "./zed.js";
 
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,6 +69,7 @@ export function packagePluginMarketplace(
     }
   }
   createZedSkillAdapters(pluginRoot);
+  createAntigravitySkillAdapters(pluginRoot);
 
   const codexManifest = readJson<Manifest>(join(sourceRoot, ".codex-plugin", "plugin.json"));
   codexManifest.version = withCachebuster(codexManifest.version, "codex", cachebuster);

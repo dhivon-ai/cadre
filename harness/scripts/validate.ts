@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -7,12 +7,9 @@ import { TEMPLATE_IDS, TEMPLATE_SET_VERSION, templateCatalog } from "../src/doma
 import { createCadreServer } from "../src/mcp/server.js";
 import { CADRE_MCP_TOOL_NAMES, MAX_MCP_TOOL_CATALOG_BYTES } from "../src/mcp/tool-names.js";
 import { CADRE_RUNTIME_VERSION } from "../src/domain/version.js";
+import { CADRE_WORKFLOWS as skills } from "./skill-links.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const skills = [
-  "create", "track", "implement", "review", "revise",
-  "refresh", "revert", "status", "wisp", "start", "quick"
-];
 const errors: string[] = [];
 
 function errorMessage(error: unknown): string {
@@ -70,7 +67,9 @@ for (const entry of ["LICENSE", "NOTICE", "dist/", "skills/", `templates/${TEMPL
 if (packageManifest.dependencies && Object.keys(packageManifest.dependencies).length > 0) {
   errors.push("package: self-contained runtime must not have production dependencies");
 }
-if (!packageManifest.keywords?.includes("zed")) errors.push("package: keywords must include zed");
+for (const client of ["codex", "claude", "zed", "antigravity"]) {
+  if (!packageManifest.keywords?.includes(client)) errors.push(`package: keywords must include ${client}`);
+}
 if (CADRE_MCP_TOOL_NAMES.length !== 21 || new Set(CADRE_MCP_TOOL_NAMES).size !== 21) {
   errors.push("MCP tools: expected 21 unique centralized tool names");
 }
@@ -90,6 +89,14 @@ for (const [name, file] of [["Codex", "codex.json"], ["Claude", "claude.json"]] 
   }
 }
 
+const installedSkills = readdirSync(join(root, "skills"), { withFileTypes: true })
+  .filter(entry => entry.isDirectory()).map(entry => entry.name);
+if (installedSkills.length !== skills.length || skills.some(skill => !installedSkills.includes(skill))) {
+  errors.push("skills: expected only the supported commands in the plugin payload");
+}
+if (!existsSync(join(root, "skills/start/references/bounded-work.md"))) {
+  errors.push("start: missing bounded work procedure");
+}
 for (const skill of skills) {
   const skillPath = join(root, "skills", skill, "SKILL.md");
   const metadataPath = join(root, "skills", skill, "agents", "openai.yaml");
@@ -260,7 +267,7 @@ for (const name of [
 for (const file of [
   "src/mcp/server.ts", "src/domain/templates.ts", "src/domain/init.ts", "src/domain/state.ts",
   "src/domain/plan.ts", "src/domain/execution.ts", "src/domain/worktrees.ts",
-  "scripts/permissions.ts", "scripts/zed.ts", "src/mcp/tool-names.ts",
+  "scripts/permissions.ts", "scripts/zed.ts", "scripts/antigravity.ts", "scripts/install-index.ts", "src/updates.ts", "src/mcp/tool-names.ts",
   "dist/cadre-cli.mjs", "dist/cadre-mcp.mjs"
 ]) {
   if (!existsSync(join(root, file))) errors.push(`runtime: missing ${file}`);
@@ -329,5 +336,5 @@ if (errors.length) {
   process.stderr.write(`${errors.join("\n")}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${skills.length - 1} primary commands and the deprecated quick alias, the three client integrations, typed MCP runtime, and templates.\n`);
+  process.stdout.write(`Validated ${skills.length} commands, the four client integrations, typed MCP runtime, and templates.\n`);
 }

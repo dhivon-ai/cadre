@@ -15,14 +15,14 @@ test("result format recognizes verified clients and falls back conservatively", 
   for (const version of ["1.9.99", "2.0.20", "unknown"]) {
     assert.equal(clientResultFormat({ name: "claude-code", version }), "text");
   }
-  for (const name of ["zed", "unknown", "proxy-for-codex", "claude-desktop"]) {
+  for (const name of ["zed", "antigravity", "unknown", "proxy-for-codex", "claude-desktop"]) {
     assert.equal(clientResultFormat({ name, version: "99.0.0" }), "text");
   }
   assert.equal(clientResultFormat(undefined), "text");
 });
 
 test("initialized client controls schemas and success, error, and template serialization per server", async () => {
-  await Promise.all(["codex_cli_rs", "claude-code", "zed", "unknown"].map(async (name) => {
+  await Promise.all(["codex_cli_rs", "claude-code", "zed", "antigravity", "unknown"].map(async (name) => {
     const server = createCadreServer();
     const client = new Client({ name, version: "2.1.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

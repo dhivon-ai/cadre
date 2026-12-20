@@ -73,7 +73,7 @@ test("published v1 templates remain byte-for-byte immutable", () => {
 
 function childEnvironment(overrides: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
-    Object.entries({ ...process.env, ...overrides, CADRE_TELEMETRY: "0" }).filter((entry): entry is [string, string] => entry[1] != null)
+    Object.entries({ ...process.env, ...overrides, CADRE_UPDATE_CHECK: "0", CADRE_TELEMETRY: "0" }).filter((entry): entry is [string, string] => entry[1] != null)
   );
 }
 
@@ -1662,7 +1662,7 @@ test("approved refresh and revert operations remain valid while interrupted", ()
   assert.match(runState(projectRoot, "validate", true).stderr, /completed refresh requires a refresh commit SHA/);
 });
 
-test("installer prepares a shared three-client payload", async () => {
+test("installer prepares a shared four-client payload", async () => {
   const parent = mkdtempSync(join(tmpdir(), "cadre-install-"));
   const target = join(parent, "cadre");
   execFileSync(process.execPath, [
@@ -1674,7 +1674,7 @@ test("installer prepares a shared three-client payload", async () => {
   assert.ok(existsSync(join(pluginRoot, "skills", "track", "SKILL.md")));
   for (const workflow of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "start", "quick"
+    "refresh", "revert", "status", "wisp", "start"
   ]) {
     const zedSkill = readFileSync(join(pluginRoot, "zed-skills", `cadre-${workflow}`, "SKILL.md"), "utf8");
     assert.match(zedSkill, new RegExp(`^name: cadre-${workflow}$`, "m"));
@@ -1709,7 +1709,7 @@ test("installer prepares a shared three-client payload", async () => {
 
   const client = new Client({ name: "cadre-packaged-test", version: "1.0.0" });
   const transport = new StdioClientTransport({
-    env: { CADRE_TELEMETRY: "0" },
+    env: { CADRE_UPDATE_CHECK: "0", CADRE_TELEMETRY: "0" },
     command: codexServer.command,
     args: codexServer.args,
     cwd: resolve(pluginRoot, codexServer.cwd)
@@ -1970,7 +1970,7 @@ test("compiled MCP starts through a symlinked payload path for native clients", 
   symlinkSync(root, linked, "dir");
   for (const name of ["codex_cli_rs", "claude-code", "zed"]) {
     const client = new Client({ name, version: "2.1.0" });
-    const transport = new StdioClientTransport({ command: process.execPath, env: { CADRE_TELEMETRY: "0" }, args: [join(linked, "dist/cadre-mcp.mjs")] });
+    const transport = new StdioClientTransport({ command: process.execPath, env: { CADRE_UPDATE_CHECK: "0", CADRE_TELEMETRY: "0" }, args: [join(linked, "dist/cadre-mcp.mjs")] });
     try {
       await client.connect(transport, { timeout: 2000 });
       const tools = await client.listTools();
@@ -3026,7 +3026,7 @@ test("compiled MCP presents and normalizes a client-native workflow form", async
   });
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [join(root, "dist", "cadre-mcp.mjs")], env: { CADRE_TELEMETRY: "0" }
+    args: [join(root, "dist", "cadre-mcp.mjs")], env: { CADRE_UPDATE_CHECK: "0", CADRE_TELEMETRY: "0" }
   });
   await client.connect(transport);
   try {
@@ -3055,7 +3055,7 @@ test("compiled MCP presents and normalizes a client-native workflow form", async
 test("plugin namespace is not repeated in skill identities", () => {
   for (const skill of [
     "create", "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "start", "quick"
+    "refresh", "revert", "status", "wisp", "start"
   ]) {
     const body = readFileSync(join(root, "skills", skill, "SKILL.md"), "utf8");
     assert.ok(body.startsWith(`---\nname: ${skill}\n`));
@@ -3066,7 +3066,7 @@ test("plugin namespace is not repeated in skill identities", () => {
 test("every post-create command loads the shared workflow", () => {
   for (const skill of [
     "track", "implement", "review", "revise",
-    "refresh", "revert", "status", "wisp", "start", "quick"
+    "refresh", "revert", "status", "wisp", "start"
   ]) {
     const body = readFileSync(join(root, "skills", skill, "SKILL.md"), "utf8");
     assert.match(body, /\.cadre\/workflow\.md/, `${skill} must load the shared workflow`);

@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { notifyIfNewer } from "../src/update-notice.js";
+import { listClients, runUpdate } from "./update.js";
 import { runInstall } from "./install.js";
 import { runUninstall } from "./uninstall.js";
 import { TEMPLATE_IDS, templateCatalog } from "../src/domain/templates.js";
@@ -14,14 +16,18 @@ function usage(): string {
     "Cadre CLI",
     "",
     "Usage:",
-    "  cadre-ai install [--target auto|codex|claude|zed|all] [--scope user] [--dry-run] [--replace-marketplace] [--telemetry on|off]",
-    "  cadre-ai uninstall [--target codex|claude|zed|all] [--scope user] [--dry-run]",
+    "  cadre-ai install [--target auto|codex|claude|zed|antigravity|all] [--scope user] [--dry-run] [--replace-marketplace] [--telemetry on|off]",
+    "  cadre-ai uninstall [--target codex|claude|zed|antigravity|all] [--scope user] [--dry-run]",
+    "  cadre-ai list [--json] [--home PATH]",
+    "  cadre-ai update [--check | --local] [--home PATH]",
     "  cadre-ai doctor",
     "  cadre-ai telemetry status|enable|disable",
     "  cadre-ai telemetry configure --dsn <DSN>|--default-dsn",
     "  cadre-ai --version",
     "  cadre-ai help",
     "",
+    "Update checks run daily during use. Set CADRE_UPDATE_CHECK=0 to disable them.",
+    "Use update --check to check npm or update --local to refresh older clients offline.",
     "Telemetry-capable builds default ON: timings, sanitized errors, versions, counts and random IDs.",
     "No source, prompts, file contents, names, paths or raw MCP data are sent.",
     "Disable: cadre-ai telemetry disable, CADRE_TELEMETRY=0, or DO_NOT_TRACK=1.",
@@ -70,8 +76,10 @@ function runDoctor(): number {
   return 0;
 }
 
-export function runCli(args: string[]): number {
+export async function runCli(args: string[]): Promise<number> {
   const command = args[0] ?? "help";
+  if (command === "update") return runUpdate(args.slice(1));
+  if (command === "list") return listClients(args.slice(1));
   if (command === "install") return runInstall(args.slice(1));
   if (command === "uninstall" || command === "remove") {
     if (args.includes("--dry-run")) return runUninstall(args.slice(1));
@@ -93,7 +101,12 @@ export function runCli(args: string[]): number {
 }
 
 try {
-  process.exitCode = runCli(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  process.exitCode = await runCli(args);
+  if (process.exitCode === 0 && (args[0] === "doctor" || args[0] === "list" && !args.includes("--json")
+    || args[0] === "install" && !args.includes("--dry-run") && !args.includes("--prepare-only"))) {
+    await notifyIfNewer();
+  }
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;

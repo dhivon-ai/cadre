@@ -1,6 +1,6 @@
 import { spawnSync } from "../src/telemetry/process.js";
 
-export const CLIENTS = ["codex", "claude", "zed"] as const;
+export const CLIENTS = ["codex", "claude", "zed", "antigravity"] as const;
 export type ClientName = typeof CLIENTS[number];
 
 export function commandExists(command: string): boolean {

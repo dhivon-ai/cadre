@@ -1,4 +1,4 @@
-# Bounded work
+# Bounded work in Start
 
 Read `.cadre/workflow.md` first. When resuming, inspect the existing checkpoint and pending operation first, preserve its original intent, ID, baseline, and approval, and continue at its recorded step. Quick requires an initialized, healthy project that has adopted the quick contract through create or an approved refresh. `QUICK_REFRESH_REQUIRED` means propose that one-time refresh; never silently edit policy or version labels. This workflow does not apply to the Cadre harness repository itself unless testing an explicitly requested fixture.
 
@@ -6,7 +6,7 @@ Read `.cadre/workflow.md` first. When resuming, inspect the existing checkpoint 
 
 A clear request authorizes reversible product edits. Ask a short scope question before editing only when inspection reveals a material choice or wider consequence. Use impact and verification to judge size, not a line-count threshold. One bounded feature can qualify; migrations, coordinated phases, and changes to an active track's approved requirements need track or revise.
 
-Call `project_status` with `view: "project"`. Stop on invalid state, unresolved operations, stale memory, or conflicting work. Inspect affected active-track scope and require a quiescent worker boundary; quick v1 does not run beside active Cadre workers. Status includes unconsolidated quick records and staged intent separately from tracks; inspect further quickCursor pages only when relevant, independently of track cursors. Archived records contribute to counts without listing their history.
+Use the current Start result from `project_status` with `view: "project"`. Fetch it again if the project has changed. Stop on invalid state, unresolved operations, stale memory, or conflicting work. Inspect affected active-track scope and require a quiescent worker boundary; quick v1 does not run beside active Cadre workers. Status includes unconsolidated quick records and staged intent separately from tracks; inspect further quickCursor pages only when relevant, independently of track cursors. Archived records contribute to counts without listing their history.
 
 Read `context_read` with `scope: "project"`, without trackId. Consume every page and require `contextReady`. Default context contains no quick history. Use a focused `quickSearch: {query, paths, limit}` (query or paths required, default 5 hits, maximum 10) and the pattern index to select relevant `quickIds` and `patternIds`, then start a new read with those selections. Search includes archived records; never drain its optional nextSearchCursor pages automatically. Reuse a retainedContextToken only while its source text remains available, with unchanged scope/selections across continuation pages; clear it after context loss. Quick outcomes are historical evidence, not authority overriding requirements. Read relevant code, callers, tests, and repository instructions separately.
 
