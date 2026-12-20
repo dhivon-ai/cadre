@@ -65,7 +65,7 @@ try {
       execFileSync(node, ["--import",hook,join(pkg,"dist/cadre-cli.mjs"),"telemetry","disable"], {env:{...env,CADRE_TELEMETRY:"0"},stdio:"pipe"});
       assert.equal(readFileSync(log,"utf8"), "");
       const client = new Client({name:"codex",version:"1.0.0"});
-      const transport = new StdioClientTransport({command:node,args:["--import",hook,join(pkg,"dist/cadre-mcp.mjs")],env:Object.fromEntries(Object.entries({...env,CADRE_TELEMETRY:"0"}).filter((entry):entry is [string,string]=>entry[1]!==undefined)),stderr:"pipe"});
+      const transport = new StdioClientTransport({command:node,args:["--import",hook,join(pkg,"dist/cadre-mcp.mjs")],env:Object.fromEntries(Object.entries({...env,CADRE_UPDATE_CHECK:"0",CADRE_TELEMETRY:"0"}).filter((entry):entry is [string,string]=>entry[1]!==undefined)),stderr:"pipe"});
       let stderr=""; transport.stderr?.on("data",(chunk:Buffer)=>{stderr+=chunk.toString();});
       await client.connect(transport); assert.equal((await client.listTools()).tools.length,21); await client.close();
       assert.match(stderr,/Cadre telemetry is OFF/); assert.equal(readFileSync(log,"utf8"),"");

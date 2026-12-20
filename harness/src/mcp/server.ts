@@ -42,6 +42,7 @@ import {
   TEMPLATE_SET_VERSION,
   templateCatalog
 } from "../domain/templates.js";
+import { scheduleUpdateChecks } from "../update-notice.js";
 import { CADRE_RUNTIME_VERSION } from "../domain/version.js";
 import { parsePlan, parsePlanContent, validatePlanGraph } from "../domain/plan.js";
 import {
@@ -295,7 +296,7 @@ const PLAN_VALIDATION_STATUSES = [
 ] as const;
 const MAX_DRAFT_PLAN_CHARACTERS = 256 * 1024;
 
-export function createCadreServer(): McpServer {
+export function createCadreServer(takeNotice?: () => string | undefined): McpServer {
   const { result, failure, templateResult } = createResultFormatter(() => clientResultFormat(server.server.getClientVersion()));
   const proposalTokens = new ProposalTokenStore();
   function proposalResult<T extends object & { digest: string }>(kind: string, input: unknown, value: T) {
@@ -357,6 +358,10 @@ export function createCadreServer(): McpServer {
         const payload = response.structuredContent
           ?? JSON.parse((response.content.at(-1) as { text: string }).text);
         phase("response.validate", () => CADRE_MCP_OUTPUT_SCHEMAS[name as keyof typeof CADRE_MCP_OUTPUT_SCHEMAS].parse(payload));
+        if (name === CADRE_MCP_TOOLS.projectStatus) {
+          const notice = takeNotice?.();
+          if (notice) response.content.unshift({ type: "text", text: notice });
+        }
       }
       return response;
       }, { projectRoot: typeof request.projectRoot === "string" ? request.projectRoot : undefined,
@@ -1227,9 +1232,15 @@ export function createCadreServer(): McpServer {
 export async function runCadreServer(): Promise<void> {
   startTelemetry();
   await operation("startup", "startup", async () => {
-    const server = createCadreServer();
+    let pendingNotice: string | undefined;
+    const server = createCadreServer(() => {
+      const notice = pendingNotice;
+      pendingNotice = undefined;
+      return notice;
+    });
+    const stopChecks = scheduleUpdateChecks(message => { pendingNotice = message; });
     const closeTelemetry = async () => { await flushTelemetry(); stopTelemetry(); };
-    server.server.onclose = () => { void closeTelemetry(); };
+    server.server.onclose = () => { stopChecks(); void closeTelemetry(); };
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
       process.once(signal, () => { void closeTelemetry().finally(() => process.exit(code)); });
     }
