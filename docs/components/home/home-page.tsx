@@ -10,21 +10,21 @@ const tasks = [
   {
     title: "Install for your client",
     description:
-      "Connect Codex, Claude Code, or Zed. Reload, verify, and create your project context.",
+      "Set up Codex, Claude Code, Zed Agent, or Antigravity.",
     href: "/getting-started",
     action: "Install Cadre",
   },
   {
     title: "Make a bounded change",
     description:
-      "Give Start a small fix, test, or documentation change to verify through Quick.",
+      "Ask Start to fix a link or add a test. Review the verified change in one approval.",
     href: "/quickstart#choose-your-first-workflow",
     action: "Try Start",
   },
   {
     title: "Plan a feature",
     description:
-      "Approve a specification and dependency plan, then implement and review the work.",
+      "Approve the spec and plan together. Complex changes include a design.",
     href: "/quickstart#2-create-a-feature-or-bug-track",
     action: "Start a track",
   },
@@ -45,7 +45,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="site-width grid items-center gap-14 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20 lg:py-24">
           <div>
             <p className="mb-6 text-sm font-semibold text-cadre-teal">
-              Spec-driven AI workflows · Dhivon Cadre
+              Dhivon Cadre 4.5.0 · Spec-driven AI workflows
             </p>
             <h1 className="max-w-3xl text-[clamp(3.25rem,6.3vw,5.5rem)] leading-[1.08] font-[750] tracking-[-0.045em]">
               Measure twice,
@@ -53,8 +53,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
               code once.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground">
-              Turn approved intent into verified, resumable work. Cadre brings
-              project context, plans, and review to Codex, Claude Code, and Zed.
+              Describe your change to Start. It checks existing work and chooses Quick mode for a bounded fix or Track mode for a plan. Continue in Codex, Claude Code, Zed, or Antigravity.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Button
@@ -76,9 +75,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             </p>
             <Link
               className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
-              href="/release-notes#440---2026-12-03"
+              href="/release-notes#450---2026-12-20"
             >
-              What’s new in Cadre 4.4.0
+              What’s new in 4.5.0
               <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
@@ -88,35 +87,33 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="border-t" aria-labelledby="pending-decisions-title">
           <div className="site-width py-12 lg:py-16">
             <p className="mb-3 text-sm font-semibold text-cadre-teal">
-              Cadre 4.4.0
+              {process.env.NODE_ENV === "development" ? "Local preview · Cadre 4.5.0" : "New in Cadre 4.5.0"}
             </p>
             <h2
               id="pending-decisions-title"
               className="text-3xl font-semibold tracking-tight"
             >
-              Test an idea with an experiment track.
+              Keep Cadre current across your clients.
             </h2>
             <p className="mt-4 max-w-3xl leading-7 text-muted-foreground">
-              Use Start to propose an experiment. Before implementation, agree on
-              what to measure and how to withdraw the change. Review the results
-              before deciding whether to keep it.
+              Cadre checks npm daily while you work and alerts you only when a newer version is available. You choose when to upgrade. Cadre then refreshes the skills and MCP server for the clients you still have installed.
             </p>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {[
                 [
-                  "Plan the experiment",
-                  "Write the hypothesis, measurement method, and decision criteria into the experiment spec.",
-                  "/workflows#experiment-tracks",
+                  "Install for Antigravity",
+                  "Install at user scope, check the MCP connection, and open a conversation with /cadre-start.",
+                  "/getting-started#antigravity",
                 ],
                 [
-                  "Promote the result",
-                  "Use Revise to create a feature track that other work can depend on.",
-                  "/workflow-reference#revise",
+                  "Check your installations",
+                  "Run cadre-ai list to see which clients are installed, uninstalled, or untracked.",
+                  "/getting-started#update",
                 ],
                 [
-                  "Withdraw the change",
-                  "Use Revert to create a bug track that follows the withdrawal plan.",
-                  "/workflow-reference#revert",
+                  "Update installed clients",
+                  "Run cadre-ai update to install a newer release and refresh older integrations.",
+                  "/release-notes#450---2026-12-20",
                 ],
               ].map(([title, description, href]) => (
                 <div key={href} className="border-t pt-5">
@@ -189,8 +186,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                 your task.
               </h2>
               <p className="mt-6 max-w-sm text-lg leading-8 text-muted-foreground">
-                One shared workflow model across three coding clients. Choose
-                the path that fits the work.
+                Use Start for a new request or a checkpoint. Ask for Track directly when you want a plan.
               </p>
             </div>
             <div>
@@ -238,7 +234,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
                 client supplies the model; Cadre supplies the workflow.
               </p>
               <p className="mt-4 leading-7 text-muted-foreground">
-                Cadre 4.4.0 adds experiment tracks in all three clients.
+                Cadre 4.4.0 introduced experiment tracks for ideas you want to build and measure.
                 New projects include them. Existing projects can adopt them
                 through an approved Refresh.
               </p>

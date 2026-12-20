@@ -1,6 +1,6 @@
 ---
 title: Workflow Reference
-description: Invocation, eligibility, mutations, and terminal outcomes for the ten primary Cadre commands and the deprecated Quick alias.
+description: Invocation, eligibility, mutations, and outcomes for the ten Cadre commands, including both Start modes.
 section: Reference
 order: 200
 ---
@@ -8,7 +8,7 @@ order: 200
 # Workflow Reference
 
 Invoke a skill as `$cadre:<name>` in Codex, `/cadre:<name>` in Claude Code, or
-`/cadre-<name>` in the Zed Agent.
+`/cadre-<name>` in Zed Agent or [Antigravity](/getting-started#antigravity).
 
 ## create
 
@@ -40,20 +40,22 @@ focused question only when the answer changes the route or the work.
 | Request using the same command | Result |
 |---|---|
 | `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
-| `/cadre:start Migrate stored project IDs and update all consumers` | Track prepares the specification, migration design on v9, and phased plan for approval before implementation. |
+| `/cadre:start Plan a track to apply our existing table layout to the reports page` | Simple Track prepares a spec and plan. The spec explains the approach. No separate design file is needed. |
+| `/cadre:start Migrate stored project IDs and update all consumers` | Complex Track includes `design.md` with the spec and phased plan for approval before implementation. |
 
 Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed. The selected workflow continues in the same conversation.
+`/cadre-start` in Zed or Antigravity. The selected workflow continues in the same conversation.
 Direct Track selects planning even for a small change.
 
 When wording such as "can we try…" or "let's try…"
 suggests an experiment and intent is unclear, Start asks whether the work is an
 experiment or a decided feature.
 
-## quick
+### Quick mode
 
-Direct `quick` is deprecated in 4.3.0 and remains available in 4.4.0. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
-change, test, or small feature. A clear request authorizes reversible edits;
+Start handles this mode internally. Use the same Start command to resume an
+interrupted change. A bounded fix, refactor, documentation change, test, or
+small feature qualifies when it is reversible and verifiable locally. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
 one final approval. One local commit includes code, the immutable outcome

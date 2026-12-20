@@ -1,16 +1,16 @@
 ---
 title: Workflow Guide
 navTitle: Workflows
-description: When and how to use Cadre’s primary commands and the Quick compatibility alias.
+description: Use Start to choose between a bounded fix and a planned track, then implement, review and maintain the result.
 section: Deliver and maintain
 order: 60
 ---
 
 # Workflow Guide
 
-Cadre exposes ten primary commands plus the temporary Quick alias in all supported clients. In Codex use
-`$cadre:<skill>`; in Claude Code use `/cadre:<skill>`; in the Zed Agent use
-`/cadre-<skill>`.
+[Cadre 4.5.0](/release-notes#450---2026-12-20) has ten commands. Use
+`$cadre:<skill>` in Codex, `/cadre:<skill>` in Claude Code, and
+`/cadre-<skill>` in Zed or Antigravity. Start handles both delivery modes.
 
 ## create
 
@@ -41,20 +41,22 @@ focused question only when the answer changes the route or the work.
 | Request using the same command | Result |
 |---|---|
 | `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
-| `/cadre:start Migrate stored project IDs and update all consumers` | Track prepares the specification, migration design on v9, and phased plan for approval before implementation. |
+| `/cadre:start Plan a track to apply our existing table layout to the reports page` | Simple Track prepares a spec and plan. The spec explains the approach. No separate design file is needed. |
+| `/cadre:start Migrate stored project IDs and update all consumers` | Complex Track includes `design.md` with the spec and phased plan for approval before implementation. |
 
 Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed. The selected workflow continues in the same conversation.
+`/cadre-start` in Zed or Antigravity. The selected workflow continues in the same conversation.
 Direct Track selects planning even for a small change.
 
 When wording such as "can we try…", "is it possible to…",
 or "let's try…" suggests an [experiment](#experiment-tracks) and the intent is
 unclear, Start asks whether the work is an experiment or a decided feature.
 
-## quick
+### Quick mode
 
-Direct `quick` is deprecated in 4.3.0 and remains available in 4.4.0. It shows one notice and continues. Start selects this procedure silently for one bounded, locally verifiable fix, refactor, documentation
-change, test, or small feature. A clear request authorizes reversible edits;
+Start handles this mode internally. Use the same Start command to resume an
+interrupted change. A bounded fix, refactor, documentation change, test, or
+small feature qualifies when it is reversible and verifiable locally. A clear request authorizes reversible edits;
 material choices or wider consequences get a scope discussion first. Quick
 reads relevant project context, verifies and reviews the change, and asks for
 one final approval. One local commit includes code, the immutable outcome
@@ -256,7 +258,7 @@ Use the Wisp findings as context for a new Start request.
 
 ## Experiment tracks
 
-Cadre 4.4.0 adds experiment tracks. They require template set v11 and the experiments section of the
+Cadre 4.4.0 introduced experiment tracks. They require template set v11 and the experiments section of the
 approved `workflow.md`. Existing projects adopt them through an approved
 [Refresh](#refresh); version labels alone do not enable them. v5–v10 projects keep
 working unchanged.

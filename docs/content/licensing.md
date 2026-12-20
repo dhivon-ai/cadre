@@ -24,7 +24,7 @@ Copyright 2026 Dhivon AI. Third-party components retain their respective license
 |---|---|
 | Source repository | `LICENSE` and `NOTICE` |
 | npm package | `LICENSE` and `NOTICE` at the package root |
-| Codex, Claude Code, and Zed shared payload | The same files under `plugins/cadre/` |
+| Shared payload for Codex, Claude Code, Zed and Antigravity | The same files under `plugins/cadre/` |
 | Documentation website | The downloadable license and notices linked above |
 
 ## Website font

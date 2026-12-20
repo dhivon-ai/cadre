@@ -59,7 +59,7 @@ for (const route of ["/", ...slugs.map((slug) => `/${slug}/`)]) {
   check(oneMeta("og:site_name") === "Dhivon Cadre", `${route}: incorrect brand`)
   check(oneMeta("og:image:width") === "1200" && oneMeta("og:image:height") === "630", `${route}: incorrect social image dimensions`)
   check(oneMeta("theme-color") === "#ffffff", `${route}: incorrect theme color`)
-  if (route === "/") check(title[0] === "Dhivon AI: Cadre - Spec-driven AI workflows for Codex, Claude Code and Zed.", "Homepage title differs from approved title")
+  if (route === "/") check(title[0] === "Dhivon AI: Cadre - Spec-driven AI workflows for Codex, Claude Code, Zed and Antigravity.", "Homepage title differs from approved title")
   for (const key of ["og:image", "twitter:image"]) {
     const image = oneMeta(key)
     check(image === absolute("/brand/cadre-social.png"), `${route}: missing canonical share image`)

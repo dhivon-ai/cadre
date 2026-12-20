@@ -35,7 +35,7 @@ Every file under active `templates/v11/` is registered as an immutable MCP resou
 cadre://templates/v11/<logical-id>
 ```
 
-Cadre 4.4.0 packages v11. Template sets v1–v10 remain in source history. Existing schema-2 projects on v5–v10 remain supported and can adopt experiments through an approved Refresh. The internal
+Cadre 4.5.0 packages v11. Template sets v1–v10 remain in source history. Existing schema-2 projects on v5–v10 remain supported and can adopt experiments through an approved Refresh. The internal
 catalog records provider paths, but public descriptors expose logical ID, URI,
 eventual artifact path, media type, and SHA-256 hash. Template content appears once: inside structured template descriptors for
 recognized structured clients, or as embedded resources/text blocks for text
@@ -72,10 +72,14 @@ The complete tool-by-tool contract is in [MCP Reference](mcp-reference.md).
 The server selects a single result representation from the MCP initialization
 client name and version. Recognized Codex names (`codex`, `codex_cli_rs`,
 `codex-mcp-client`, `codex_desktop`) and `claude-code` version 2.0.21+ receive
-`structuredContent` with `content: []`. Zed, older Claude Code, and unidentified
+`structuredContent` with an ordinarily empty `content` array. Zed, Antigravity, older Claude Code, and unidentified
 clients receive compact JSON text without a structured duplicate. Unknown or
 proxy client identities deliberately use the text fallback; MCP has no standard
 client capability for structured result consumption.
+
+A pending update notice appears once as a leading
+text block on a successful `project_status` response. Read `structuredContent`
+when present. Otherwise parse the final JSON text block.
 
 All 21 tools advertise output schemas to structured clients. Text clients do not
 receive output schemas, since MCP requires structured content when a schema is
@@ -97,7 +101,7 @@ task, execution, batch, commit, digest, and timestamp formats are constrained at
 the tool boundary. Output schemas use Node-18-compatible object roots that
 advertise the complete stable field superset; server-side refinements still
 require each emitted value to match one exact success or structured-error
-variant. Cadre 4.4.0 allows 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
+variant. Cadre 4.5.0 allows 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
 
 ## Adaptive Command Contract
 

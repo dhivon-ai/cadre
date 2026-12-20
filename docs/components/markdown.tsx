@@ -11,6 +11,11 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 // Keep inbound links to the preview guides working after their release headings change.
 const previousHeadingIds: Record<string, string> = {
+  "450---2026-12-20": "unreleased",
+  antigravity: "antigravity-in-the-next-release",
+  "upgrading-from-440": "published-440",
+  "managing-installed-clients": "next-release",
+  "quick-mode": "quick",
   "440---2026-12-03": "unreleased--experiment-tracks",
   "430---2026-12-03": "unreleased--decisions-design-and-technical-autopilot",
   "cadre-430": "pending-release-decisions-and-design",
@@ -32,6 +37,12 @@ export function Markdown({ content }: { content: string }) {
               {id && previousHeadingIds[id] && <span id={previousHeadingIds[id]} />}
               {children}
             </h2>
+          ),
+          h3: ({ id, children }) => (
+            <h3 id={id}>
+              {id && previousHeadingIds[id] && <span id={previousHeadingIds[id]} />}
+              {children}
+            </h3>
           ),
           a: ({ href = "", children }) => {
             if (href.startsWith("http")) {
@@ -84,15 +95,19 @@ function parseClientCommands(code: string) {
   const codexMarker = lines.findIndex((line) => line.trim() === "# Codex")
   const claudeMarker = lines.findIndex((line) => line.trim() === "# Claude Code")
   const zedMarker = lines.findIndex((line) => line.trim() === "# Zed Agent")
+  const antigravityMarker = lines.findIndex((line) => line.trim() === "# Antigravity")
 
   if (codexMarker >= 0 && claudeMarker > codexMarker) {
     const codex = trimBlankLines(lines.slice(codexMarker + 1, claudeMarker)).join("\n")
     const claudeEnd = zedMarker > claudeMarker ? zedMarker : lines.length
     const claude = trimBlankLines(lines.slice(claudeMarker + 1, claudeEnd)).join("\n")
     const zed = zedMarker > claudeMarker
-      ? trimBlankLines(lines.slice(zedMarker + 1)).join("\n")
+      ? trimBlankLines(lines.slice(zedMarker + 1, antigravityMarker > zedMarker ? antigravityMarker : undefined)).join("\n")
       : ""
-    return codex && claude ? { codex, claude, ...(zed ? { zed } : {}) } : null
+    const antigravity = antigravityMarker > zedMarker && zedMarker > claudeMarker
+      ? trimBlankLines(lines.slice(antigravityMarker + 1)).join("\n")
+      : undefined
+    return codex && claude ? { codex, claude, zed, antigravity } : null
   }
 
   const commands = lines.map((line) => line.trim()).filter(Boolean)

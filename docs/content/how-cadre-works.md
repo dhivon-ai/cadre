@@ -18,14 +18,18 @@ The installed `cadre@cadre` plugin contains:
 
 ```text
 skills/                  # create, track, implement, review, revise,
-                         # start, refresh, revert, status, wisp, plus the deprecated quick alias
+                         # start, refresh, revert, status, wisp
+skills/start/references/ # bounded-work instructions used by Start
 zed-skills/              # generated cadre-* adapters for native Zed Agent
+antigravity-skills/      # generated cadre-* adapters for Antigravity
 agents/                  # Claude phase and task worker definitions
 dist/cadre-mcp.mjs       # self-contained stdio MCP runtime
 templates/v11/            # active project, track, experiment, and styleguide templates
 .codex-plugin/           # Codex manifest
 .claude-plugin/          # Claude manifest
 ```
+
+The [installer](/getting-started#update) stores its installation index and update cache in the user’s Cadre home. Client upgrades replace installed code without changing approved project policy.
 
 The target repository receives none of that runtime. It receives approved
 mutable state under `.cadre/`.

@@ -105,7 +105,7 @@ current `cadre-ai install --check` option.
 
 Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
 installation and on MCP startup. Disable before installing with
-`cadre-ai install --target all --telemetry off`, or use
+`cadre-ai install --telemetry off`, or use
 `cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
 and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
 identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.

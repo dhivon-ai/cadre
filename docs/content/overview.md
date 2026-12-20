@@ -9,8 +9,10 @@ order: 10
 # Documentation
 
 Cadre, a product of Dhivon AI, brings approved project context and resumable
-workflows to Codex, Claude Code, and Zed. Start with installation, then use
-Start to route a change to Quick or Track. Your repository keeps approved state in `.cadre/`.
+workflows to Codex, Claude Code, Zed, and Antigravity. Describe the change to **Start**.
+It checks existing work, chooses a delivery mode, and keeps approved state in `.cadre/`.
+
+> [Cadre 4.5.0](/release-notes#450---2026-12-20) brings ten commands to all four clients. Use `cadre-ai list` to see your installations and `cadre-ai update` to upgrade them together.
 
 ## Start Here
 
@@ -31,8 +33,7 @@ Start to route a change to Quick or Track. Your repository keeps approved state 
 
 ## Lifecycle
 
-Start with approved context. Describe the change to Start. It routes coordinated work to Track and a bounded change to Quick. Verify the result and approve completion. Bring the
-learning together through Refresh.
+Create establishes the project context. Start selects Quick mode for a bounded change or Track mode for planned work. Simple tracks use a spec and plan. Complex tracks include a design in the same approval. After delivery, Refresh consolidates the learning.
 
 [Follow the first-workflow walkthrough](/quickstart) or consult the
 [workflow reference](/workflow-reference) for lifecycle rules.
@@ -61,7 +62,7 @@ is undecided. Nothing may depend on it; a later track promotes or withdraws it.
 
 ## Cadre 4.3.0
 
-Start routes new work before editing. Direct Quick is a deprecated alias in 4.4.0.
+Start routes new work before editing and resumes existing checkpoints.
 The v9 contract adds implementation clarification, conditional track design, and opt-in technical Autopilot.
 [Read the decisions and design guide](/decisions-and-design) for examples,
 approval boundaries, Refresh adoption, and context-cost limits.

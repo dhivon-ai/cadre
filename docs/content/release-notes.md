@@ -1,11 +1,51 @@
 ---
 title: Release Notes
-description: Cadre release notes, upgrade guidance, experiment tracks in 4.4.0, and Start, implementation clarification, conditional design, technical Autopilot, and Zed integration fixes.
+description: What changed in Cadre 4.5.0, how to upgrade from 4.4.0, and release history for earlier versions.
 section: Reference
 order: 230
 ---
 
 # Release Notes
+
+## 4.5.0 - 2026-12-20
+
+Cadre 4.5.0 adds Antigravity, keeps installed clients in sync when you upgrade, and brings Quick mode into Start. All four clients use the same ten commands.
+
+### Your first upgrade to 4.5.0
+
+Before npm publication, use the [source checkout](/getting-started#install-from-a-source-checkout). Once published, upgrade through npm. The 4.4.0 CLI does not have an update command.
+
+```bash
+npm install -g cadre-ai@4.5.0
+cadre-ai list
+```
+
+Check the list before adding a client. [Reload each updated client](/getting-started#reload-the-client). The 21 MCP tools, template set v11 and schema-2 project format are unchanged. Existing 4.4.0 projects need no Refresh to use this release.
+
+### Start owns bounded work
+
+The standalone Quick command has been removed. Use **Start** for new requests and interrupted Quick changes. Your existing checkpoints, receipts, records and archived outcomes still work. No project migration is needed for this change.
+
+| What you ask for | What Start does |
+|---|---|
+| Fix and verify a broken README link | Quick mode records a baseline, checks the fix and asks for one final approval. No track or design file is created. |
+| Plan a small change that follows an existing pattern | Track mode prepares a specification and plan, with the approach in the spec. |
+| Migrate stored data and update several services | Track mode includes a design with the spec and plan in the same approval. |
+
+An explicit Track request always selects planning for new work. Existing checkpoints take priority. [See how Start chooses a mode](/workflows#start).
+
+### Antigravity joins the supported clients
+
+The Antigravity App and CLI share user-scoped skills and a stdio MCP server. Use `cadre-ai install --target antigravity` to add the client, then check `/skills` and `/mcp` in a new conversation. Zed and Antigravity use the same command spelling, such as `/cadre-start`. All four clients receive ten commands. Reinstalling removes only retired links owned by Cadre.
+
+### Check and update installed clients
+
+1. Run `cadre-ai list` to see which integrations the installer tracks. Use `cadre-ai list --json` for scripts. The first run can recognize older default-marketplace installations.
+2. Run `cadre-ai update --check` to check immediately. Automatic checks run daily during use. Equal or newer local versions produce no notice.
+3. Run `cadre-ai update` to upgrade. Cadre reinstalls the skills and server for older, active integrations. It preserves marketplace paths and prompt settings and skips removed clients.
+4. Reload the updated clients. If npm scripts were disabled or a refresh failed, use `cadre-ai update --local` after resolving the issue.
+
+Checking alone installs nothing. See [installation and update settings](/getting-started#update) for privacy, opt-out and recovery details, or read the [package changelog](https://github.com/dhivon-ai/cadre/blob/main/harness/CHANGELOG.md).
 
 ## 4.4.0 - 2026-12-03
 

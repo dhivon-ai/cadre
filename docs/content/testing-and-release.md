@@ -8,7 +8,7 @@ order: 180
 # Testing And Release
 
 Release validation covers TypeScript, runtime behavior, skill/template/package
-integrity, the npm payload, all three native clients, and the public docs.
+integrity, the npm payload, all four client integrations, and the public docs.
 
 ## Harness Checks
 
@@ -87,6 +87,8 @@ node harness/dist/cadre-cli.mjs install --target all --scope user
 codex plugin list --json
 claude plugin list --json
 zed --version
+agy mcp list
+node harness/dist/cadre-cli.mjs list
 ```
 
 Verify:
@@ -97,9 +99,11 @@ Verify:
 - Claude launches `${CLAUDE_PLUGIN_ROOT}/dist/cadre-mcp.mjs`;
 - Codex has the plugin-scoped MCP approval mode;
 - Claude has both the `cadre` enabled server and `mcp__cadre__*` allow rule;
-- Zed Agent has ten primary global `cadre-*` skills plus the deprecated Quick alias, an active Cadre context server, and exact
+- Zed Agent has ten global `cadre-*` skills, an active Cadre context server, and exact
   `mcp:cadre:<tool>` allow entries;
-- new Codex and Zed sessions plus a reloaded Claude session discover the ten primary commands and the temporary Quick alias.
+- Antigravity lists the enabled stdio server and ten skills, with exact CLI tool permissions by default.
+- Fresh sessions discover ten commands. Start can deliver a bounded fix without a track, plan a simple track without design, and include design for a migration.
+- Use a local registry fixture to check upgrade notices, equal and higher version silence, and selective refresh after removing a client. Confirm that prompt preferences and custom skills survive.
 
 There is no current `install --check` mode. Native listing and a real skill/MCP
 smoke test are the verification path. Zed has no plugin-list CLI, so verify its
@@ -146,7 +150,7 @@ receipts had exactly one verified commit and historical evidence was preserved.
 
 The native workflow test used Autonomous approval and sequential execution with
 synthetic fixture approvals. It did not change global installations and does not
-replace the three-client installer/discovery/activation gate above. The detailed
+replace the current installer, discovery and activation checks above. The detailed
 record is `docs/development/cadre-4.0.0-native-flow.md` in the source repository.
 Final 4.0.0 user-scope installation and activation passed for all three clients.
 Codex completed a fresh read-only status smoke test; Claude reported a connected
@@ -156,13 +160,13 @@ See `docs/development/cadre-4.0.0-release.md` for the release validation record.
 
 ## Release Sequence
 
-1. Update runtime, package, and both plugin manifest versions together; Zed
+1. Update runtime, package, and both plugin manifest versions together. Zed and Antigravity
    adapters inherit the package version from the shared payload.
 2. Update docs package version and release notes.
 3. Install with the locked workspace dependencies.
 4. Run harness check, tests, validation, and package inspection.
 5. Run the complete docs check.
-6. Validate local-build installation against Codex, Claude, and Zed.
+6. Validate local-build installation against Codex, Claude, Zed and Antigravity.
 7. Stop and fix any installer, listing, discovery, MCP, permission, or version
    mismatch before creating or publishing the release.
 
@@ -174,7 +178,7 @@ user authorization; local validation does not imply it.
 
 The `release.yml` workflow publishes only a published, non-prerelease GitHub
 release to npm's `latest` channel. A tag push alone does not publish. Prepare
-4.4.0 locally first; creating a tag, pushing, publishing a GitHub release, and
+the release candidate locally first. Creating a tag, pushing, publishing a GitHub release, and
 publishing to npm require explicit authorization.
 
 For `cadre-ai`, configure the GitHub Actions trusted publisher with organization
@@ -194,9 +198,9 @@ a real DSN or embed it in workflow YAML.
 
 For telemetry-enabled releases, configure the Actions secret `SENTRY_AUTH_TOKEN` with Sentry's `org:ci` scope and set `SENTRY_ORG` and `SENTRY_PROJECT` to the destination slugs. The release job uploads the CLI and MCP source maps from its private staging directory and waits for processing before publishing the matching tarball. Source maps stay outside the npm package.
 
-- Keep the runtime, harness/docs packages, and both plugin manifests at `4.4.0`.
-  Complete the release gates and use the prepared 4.4.0 release notes.
-- Use `release-4.4.0` for the stable release tag after authorization. The tag's
+- Keep the runtime, harness/docs packages, and both plugin manifests at the same new version.
+  Complete the release checks and prepare release notes.
+- Use `release-<version>` for the stable release tag after authorization. The tag's
   version must exactly match the package; prerelease versions are rejected.
 - The workflow checks the tag/version pair, runs harness checks, tests and
   package validation, then publishes with `--tag latest --provenance`.
@@ -209,7 +213,7 @@ For telemetry-enabled releases, configure the Actions secret `SENTRY_AUTH_TOKEN`
 - Never move an existing release tag or reuse a published npm version. Fix a
   failed candidate and validate a new version when its contents need to change.
 
-After publication, users install with `npm install -g cadre-ai@4.4.0` and run
+After publication, users install with `npm install -g cadre-ai@latest` and run
 the normal installer. For native installer validation without changing personal
 installations, use a disposable home and client configuration directories for
 all installer and client processes.

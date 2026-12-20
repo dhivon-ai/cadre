@@ -32,11 +32,22 @@ claude plugin list --json
 Then start a new Codex conversation or run `/reload-plugins` in Claude Code.
 For Zed, run `workspace: reload` from the command palette, then open a new
 Agent thread and inspect AI → Skills and AI → MCP Servers.
-Use `--target codex`, `--target claude`, `--target zed`, or `--target all` to
-remove auto-detection ambiguity.
+Select one client with `--target codex`, `--target claude`, `--target zed` or `--target antigravity`. Use `--target all` only when all four are available.
 
 If another marketplace named `cadre` points elsewhere, review the path and rerun
 with `--replace-marketplace` only when replacement is intended.
+
+## Antigravity skills or MCP are missing
+
+[Antigravity](/getting-started#antigravity) requires Cadre 4.5.0 or newer. If the CLI does not recognize the target, [upgrade Cadre](/getting-started#update). Install with `--target antigravity` and open a new session. Check `/skills` for the ten commands and `/mcp` for Cadre. In the CLI, run `agy mcp list`. The installer preserves conflicting skills and disabled or unrelated servers. Inspect the reported path before resolving a conflict.
+
+## An update skipped a client
+
+Run `cadre-ai list` with the same `CADRE_HOME` as the installation. Install an untracked client explicitly. A removed client stays removed until you install it again. Use Start to resume bounded work after upgrading.
+
+- `cadre-ai update --check` is silent when the installed release is equal to or ahead of npm. A failed explicit check reports an error.
+- If npm install scripts were disabled or a client was unavailable, restore the client and run `cadre-ai update --local`. Reload the client.
+- For a same-version source build, rerun `node harness/dist/cadre-cli.mjs install --target <client>` from the checkout. A version check cannot distinguish two builds with the same release number.
 
 ## Claude Still Prompts Or Does Not Start Cadre MCP
 
@@ -60,7 +71,7 @@ different server already named `cadre`.
 
 After an update, an already-open Zed workspace can show an empty skill list
 while the links on disk are valid. Run `workspace: reload` to refresh discovery,
-then confirm the ten primary `cadre-*` skills plus `cadre-quick` and the active server.
+then confirm the ten `cadre-*` skills and the active server.
 
 ## Cadre MCP Is Unavailable
 
@@ -284,8 +295,8 @@ track may name an unfinished promotion track. Related errors:
 
 `RUNTIME_UPGRADE_REQUIRED` means a newer Cadre last
 approved this project (a newer template set or runtime label). Project files are
-unchanged. Update `cadre-ai` to the latest release, run
-`cadre-ai install --target all --scope user`, and reload the client. Do not
+unchanged. Follow the [upgrade steps](/getting-started#update), verify the
+client with `cadre-ai list` and reload it. Do not
 downgrade the project or edit version labels. Cadre 4.3.1 does not have this
 check: on a v11 project it reports `PROJECT_UPGRADE_REQUIRED` with
 `cadre-ai@3.9.0` bridge advice. Ignore that advice and update Cadre instead.
@@ -306,7 +317,7 @@ and marketplace catalogs. Do not edit ignored `harness/dist/` bundles as source.
 
 ## Older Project Format Warning
 
-`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.4.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
+`PROJECT_UPGRADE_REQUIRED` leaves project files unchanged. Use `npm install -g cadre-ai@3.9.0`, then `cadre-ai install --target all --scope user` and reload the client. Reconcile interrupted operations and perform the explicitly approved refresh to schema-2/v5 in 3.9.0. After that succeeds, install 4.5.0, reinstall the client integration and reload again. Compatible 3.9.0/3.9.1/3.9.2 schema-2/v5 projects do not need this bridge or a version-only refresh. Never fix the warning by changing version labels or deleting pending approval evidence.
 
 ## Telemetry Configuration And Missing Events
 

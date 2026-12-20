@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 export const SITE_NAME = "Dhivon Cadre"
 export const SITE_ORIGIN = "https://cadre.dhivon.ai"
 export const HOME_TITLE =
-  "Dhivon AI: Cadre - Spec-driven AI workflows for Codex, Claude Code and Zed."
+  "Dhivon AI: Cadre - Spec-driven AI workflows for Codex, Claude Code, Zed and Antigravity."
 export const SITE_DESCRIPTION =
-  "Cadre by Dhivon AI brings spec-driven workflows to Codex, Claude Code and Zed. Install cadre-ai, approve context, and deliver verified, resumable work."
+  "Use Cadre Start to fix a small issue or plan a feature in Codex, Claude Code, Zed and Antigravity. Track installations and update your clients together."
 
 // Match next.config.ts when exporting the documentation under a base path.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ""

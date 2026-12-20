@@ -1,102 +1,52 @@
 # Dhivon Cadre
 
-Cadre is a product of [Dhivon AI](https://dhivon.ai).
+[Dhivon AI](https://dhivon.ai) builds Cadre, a Git-aware delivery harness.
+Run Create in a repository to approve its context. Then give Start a change
+in plain language. It inspects existing work before deciding how to proceed.
 
-**Cadre 4.4.0** adds experiment tracks. Define what you want to learn, how to measure it, and what evidence would justify keeping or withdrawing the change. After review, use Revise to promote the experiment through a feature track or Revert to withdraw it through a bug track.
+[Install](#install) · [Quick start](#quick-start) · [Commands](#command-reference) · [Changelog](CHANGELOG.md) · [Documentation](https://cadre.dhivon.ai/)
 
-Run `npm install -g cadre-ai@4.4.0`, then `cadre-ai install --target all --scope user` and reload your client. New projects start with template v11. Existing schema-2 projects on v5–v10 can continue their current work and adopt experiments through an approved Refresh. See the [experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
+> **New in [4.5.0](CHANGELOG.md)** — Antigravity joins Codex, Claude Code and
+> Zed. Cadre tracks installed clients and checks npm for newer versions.
+> Start handles Quick mode across all four clients.
 
-Cadre is a human-governed, Git-aware delivery harness for Codex, Claude Code,
-and Zed Agent. All three integrations are stable as of Cadre 3.9.1.
-Cadre turns project context into resumable feature, bug, and experiment tracks,
-carries learning forward between phases, and records implementation provenance
-in Git.
+## How Start evaluates work
 
-Cadre is installed as a user integration. Codex and Claude use native plugins;
-Zed uses global skills and a custom MCP server. The bundled TypeScript MCP
-server provides deterministic state operations and immutable, versioned
-templates. A project keeps only approved, mutable delivery state under
-`.cadre/`; runtime code and template catalogs are not copied into the project.
+Start resumes matching checkpoints before creating new work. A request that
+changes an approved track goes to Revise. For new work, describe the outcome
+and how to verify it. Start considers scope, risk and coordination needs.
 
-**Documentation:** [cadre.dhivon.ai](https://cadre.dhivon.ai/) ·
-[Quickstart](https://cadre.dhivon.ai/quickstart/) ·
-[Release notes](https://cadre.dhivon.ai/release-notes/)
+| Mode | Example | Artifacts and approval |
+|---|---|---|
+| Quick | Fix a README link and check it | No track or design. Review the verified diff, record and receipt in one final approval. |
+| Simple Track | Plan a track to reuse the settings form on another page | A spec, short approach and phased plan. Record why a separate design is unnecessary. |
+| Complex Track | Change a public API and migrate stored data | Include `design.md` with architecture, data flow, failure handling and verification in the same spec and plan approval. |
 
-## What changes in 4.2.0
-
-- **Understand bottlenecks:** operation and nested-phase timing, approval wait,
-  sanitized error codes, inspection counters, and client/release/template versions.
-- **Observe usage:** timestamped project, track, and Quick inventories with random
-  IDs. Counts describe observed project installations; repeated snapshots are not totals.
-- **Control collection:** disable with `cadre-ai telemetry disable`,
-  `cadre-ai install --telemetry off`, or `DO_NOT_TRACK=1`. Saved preferences survive upgrades.
-- **Choose the destination:** replace the default with your own DSN, or build with
-  `CADRE_BUILD_TELEMETRY=none` to exclude Sentry and the default DSN.
-  Builds without `CADRE_BUILD_SENTRY_DSN` also omit Sentry entirely; release builds
-  receive it from the `CADRE_SENTRY_DSN` GitHub Actions secret.
-- **Keep project state compatible:** existing 3.9.x, 4.0.0, and 4.1.0 schema-2
-  projects remain supported. No migration is needed for telemetry.
-
-See [telemetry configuration](https://cadre.dhivon.ai/configuration/#optional-telemetry)
-for collected/excluded data, precedence, and best-effort delivery limits.
-
-## What changes in 4.1.0
-
-- **Quick changes:** deliver one bounded fix, refactor, documentation change,
-  test, or small feature with one final approval, one durable outcome record,
-  and one combined commit.
-- **Unified Refresh:** assess repository changes, project context, existing
-  patterns, selected track learning, and up to 20 quick outcomes together.
-  Update guidance, reassess active-track seeds and dependencies, and archive
-  completed work under one approval, one receipt, and one commit.
-- **Ten workflows, 21 tools:** remove the standalone archive skill and
-  `archive_batch_candidate`. New archival uses Refresh; approved historical
-  archive journals remain recoverable through `candidate_apply`.
-- **Compatible upgrades:** schema-2 projects from 3.9.0, 3.9.1, 3.9.2, and 4.0.0
-  remain readable and usable. Adopt new workflow contracts through an approved
-  Refresh that preserves custom policy, completed history, and recovery authority.
-- **Template v8 and client cleanup:** retain immutable v1–v7 source history;
-  safely remove obsolete Cadre-owned Zed archive links and exact tool permissions.
-
-Quick and Refresh verification includes 660 dummy-project protocol cases across
-Codex, Claude Code, and Zed identities, plus live Codex delivery and recovery.
-Claude Code and Zed coverage is protocol/installer coverage, not native model
-execution. See the [testing and release documentation](https://cadre.dhivon.ai/testing-and-release/).
-
-## Unified Refresh
-
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.4.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v11. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
-
-```text
-Create → Start ┬→ Quick → verified outcome ────────────┐
-               └→ Track → Implement → Review ──────────┤
-Project context, patterns, and repository changes ─────┤
-                                                       ↓
-                                                    Refresh
-                                  one approval · one receipt · one commit
-```
-
-Omitting track IDs selects all eligible completed tracks in dependency order.
-Explicit IDs limit the batch; an explicit empty selection skips track archival.
-Refresh assesses up to 20 quick outcomes with the selected tracks, with no track
-batch limit. It also works without completed tracks or new guidance to add.
+Request Track explicitly for a plan at any size. Changes involving public
+contracts, cross-component architecture, persisted data, or material security
+or reliability decisions require design under the conditional design contract.
+Wisp covers disposable investigation. Use an experiment track for work that
+will be built and measured before deciding whether to keep it.
 
 ## Quick changes
 
-Start selects Quick for one bounded fix, refactor, documentation change, test, or small
-feature. It reads relevant Cadre context, implements and verifies the change,
-then asks for one final approval of the diff and outcome record. Material scope
-choices are discussed before editing. One local commit contains the change and
-its durable record. A later approved `refresh` batch consolidates useful lessons
-and moves unchanged records to `.cadre/archive/.quick/`. Routine track context
-loads no quick history; focused search retrieves relevant outcomes when needed.
+Run Start for bounded work, including interrupted changes begun in a previous
+release. Start loads its own bounded-work procedure and preserves the original
+checkpoint, intent, approval and Git baseline. A clear request permits reversible
+edits. Cadre asks for completion approval after checking and reviewing the diff.
+One commit contains the change, the record in `.cadre/quick/` and the receipt.
 
-Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed. Wisp remains available for stateless exploration.
+## Unified Refresh
+
+Refresh updates project guidance and patterns, reassesses active tracks and
+archives eligible completed tracks. It can consolidate up to 20 Quick outcomes
+at a time, preserving each original record under `.cadre/archive/.quick/`.
+Omit track IDs for all eligible completed tracks or name a subset.
+One approval covers the complete proposed batch.
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.4.0:
+Three optional capabilities are planned after 4.5.0.
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -107,8 +57,7 @@ Three optional capabilities are planned beyond 4.4.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.4.0; no delivery dates
-are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
+These are roadmap items without committed delivery dates. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## Capabilities
 
@@ -127,7 +76,7 @@ are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 - Read-before-edit enforcement: existing files and directly relevant context must be inspected before modification.
 - Stateless exploration through `wisp`, without mutating Cadre lifecycle state.
 
-Default idiomatic styleguides are included for Go, Java, Kotlin, Maven, Gradle, HTML/CSS, JavaScript, TypeScript, React, Dart, Flutter, Swift, SwiftUI, and Python. During project creation, each applicable guide can be accepted, amended, or replaced.
+Default idiomatic styleguides are included for Go, Java, Kotlin, Maven, Gradle, HTML/CSS, JavaScript, TypeScript, React, Dart, Flutter, Swift, SwiftUI, Python and Rust. During project creation, each applicable guide can be accepted, amended, or replaced.
 
 ## Approval modes and continuous Autonomous delivery
 
@@ -156,11 +105,11 @@ or the same unresolved finding after two remediation attempts.
 
 - Node.js 18 or newer
 - Git
-- The `codex`, `claude`, or `zed` CLI for each selected client
+- The CLI for each selected client. Cadre also detects the Antigravity App through existing user directories.
 
 ## Install
 
-Install the published CLI:
+Install the CLI from npm once 4.5.0 is available. For a local build, see [source instructions](#antigravity-and-client-updates).
 
 ```sh
 npm install -g cadre-ai
@@ -184,19 +133,59 @@ cadre-ai install --target claude
 
 # Zed Agent only
 cadre-ai install --target zed
+
+# Antigravity only
+cadre-ai install --target antigravity
 ```
 
 The installer:
 
 1. Packages the skills, MCP configuration, self-contained runtime, generated
-   Zed adapters, and templates into a shared local payload.
+   Zed and Antigravity adapters, and templates into a shared local payload.
 2. Registers and installs `cadre@cadre` for Codex/Claude, or links global
-   `cadre-*` skills and configures the custom MCP server for Zed.
+   `cadre-*` skills and configures the stdio MCP server for Zed or Antigravity.
 3. Verifies each selected client through its available native state.
 4. Pre-approves only Cadre MCP tools so normal Cadre commands do not produce an
    extra permission prompt.
 
 The marketplace is stored at `~/.cadre/marketplaces/cadre`. When it is updated, the prior generated payload is retained as a timestamped backup.
+
+### Antigravity and client updates
+
+For a checkout, run `pnpm install` and `pnpm --filter cadre-ai build` at the repository root.
+Use `node harness/dist/cadre-cli.mjs` in place of `cadre-ai` for these commands.
+Using `--target all` requires all four clients. Auto-detection selects only available clients.
+
+```sh
+cadre-ai install --target antigravity
+cadre-ai list
+cadre-ai list --json
+cadre-ai update --check
+```
+
+Open a new Antigravity conversation, check `/skills` and `/mcp`, then use
+`/cadre-start`. The installer links skills under `~/.gemini/config/skills/`
+and registers the bundled server in `~/.gemini/config/mcp_config.json`.
+Use `cadre-ai uninstall --target antigravity` to remove this integration.
+
+The installer recognizes verified older integrations in the default marketplace.
+Run `cadre-ai install --target <client>` for any installation still shown as
+untracked. `cadre-ai list --json` reads the per-user index at
+`${CADRE_HOME:-~/.cadre}/installs.json`. Use Cadre's uninstall command to
+remove a client from future updates.
+
+Installation, doctor, human-readable list and MCP startup check
+npm for a stable release. The CLI and MCP share a 24-hour cache. Long-running
+servers check daily. Automatic failures are silent for four hours. Equal or
+higher installed versions produce no notice. A check never installs code.
+Set `CADRE_UPDATE_CHECK=0` to disable automatic checks. `cadre-ai update`
+installs the exact release globally through npm and refreshes older, active
+integrations using their recorded marketplace paths and MCP prompt choices.
+Direct global npm upgrades also refresh them when install scripts run.
+Use `cadre-ai update --local` to retry with the installed package, including
+when npm scripts were disabled. Run `cadre-ai install --target <client>` to
+replace a same-version local build. Use the original `CADRE_HOME` when updating.
+Reinstallation removes obsolete Cadre-owned adapter links and keeps custom skills.
 
 ### MCP permission behavior
 
@@ -207,6 +196,7 @@ By default, installation applies these narrowly scoped rules:
   user permission allowlist.
 - Zed Agent: one exact `mcp:cadre:<tool>` allow entry for each Cadre MCP tool
   under `agent.tool_permissions.tools`.
+- Antigravity CLI uses exact `mcp(cadre/<tool>)` rules under `~/.gemini/antigravity-cli/settings.json`. The App may request approval separately.
 
 Existing configuration, comments, and unrelated permission rules are preserved. A Claude deny rule is never removed or overridden. These rules suppress the host application's per-tool prompt; they do not bypass Cadre's requirement to present artifacts and lifecycle mutations to the human for approval.
 
@@ -222,7 +212,7 @@ cadre-ai install --target codex --prompt-mcp-tools
 
 | Option | Effect |
 | --- | --- |
-| `--target auto\|all\|codex\|claude\|zed` | Select the target client; defaults to `auto`. |
+| `--target auto\|all\|codex\|claude\|zed\|antigravity` | Select the target client. The default is `auto`. |
 | `--scope user` | Explicitly select the only supported installation scope. |
 | `--replace-marketplace` | Replace another configured marketplace named `cadre` after the installer detects the path mismatch. |
 | `--prompt-mcp-tools` | Do not add the Cadre MCP pre-approval rule. |
@@ -242,14 +232,18 @@ cadre-ai install \
 
 ### Update an existing installation
 
-Install the desired package version and rerun the installer. It produces a new
-cache-busted marketplace payload and updates the installed plugin:
+To upgrade from 4.4.0 or earlier once 4.5.0 is on npm, use the commands below.
+The older CLI does not include `cadre-ai update`.
 
 ```sh
-npm install -g cadre-ai@latest
+npm install -g cadre-ai@4.5.0
+cadre-ai list
 cadre-ai doctor
-cadre-ai install
 ```
+
+Check the list for untracked clients and install those you want to keep.
+For subsequent releases use `cadre-ai update`. See [client updates](#antigravity-and-client-updates)
+for opt-out and recovery instructions.
 
 `--replace-marketplace` is needed only when a client already has a marketplace
 named `cadre` pointing somewhere else.
@@ -259,11 +253,12 @@ After installation or update:
 - Start a new Codex conversation so the new skills and MCP tools are loaded.
 - In Claude Code, run `/reload-plugins` or start a new session.
 - In Zed, run `workspace: reload` from the command palette, then open a new
-  Agent thread. Confirm the ten primary skills and Quick alias under AI → Skills and the active Cadre
+  Agent thread. Confirm the ten commands under AI → Skills and the active Cadre
   server under AI → MCP Servers. Replacing the installed payload can leave
   an already-open workspace with stale skill discovery until it reloads.
+- In Antigravity, start a new session and check `/skills` and `/mcp`. Use `agy mcp list` in the CLI.
 
-You can inspect installation state with:
+Check native plugins with these commands.
 
 ```sh
 codex plugin list --json
@@ -273,7 +268,7 @@ claude plugin list --json
 ## Quick start
 
 Cadre commands are agent skills, not shell commands. Invoke them in a Codex,
-Claude Code, or native Zed Agent conversation.
+Claude Code, Zed Agent or Antigravity conversation. Antigravity uses the same command spelling as Zed throughout these examples.
 
 ### 1. Initialize a project
 
@@ -296,6 +291,10 @@ Cadre will:
 6. Initialize Git when the approved project root is not already in a worktree.
 7. Validate and commit the approved setup with resumable checkpoints.
 
+For a small change, try `/cadre-start Fix the README link and check it` in
+Zed or Antigravity. Start can complete the task in Quick mode without
+creating a track. Use the remaining steps when Start selects Track mode.
+
 ### 2. Create a feature or bug track
 
 ```text
@@ -304,9 +303,10 @@ Claude Code: /cadre:start Fix duplicate invoice creation as a bug
 Zed Agent:   /cadre-start Add passwordless login as a feature
 ```
 
-Cadre proposes and approves together:
+Review the following artifacts together before approving the plan.
 
 - `spec.md`, containing functional requirements, non-functional requirements, acceptance criteria, dependencies, additional information, and dependent-track impact;
+- `design.md` for complex tracks only, including the chosen approach and design-specific checks.
 - `plan.md`, defining an acyclic phase/task dependency graph with derived manual-verification barriers;
 - `learning.md`, whose marked Pattern Seed contains only patterns relevant to the approved track.
 
@@ -357,9 +357,8 @@ Refresh accepts one or more completed tracks in one resumable batch. It distills
 | Command | Purpose |
 | --- | --- |
 | `create` | Initialize or resume Cadre, classify project context, initialize Git when needed, and establish approved project artifacts. |
-| `start` | Start or resume work through Quick or Track. |
-| `quick` (deprecated) | Deliver a bounded change with one final approval, one combined commit, and a durable outcome record. |
-| `track` | Create or resume a feature/bug specification, phased plan, dependency set, and learning seed. |
+| `start` | Resume work or select Quick mode for a bounded change and Track mode for planned delivery. |
+| `track` | Plan a feature, bug or experiment with a specification, conditional design, phased plan and learning seed. |
 | `implement` | Execute or resume the approved phase/task DAG in parallel by default or explicitly sequentially, with worktrees, tests, learning, approvals, and commit provenance. |
 | `review` | Review a ready track, record approved findings, add remediation phases, or complete an approved clean cycle. |
 | `revise` | Route a requested change by lifecycle state, revise an approved active baseline, or propose a successor for completed history. |
@@ -413,6 +412,7 @@ An initialized project has this shape:
 │   └── <track-id>/
 │       ├── state.json
 │       ├── spec.md
+│       ├── design.md             # only if required by the track
 │       ├── plan.md
 │       ├── learning.md
 │       ├── executions/
@@ -429,6 +429,7 @@ An initialized project has this shape:
 Important sources of truth:
 
 - `spec.md` defines track scope and acceptance.
+- `design.md` explains the approach, risks and verification for complex changes.
 - `plan.md` defines the phase/task dependency DAG, task state, manual barriers, and commit provenance.
 - `executions/execution-<id>.json` is the resumable runtime journal. Ready and active nodes are derived from it; track state does not duplicate an active phase or task.
 - Track-local `state.json` defines identity, type, lifecycle status, track dependencies, revision, checkpoints, operation history, and the last completed execution reference.
@@ -469,7 +470,7 @@ The `cadre` stdio server exposes active immutable resources at `cadre://template
 Adaptive prepare/apply tools use a strict `request` union: prepare accepts only
 its declared fields, while apply accepts only an unchanged `proposalToken`.
 `candidate_apply` also supports explicit resume and reconcile requests. The MCP
-selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.4.0 allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
+selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.5.0 allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
 server cannot approve its own proposals or run arbitrary shell commands. Its
 Git surface is limited to derived Cadre worktree creation, non-squash
 integration, status, and verified cleanup. It never force-deletes a branch,
@@ -532,21 +533,10 @@ pnpm --filter cadre-ai validate
 
 ### Memory format upgrade
 
-Cadre 4.4.0 packages template set v11 and supports existing 4.0.0, 4.1.0, 4.2.0, 4.3.0, and 4.3.1 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.4.0. Published v1–v10 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
+Cadre 4.5.0 packages template set v11 and supports existing 4.0.0, 4.1.0, 4.2.0, 4.3.0, 4.3.1, and 4.4.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.5.0. Published v1–v10 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
 
-Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, and Zed. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
+Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, Zed and Antigravity. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 
-
-### Implementation approval modes
-
-Track is the default: phase checks run automatically, followed by track verification
-and ordinary review approval. Phase retains phase verification gates; Governed retains
-task and integration gates. Explicit Autonomous implements, verifies, reviews, and
-remediates in-scope findings until clean, then asks for one final completion approval.
-Parallel scheduling remains the default and Sequential is available independently.
-Legacy Autonomous requires an explicit Track-or-Autonomous choice through approved
-refresh. Policy v2 persists loop authority, cumulative review baseline, and stable
-findings; a finding unresolved after two remediation attempts pauses for guidance.
 
 ## License
 
@@ -556,7 +546,7 @@ Cadre is licensed under [Apache-2.0](https://cadre.dhivon.ai/LICENSE.txt). Copyr
 
 Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
 installation and on MCP startup. Disable before installing with
-`cadre-ai install --target all --telemetry off`, or use
+`cadre-ai install --telemetry off`, or use
 `cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
 and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
 identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.

@@ -10,14 +10,13 @@ order: 30
 This walkthrough assumes Cadre is installed and the client has been reloaded.
 Cadre commands are agent skills, not `cadre-ai` shell subcommands.
 
-Codex, Claude Code, and native Zed Agent support is stable. The commands below
-use each client's native skill integration.
+Choose your client in the examples below. [Antigravity](/getting-started#antigravity) uses the same commands as Zed Agent starting in 4.5.0.
 
 > To try an idea before committing to it, use an [experiment track](/workflows#experiment-tracks). New projects include the v11 contract. Existing projects adopt it through an approved Refresh.
 
 ## 1. Create Project Context
 
-Open the target repository in Codex, Claude Code, or Zed Agent:
+Open the target repository and run Create in your client.
 
 ```text
 # Codex
@@ -47,6 +46,12 @@ After Create, describe the change to Start. It inspects the work, then uses Quic
 for a bounded outcome or Track for coordinated delivery. A matching checkpoint
 resumes in place. Use direct Track whenever you explicitly want a plan.
 
+| Example request to Start | What happens |
+|---|---|
+| Fix the broken installation link and verify it. | Quick mode checks the change locally. One approval covers the diff, outcome and receipt. |
+| Plan a track to use the existing table layout on the reports page. | Simple Track records the approach in the spec and prepares the plan without a design file. |
+| Migrate sign-in credentials and update all consumers. | Complex Track adds a design covering data flow, migration, failure handling and verification. |
+
 ### A Bounded Change With Quick
 
 ```text
@@ -60,7 +65,7 @@ $cadre:start Fix the broken installation link in README and verify it
 /cadre-start Fix the broken installation link in README and verify it
 ```
 
-Start selects Quick and records the starting state. Cadre implements the bounded change, verifies it, and presents the result and
+Start selects Quick mode internally and records the starting state. Cadre implements the bounded change, verifies it, and presents the result and
 outcome record for one final approval and one combined commit. Material scope
 choices are clarified first. Quick does not create a track or require the track
 review lifecycle. Later, [Refresh](#6-refresh-and-archive-completed-work) assesses
@@ -87,7 +92,7 @@ A request such as "can we try passwordless login?" may get one
 question first: is this an experiment or a decided feature? An experiment is
 built and measured, then promoted or withdrawn by a later track.
 
-**With v9,** planning also assesses whether `design.md` is needed. Architecture,
+**On projects with the conditional design contract (v9 and later),** planning also assesses whether `design.md` is needed. Architecture,
 public interfaces, persisted data/migrations, and consequential reliability or
 security changes require design; ordinary local changes can use a short spec
 approach. Required design joins the same combined approval. Its verification
@@ -224,7 +229,7 @@ Continue with [How Cadre Works](how-cadre-works.md) or the complete
 
 Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
 installation and on MCP startup. Disable before installing with
-`cadre-ai install --target all --telemetry off`, or use
+`cadre-ai install --telemetry off`, or use
 `cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
 and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
 identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.

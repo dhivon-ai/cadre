@@ -32,21 +32,17 @@ export function WorkflowVisual() {
       </div>
       <div className="mb-3 rounded-md border bg-cadre-teal-soft p-4 text-center">
         <p className="font-semibold">Start</p>
-        <p className="mt-1 text-xs leading-5">Inspect the request and existing work.</p>
+        <p className="mt-1 text-xs leading-5">Resume existing work or assess scope and risk.</p>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-md border p-4">
           <NetworkIcon
             className="mb-3 size-5 text-cadre-teal"
             aria-hidden="true"
           />
-          <p className="font-semibold">Track</p>
+          <p className="font-semibold">Track mode</p>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Specify and plan.
-            <br />
-            Implement.
-            <br />
-            Verify and review.
+            Approve a spec and plan. Add a design for complex work. Implement and review.
           </p>
           <p className="mt-4 border-t pt-3 text-xs font-medium">
             Approved completion
@@ -54,13 +50,9 @@ export function WorkflowVisual() {
         </div>
         <div className="rounded-md border p-4">
           <ZapIcon className="mb-3 size-5 text-cadre-teal" aria-hidden="true" />
-          <p className="font-semibold">Quick</p>
+          <p className="font-semibold">Quick mode</p>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Bound the change.
-            <br />
-            Implement.
-            <br />
-            Verify the outcome.
+            Make one local change, check the result, and review the diff. Skip the design document.
           </p>
           <p className="mt-4 border-t pt-3 text-xs font-medium">
             Approved completion
@@ -85,7 +77,7 @@ export function WorkflowVisual() {
         </p>
       </div>
       <figcaption className="mt-4 text-xs leading-5 text-muted-foreground">
-        Cadre 4.4.0 · Ten primary commands
+        Ten commands · Two delivery modes through Start
       </figcaption>
     </figure>
   )

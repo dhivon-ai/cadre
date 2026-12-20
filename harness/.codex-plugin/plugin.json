@@ -1,7 +1,7 @@
 {
   "name": "cadre",
-  "version": "4.4.0",
-  "description": "A human-governed, Git-aware product delivery harness for Codex, Claude Code, and Zed Agent.",
+  "version": "4.5.0",
+  "description": "A human-governed, Git-aware product delivery harness for Codex, Claude Code, Zed Agent, and Antigravity.",
   "author": {
     "name": "Dhivon AI",
     "url": "https://dhivon.ai"
@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "Dhivon Cadre",
     "shortDescription": "Spec-driven AI delivery workflows.",
-    "longDescription": "Cadre, a product of Dhivon AI, provides approved plans, resumable delivery, Quick changes, and unified Refresh with parallel worktrees and human approval gates.",
+    "longDescription": "Cadre, a product of Dhivon AI, uses Start to route bounded changes and planned work, with resumable delivery, parallel worktrees, and human approvals.",
     "developerName": "Dhivon AI",
     "category": "Developer Tools",
     "capabilities": [

@@ -5,99 +5,121 @@
 <p align="center"><strong>Measure twice, code once.</strong></p>
 
 <p align="center">
-  A human-governed, Git-aware delivery harness for OpenAI Codex, Claude Code, and Zed Agent.
+  Git-aware delivery for Codex, Claude Code, Zed Agent, and Antigravity.
 </p>
 
-Cadre turns approved project context into resumable feature, bug, and experiment tracks. It
-combines specification, dependency-aware planning, parallel implementation,
-manual verification, review, revision, Quick changes, Refresh with archival, revert, and Git
-provenance without asking an agent to invent workflow state.
+Cadre helps you take a change from a request to a verified Git commit. Describe the
+outcome to **Start**. It inspects the repository and existing work, resumes a matching
+checkpoint, or selects the right amount of planning for a new request.
 
-**Documentation:** [cadre.dhivon.ai](https://cadre.dhivon.ai/) ·
-[Start the quickstart](https://cadre.dhivon.ai/quickstart/) ·
-[Review release notes](https://cadre.dhivon.ai/release-notes/)
+[Documentation](https://cadre.dhivon.ai/) · [First workflow](https://cadre.dhivon.ai/quickstart/) · [Package guide](harness/README.md) · [Changelog](harness/CHANGELOG.md)
 
-Cadre is a product of [Dhivon AI](https://dhivon.ai).
+> **[Cadre 4.5.0](harness/CHANGELOG.md)** adds Antigravity, tracks installed clients
+> and checks npm daily. Start now handles Quick mode. Existing checkpoints,
+> approvals and outcomes remain usable.
 
-**Cadre 4.4.0** adds experiment tracks. Define what you want to learn, how to measure it, and what evidence would justify keeping or withdrawing the change. After review, use Revise to promote the experiment through a feature track or Revert to withdraw it through a bug track.
+## Install
 
-Run `npm install -g cadre-ai@4.4.0`, then `cadre-ai install --target all --scope user` and reload your client. New projects start with template v11. Existing schema-2 projects on v5–v10 can continue their current work and adopt experiments through an approved Refresh. See the [experiment track guide](https://cadre.dhivon.ai/workflows/#experiment-tracks).
+Use Node.js 18 or newer and Git. Before 4.5.0 reaches npm, use the
+[local build](#try-a-local-build). Once published, install with npm.
 
-## What changes in 4.2.0
-
-- **Understand bottlenecks:** operation and nested-phase timing, approval wait,
-  sanitized error codes, inspection counters, and client/release/template versions.
-- **Observe usage:** timestamped project, track, and Quick inventories with random
-  IDs. Counts describe observed project installations; repeated snapshots are not totals.
-- **Control collection:** disable with `cadre-ai telemetry disable`,
-  `cadre-ai install --telemetry off`, or `DO_NOT_TRACK=1`. Saved preferences survive upgrades.
-- **Choose the destination:** replace the default with your own DSN, or build with
-  `CADRE_BUILD_TELEMETRY=none` to exclude Sentry and the default DSN.
-  Builds without `CADRE_BUILD_SENTRY_DSN` also omit Sentry entirely; release builds
-  receive it from the `CADRE_SENTRY_DSN` GitHub Actions secret.
-- **Keep project state compatible:** existing 3.9.x, 4.0.0, and 4.1.0 schema-2
-  projects remain supported. No migration is needed for telemetry.
-
-See [telemetry configuration](https://cadre.dhivon.ai/configuration/#optional-telemetry)
-for collected/excluded data, precedence, and best-effort delivery limits.
-
-## What changes in 4.1.0
-
-- **Quick changes:** deliver one bounded fix, refactor, documentation change,
-  test, or small feature with one final approval, one durable outcome record,
-  and one combined commit.
-- **Unified Refresh:** assess repository changes, project context, existing
-  patterns, selected track learning, and up to 20 quick outcomes together.
-  Update guidance, reassess active-track seeds and dependencies, and archive
-  completed work under one approval, one receipt, and one commit.
-- **Ten workflows, 21 tools:** remove the standalone archive skill and
-  `archive_batch_candidate`. New archival uses Refresh; approved historical
-  archive journals remain recoverable through `candidate_apply`.
-- **Compatible upgrades:** schema-2 projects from 3.9.0, 3.9.1, 3.9.2, and 4.0.0
-  remain readable and usable. Adopt new workflow contracts through an approved
-  Refresh that preserves custom policy, completed history, and recovery authority.
-- **Template v8 and client cleanup:** retain immutable v1–v7 source history;
-  safely remove obsolete Cadre-owned Zed archive links and exact tool permissions.
-
-Quick and Refresh verification includes 660 dummy-project protocol cases across
-Codex, Claude Code, and Zed identities, plus live Codex delivery and recovery.
-Claude Code and Zed coverage is protocol/installer coverage, not native model
-execution. See the [testing and release documentation](https://cadre.dhivon.ai/testing-and-release/).
-
-## Unified Refresh
-
-Refresh now combines context maintenance, learning consolidation and completed-track archival under one approval, receipt and commit. Cadre 4.4.0 ships ten primary commands, the temporary Quick alias, 21 MCP tools, and template v11. The standalone archive skill and MCP tool are removed. Existing approved archive journals remain recoverable through `candidate_apply`. Older supported projects adopt the new workflow contract in an approved Refresh.
-
-```text
-Create → Start ┬→ Quick → verified outcome ────────────┐
-               └→ Track → Implement → Review ──────────┤
-Project context, patterns, and repository changes ─────┤
-                                                       ↓
-                                                    Refresh
-                                  one approval · one receipt · one commit
+```sh
+npm install -g cadre-ai@4.5.0
+cadre-ai doctor
+cadre-ai install
 ```
 
-Omitting track IDs selects all eligible completed tracks in dependency order.
-Explicit IDs limit the batch; an explicit empty selection skips track archival.
-Refresh assesses up to 20 quick outcomes with the selected tracks, with no track
-batch limit. It also works without completed tracks or new guidance to add.
+For a new installation, `cadre-ai install` detects supported clients at user
+scope. To choose one, pass `--target codex`, `--target claude`, `--target zed`
+or `--target antigravity`. Open a fresh conversation. In Claude Code use
+`/reload-plugins`. In Zed run `workspace: reload` and open a new Agent thread.
+
+**Upgrading from 4.4.0?** Run the npm command above, then `cadre-ai list`.
+The npm install script refreshes recognized older installations. Install any
+additional or untracked client explicitly, then reload the updated clients.
+
+### Try a local build
+
+Run these commands from the repository root to install only Antigravity.
+
+```sh
+pnpm install
+pnpm --filter cadre-ai build
+node harness/dist/cadre-cli.mjs install --target antigravity
+node harness/dist/cadre-cli.mjs list
+```
+
+Open a new Antigravity conversation and check `/skills` and `/mcp`. The CLI
+also supports `agy mcp list`. Use `--target all` only when all four clients
+are available. Pass `--prompt-mcp-tools` to skip adding tool approvals.
+
+## Use Cadre
+
+Open the target repository in your agent. Run Create once to approve the
+project context, then describe the outcome to Start.
+
+| Client | Initialize | Request a change |
+|---|---|---|
+| Codex | `$cadre:create` | `$cadre:start Fix the broken README link and verify it` |
+| Claude Code | `/cadre:create` | `/cadre:start Fix the broken README link and verify it` |
+| Zed Agent | `/cadre-create` | `/cadre-start Fix the broken README link and verify it` |
+| Antigravity | `/cadre-create` | `/cadre-start Fix the broken README link and verify it` |
+
+### How Start chooses
+
+| Request | Mode | What you approve |
+|---|---|---|
+| Fix a broken link and verify it | Quick | One reviewed diff, outcome and receipt in a single commit. No track or design file. |
+| Plan a track to apply an existing layout to the reports page | Simple Track | A spec with the approach and a phased plan. No separate design file. |
+| Migrate stored IDs and update consumers | Complex Track | The spec, plan and `design.md` together, including migration risks and verification. |
+
+Start uses the change’s impact and verification needs. You can request Track
+for any new change. Use Revise to change approved scope. Use Wisp to investigate
+without keeping work, or an [experiment track](https://cadre.dhivon.ai/workflows/#experiment-tracks)
+to build and measure an idea before deciding whether to keep it.
+
+For planned work, run Implement on the approved track, then Review. Refresh
+consolidates learning and archives eligible completed work. Status shows
+the next step. Revert uses additive Git history for approved reversals.
+
+The ten commands are `create`, `start`, `track`, `implement`, `review`,
+`revise`, `refresh`, `revert`, `status`, and `wisp`. The client runs the
+skills and bundled MCP server. Your repository keeps approved state in `.cadre/`.
+
+## Client updates
+
+Cadre checks npm daily during use and announces only newer stable releases.
+A check never installs software. Set `CADRE_UPDATE_CHECK=0` to disable automatic checks.
+
+| CLI | Purpose |
+|---|---|
+| `cadre-ai list` | See which clients are installed, uninstalled or untracked. Use `--json` for recorded entries. |
+| `cadre-ai update --check` | Check npm immediately. Equal or newer local versions stay silent. |
+| `cadre-ai update` | Install a newer global release and refresh the older integrations still installed. |
+| `cadre-ai update --local` | Retry client refresh using the installed CLI without contacting npm for a version check. |
+| `cadre-ai uninstall --target antigravity` | Remove one integration and exclude it from future refreshes. |
+
+From a checkout, substitute `node harness/dist/cadre-cli.mjs` for `cadre-ai`.
+An equal-version local build needs an explicit `install --target <client>`.
+The index in `~/.cadre/installs.json` retains marketplace paths and MCP prompt
+choices. See the [installation guide](harness/README.md#install) for migration and recovery.
 
 ## Quick changes
 
-Start selects Quick for one bounded fix, refactor, documentation change, test, or small
-feature. It reads relevant Cadre context, implements and verifies the change,
-then asks for one final approval of the diff and outcome record. Material scope
-choices are discussed before editing. One local commit contains the change and
-its durable record. A later approved `refresh` batch consolidates useful lessons
-and moves unchanged records to `.cadre/archive/.quick/`. Routine track context
-loads no quick history; focused search retrieves relevant outcomes when needed.
+Use Start to continue bounded work, including work begun with an older
+installation. One final approval covers the verified change and its durable
+record. If scope expands, Cadre keeps the checkpoint and diff for planning.
 
-Select **Cadre: Start** (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed. Wisp remains available for stateless exploration.
+## Unified Refresh
+
+Refresh assesses project guidance, patterns, eligible completed tracks and up
+to 20 Quick records together. One approval covers consolidation and archival.
+Existing supported projects adopt new workflow contracts through an approved
+Refresh. Installing new client code leaves project policy unchanged.
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned beyond 4.4.0:
+Three optional capabilities are planned after 4.5.0.
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -108,8 +130,7 @@ Three optional capabilities are planned beyond 4.4.0:
 
 Each capability will be independently **opt-in and disabled by default**. The
 core single-repository workflow will remain usable without enabling any of them.
-These are upcoming roadmap items, not features included in 4.4.0; no delivery dates
-are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
+These are roadmap items without committed delivery dates. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 
 ## What Cadre Provides
 
@@ -127,57 +148,6 @@ are committed. See the [roadmap](https://cadre.dhivon.ai/team-and-polyrepo/).
 - **Typed runtime:** a bundled MCP server provides immutable templates,
   validation, digest-gated state transitions, and constrained worktree
   operations.
-
-## Install
-
-Cadre supports OpenAI Codex, Claude Code, and native Zed Agent as stable
-integrations at user scope:
-
-```bash
-npm install -g cadre-ai
-cadre-ai doctor
-cadre-ai install
-```
-
-`cadre-ai install` auto-detects installed clients. Use `--target codex`,
-`--target claude`, `--target zed`, or `--target all` to choose explicitly.
-Start a new client conversation after installation; in Claude Code, run
-`/reload-plugins` first. In Zed, run `workspace: reload` from the command palette,
-then open a new Agent thread.
-
-## Use Cadre
-
-Cadre commands are agent skills rather than shell subcommands:
-
-```text
-# Codex
-$cadre:create
-$cadre:start Add passwordless login as a feature
-$cadre:implement passwordless-login
-$cadre:review passwordless-login
-$cadre:refresh passwordless-login
-
-# Claude Code
-/cadre:create
-/cadre:start Add passwordless login as a feature
-/cadre:implement passwordless-login
-/cadre:review passwordless-login
-/cadre:refresh passwordless-login
-
-# Zed Agent
-/cadre-create
-/cadre-start Add passwordless login as a feature
-/cadre-implement passwordless-login
-/cadre-review passwordless-login
-/cadre-refresh passwordless-login
-```
-
-The ten primary commands are `create`, `start`, `track`, `implement`, `review`,
-`revise`, `refresh`, `revert`, `status`, and `wisp`. The temporary `quick` alias is also callable.
-
-An initialized target project keeps approved mutable delivery state under
-`.cadre/`. The installed payload retains the runtime, skills, worker
-definitions, and immutable templates.
 
 ## Approval modes and continuous Autonomous delivery
 
@@ -237,19 +207,8 @@ pnpm --filter cadre-ai validate
 
 Cadre is licensed under [Apache-2.0](LICENSE). Copyright 2026 Dhivon AI. See [NOTICE](NOTICE).
 
-Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, and Zed. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
+Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, Zed and Antigravity. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 
-
-### Implementation approval modes
-
-Track is the default: phase checks run automatically, followed by track verification
-and ordinary review approval. Phase retains phase verification gates; Governed retains
-task and integration gates. Explicit Autonomous implements, verifies, reviews, and
-remediates in-scope findings until clean, then asks for one final completion approval.
-Parallel scheduling remains the default and Sequential is available independently.
-Legacy Autonomous requires an explicit Track-or-Autonomous choice through approved
-refresh. Policy v2 persists loop authority, cumulative review baseline, and stable
-findings; a finding unresolved after two remediation attempts pauses for guidance.
 
 ## Optional Telemetry
 

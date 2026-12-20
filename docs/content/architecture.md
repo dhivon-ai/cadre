@@ -8,9 +8,8 @@ order: 140
 # Architecture
 
 Cadre is one publishable TypeScript package that installs native user plugins
-for Codex and Claude Code plus a stable integration using global skills and a
-custom MCP server for Zed Agent. The target repository stores delivery state,
-not runtime code.
+for Codex and Claude Code. Zed Agent and Antigravity use global skills and
+a stdio MCP server. The target repository stores approved delivery state.
 
 ## Repository Layout
 
@@ -90,8 +89,7 @@ templates, and marketplace catalogs are package sources.
 At installation time, `packagePluginMarketplace` copies those sources plus the
 built MCP bundle into `~/.cadre/marketplaces/cadre/plugins/cadre`. It creates
 Codex and Claude marketplace roots and adds product-specific SemVer build
-metadata as a cache-buster. It also derives collision-safe Zed adapters under
-`zed-skills/cadre-*` from the canonical skills. The package version remains
+metadata as a cache-buster. It derives Zed adapters under `zed-skills/cadre-*` from the ten canonical skills. Start carries its own bounded-work reference, so all clients can use Quick mode without an extra command. The package version remains
 unchanged.
 
 The prior owned marketplace payload is renamed to a timestamped backup before
@@ -110,7 +108,12 @@ Its adapters request text-mode template bundles because Zed does not expose
 embedded MCP resource bodies to the agent, and unsupported form elicitation
 falls back to one concise chat question.
 
-All three clients operate the same workflow and state contracts. Client-specific
+The installer also derives `antigravity-skills/cadre-*` for the
+Antigravity App and CLI. The per-user `installs.json` index selects clients
+for updates. CLI and MCP processes share the npm version cache. Only the
+CLI runs installers. See [update behavior](getting-started.md#update).
+
+All clients operate the same workflow and state contracts. Client-specific
 metadata does not create different lifecycle semantics.
 
 ## Safety Architecture

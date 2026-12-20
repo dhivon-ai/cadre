@@ -9,7 +9,7 @@ order: 65
 # Clarification, Design, and Technical Autopilot
 
 Cadre 4.3.0 adds conditional track design, implementation clarification, and
-opt-in technical Autopilot. Start routes new work into Quick or Track.
+opt-in technical Autopilot. Start assesses the requested outcome, existing checkpoints, and risk before editing. Quick mode delivers a local change without a track or design. A simple Track puts its approach in the specification. A complex Track includes `design.md` in the same approval as the specification and plan.
 See the [release notes](/release-notes#430---2026-12-03)
 for installation and upgrade details.
 

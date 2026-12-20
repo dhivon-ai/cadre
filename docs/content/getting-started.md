@@ -1,25 +1,25 @@
 ---
 title: Installation
-description: Install, update, verify, and remove stable Codex, Claude Code, and Zed Agent integrations.
+description: Install, update, verify, and remove Cadre for Codex, Claude Code, Zed, and Antigravity.
 section: Get started
 order: 20
 ---
 
 # Installation
 
-Cadre installs at user scope. The OpenAI Codex, Claude Code, and native Zed Agent integrations are
-stable. Zed Agent support is stable as of Cadre 3.9.1. The published package
-and executable are named `cadre-ai`.
+Cadre 4.5.0 installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
+
+> **Upgrading from 4.4.0?** Follow the [upgrade steps](#update) to keep your current clients. Before 4.5.0 is available on npm, use the [source checkout](#install-from-a-source-checkout).
 
 ## Requirements
 
 - Node.js 18 or newer
 - Git
-- OpenAI Codex, Claude Code, or Zed
+- OpenAI Codex, Claude Code, Zed, or Antigravity
 
 ## Install The CLI And Client Integration
 
-Choose your client, then run these commands in a terminal:
+Choose your client and run the commands in a terminal.
 
 ```bash
 # Codex
@@ -36,21 +36,25 @@ cadre-ai doctor
 npm install -g cadre-ai
 cadre-ai install --target zed
 cadre-ai doctor
+
+# Antigravity
+npm install -g cadre-ai
+cadre-ai install --target antigravity
+cadre-ai doctor
 ```
 
-The npm command installs the latest stable release. Version **4.4.0** ships template v11, which adds experiment tracks and includes the Rust and project-authored styleguide support introduced in 4.3.1. Telemetry-capable builds default on outside CI;
-use `cadre-ai install --telemetry off` to opt out before installing. See [release notes](/release-notes) for changes and
+The npm command installs the latest stable release. Antigravity and the update commands require 4.5.0 or newer. Version 4.5.0 retains template set v11, including experiment tracks. Telemetry-capable builds default on outside CI.
+Use `cadre-ai install --telemetry off` to opt out before installing. See [release notes](/release-notes) for changes and
 upgrade guidance.
 
-Use `cadre-ai install` to auto-detect available clients or
-`cadre-ai install --target all` to select every supported client.
+Use `cadre-ai install` to auto-detect available clients. Use `cadre-ai install --target all` only when every supported client is available. In 4.5.0 this means all four clients.
 
-The installer supports user scope only. It:
+The installer works at user scope.
 
-1. Packages the installed skills, generated Zed adapters, worker definitions,
+1. Packages the installed skills, generated client adapters, worker definitions,
    manifests, MCP runtime, and immutable templates into a shared local payload.
 2. Registers and installs `cadre@cadre` for Codex/Claude, or links global
-   `cadre-*` skills and configures Zed's custom Cadre MCP server.
+   `cadre-*` skills and configures the server for Zed or Antigravity.
 3. Verifies each selected integration through the native state available from
    that client.
 4. Adds narrow Cadre-only MCP approval settings unless
@@ -61,6 +65,11 @@ existing owned marketplace retains its prior payload as a timestamped backup.
 Zed skill links live under `~/.agents/skills/cadre-*`, and its MCP entry lives
 in `~/.config/zed/settings.json`.
 
+### Antigravity
+
+One installation covers both the Antigravity App and CLI. To verify the CLI
+connection, run `agy mcp list` and check that `cadre` is enabled.
+
 ## Reload The Client
 
 After installing or updating:
@@ -70,6 +79,7 @@ After installing or updating:
 - In Zed, run `workspace: reload` from the command palette, then open a new
   Agent thread. Check skill discovery and server health as described below.
   An already-open workspace can retain stale skill discovery after an update.
+- In Antigravity, open a fresh conversation and confirm the skills and server with `/skills` and `/mcp`.
 
 Confirm installation with the native clients:
 
@@ -79,11 +89,11 @@ claude plugin list --json
 ```
 
 Codex and Claude should report `cadre@cadre` installed and enabled.
-For Zed, open AI → Skills to confirm ten primary `cadre-*` skills plus `cadre-quick` and AI → MCP
+For Zed, open AI → Skills to confirm the ten `cadre-*` skills and AI → MCP
 Servers to confirm that `cadre` is active.
 
 After Create, select **Cadre: Start** in Codex, enter `/cadre:start` in Claude Code,
-or enter `/cadre-start` in Zed. [Try a bounded fix or migration](/quickstart#choose-your-first-workflow).
+or enter `/cadre-start` in Zed or Antigravity. [Try a bounded fix or migration](/quickstart#choose-your-first-workflow).
 
 ## MCP Permission Behavior
 
@@ -95,6 +105,8 @@ The default installer changes only Cadre-specific client settings:
   `permissions.allow`.
 - Zed receives one exact `mcp:cadre:<tool>` entry with `default: "allow"` for
   every Cadre MCP tool.
+- Antigravity CLI receives one exact `mcp(cadre/<tool>)` rule per tool.
+  The App may ask you to approve tools separately.
 
 Existing comments and unrelated settings are preserved. The installer never
 removes or overrides a Claude deny rule; a deny rule that blocks Cadre stops
@@ -123,7 +135,7 @@ cadre-ai install --prompt-mcp-tools
 
 | Option | Effect |
 |---|---|
-| `--target auto\|all\|codex\|claude\|zed` | Select clients; install defaults to `auto`. |
+| `--target auto\|all\|codex\|claude\|zed\|antigravity` | Select clients. Installation defaults to `auto`. |
 | `--scope user` | Explicitly select the only supported scope. |
 | `--replace-marketplace` | Replace a conflicting marketplace named `cadre`. |
 | `--prompt-mcp-tools` | Skip Cadre MCP approval configuration. |
@@ -137,18 +149,68 @@ compatibility. There is no current installer `--check` mode.
 
 ## Update
 
+### Upgrading from 4.4.0
+
+Upgrade through npm first. Older versions do not include `cadre-ai update`.
+Once 4.5.0 is published, run the following commands with the same user and
+`CADRE_HOME` as your original installation.
+
 ```bash
-npm install -g cadre-ai@latest
+npm install -g cadre-ai@4.5.0
+cadre-ai list
 cadre-ai doctor
-cadre-ai install
 ```
+
+Check the list before installing additional clients. The npm install script
+refreshes older, recognized clients. If scripts are disabled, run
+`cadre-ai update --local`. [Reload your clients](#reload-the-client).
+
+Use Start for both small and planned changes after upgrading. Existing Quick checkpoints, receipts and archived outcomes remain usable. Reinstalling removes retired Cadre-owned links and preserves unrelated skills. For a same-version local build, run the installer explicitly for each desired target. The updater only refreshes older installations.
+
+### Managing installed clients
+
+Cadre records each successful client installation and removal in
+`~/.cadre/installs.json`. Set `CADRE_HOME` to use another location. The index
+records each client's last installed version, marketplace path, and MCP prompt
+preference. It reflects changes made through Cadre. Before the first index
+is saved, Cadre looks for existing enabled Cadre plugins and matching Zed
+skill links and MCP settings under the default marketplace. It keeps existing
+permissions without adding new approvals to these older installations.
+For a client still shown as untracked, run `cadre-ai install --target <client>`
+and include `--prompt-mcp-tools` if you use per-call prompts.
+
+| Command | Effect |
+|---|---|
+| `cadre-ai list` | Show installed, uninstalled and untracked clients. |
+| `cadre-ai list --json` | Print recorded entries for scripts. |
+| `cadre-ai update --check` | Query npm immediately. Print a notice only for a newer stable release. |
+| `cadre-ai update` | Install the newer global npm release and refresh older tracked integrations. |
+| `cadre-ai update --local` | Refresh older integrations from this CLI without checking npm. |
+
+Cadre checks `https://registry.npmjs.org/cadre-ai/latest` during installation,
+diagnostics, human-readable listing and MCP startup. Running MCP servers
+repeat the check daily. The CLI and MCP share a 24-hour cache in
+`update-check.json` under the Cadre home. Failed requests are silent for
+automatic checks and cached for four hours. The request contains no project
+data or installation list. Set `CADRE_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1`
+in the client environment to disable automatic checks. CI skips them by
+default. Checks alone never install software.
+
+Direct global npm upgrades run the same client refresh when install scripts
+are enabled. If scripts are disabled or a refresh failed, run
+`cadre-ai update --local` after fixing the issue. Use the same user and
+`CADRE_HOME` as the initial install. Updates preserve MCP prompt choices,
+skip uninstalled and untracked clients, and leave newer installations alone.
+Reload each updated client as described above.
+
+### Project compatibility
 
 Use `--replace-marketplace` only when a marketplace already named `cadre`
 points at a different location that you have reviewed and intend to replace.
 
-Cadre 4.4.0 accepts existing 3.9.x and 4.x projects using supported schema-2 state and v5–v10 templates without a version-only refresh. To adopt experiments, update each contributor’s runtime and client integration, start a new session, and use an approved Refresh to adopt v11. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
+Cadre 4.5.0 accepts existing 3.9.x and 4.x projects using supported schema-2 state and v5–v11 templates without a version-only refresh. To adopt experiments, update each contributor’s runtime and client integration, start a new session, and use an approved Refresh to adopt v11. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
 
-For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.4.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
+For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.5.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
 
 ## Uninstall
 
@@ -156,11 +218,9 @@ For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-a
 cadre-ai uninstall --target all
 ```
 
-Uninstall removes the selected native plugin registrations or Zed-owned skill
-links and matching context-server entry. With target `all`, it also removes
+Uninstall removes the selected plugin registrations or Cadre-owned Zed and Antigravity skill links and matching server entries. With target `all`, it also removes
 owned Cadre marketplace payloads and backups. A single-client uninstall retains
-the shared marketplace for other clients. Client approval settings are
-preserved rather than broadly rewriting user configuration.
+the shared marketplace for other clients. Cadre preserves client approval settings. Use `cadre-ai uninstall --target <client>` so future upgrades skip that integration.
 
 ## Install From A Source Checkout
 
@@ -170,7 +230,7 @@ From the repository root:
 pnpm install
 pnpm --filter cadre-ai build
 node harness/dist/cadre-cli.mjs doctor
-node harness/dist/cadre-cli.mjs install --target all
+node harness/dist/cadre-cli.mjs install
 ```
 
 Use this path for harness development and release validation, not for normal
@@ -183,7 +243,7 @@ review the [upgrade and adoption instructions](/release-notes#440---2026-12-03).
 
 Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
 installation and on MCP startup. Disable before installing with
-`cadre-ai install --target all --telemetry off`, or use
+`cadre-ai install --telemetry off`, or use
 `cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
 and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
 identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.

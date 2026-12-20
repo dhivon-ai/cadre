@@ -107,8 +107,14 @@ function checkWorkflowCoverage(docsBySlug) {
     .sort()
   const reference = docsBySlug.get("workflow-reference")?.content ?? ""
 
-  if (workflows.length !== 11 || !workflows.includes("quick") || !workflows.includes("start")) {
-    fail(`Expected ten primary skills and the temporary quick alias, found ${workflows.length}: ${workflows.join(", ")}`)
+  if (workflows.length !== 10 || workflows.includes("quick") || !workflows.includes("start")) {
+    fail(`Expected ten standalone skills including Start, found ${workflows.length}: ${workflows.join(", ")}`)
+  }
+  for (const doc of docsBySlug.values()) {
+    if (doc.file === "release-notes.md") continue
+    if (/(?:[$/]cadre:quick|\/cadre-quick|\$quick)(?![\w-])/.test(doc.content)) {
+      fail(`${doc.file}: use Start for bounded work`)
+    }
   }
   for (const workflow of workflows) {
     if (!reference.includes(`## ${workflow}\n`)) {
@@ -166,6 +172,9 @@ function checkCurrentModel(docsBySlug) {
   requireText(docsBySlug, "getting-started", "mcp__cadre__*")
   requireText(docsBySlug, "getting-started", "mcp:cadre:<tool>")
   requireText(docsBySlug, "getting-started", "--target zed")
+  requireText(docsBySlug, "getting-started", "--target antigravity")
+  requireText(docsBySlug, "getting-started", "cadre-ai update --check")
+  requireText(docsBySlug, "getting-started", "cadre-ai list")
   requireText(docsBySlug, "getting-started", "Zed Agent support is stable")
   requireText(docsBySlug, "mcp-reference", "planValidations")
   requireText(docsBySlug, "mcp-reference", "staged_track_candidate")

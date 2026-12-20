@@ -26,6 +26,13 @@ Stateful skills begin with `project_status` and use its embedded centralized
 validation. `implement` also reads graph/worktree status; `status` remains
 read-only. Skills do not repeatedly call `state_validate` at entry.
 
+Start inspects scope and risk before any mutation. A bounded change uses
+`skills/start/references/bounded-work.md` and `candidate_apply` with
+`begin_quick`. Start hands coordinated changes to Track. Simple tracks
+explain the approach in the spec. Complex tracks stage `design.md` alongside
+the spec and plan, with one approval for the combined proposal. The choice
+of mode belongs to the skill layer.
+
 Known immutable templates are fetched in one `template_get_many` bundle and
 retained across approval turns while their version/hash remains unchanged.
 

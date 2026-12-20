@@ -206,7 +206,7 @@ Builds without a valid `CADRE_BUILD_SENTRY_DSN` omit Sentry entirely; runtime DS
 settings cannot add it back. The documentation website has no Sentry or browser analytics.
 
 ```bash
-cadre-ai install --target all --telemetry off
+cadre-ai install --telemetry off
 cadre-ai telemetry status
 cadre-ai telemetry disable
 cadre-ai telemetry enable

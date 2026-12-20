@@ -9,20 +9,24 @@ order: 210
 
 Cadre exposes immutable template resources and 21 narrow tools. Response format
 is selected from the MCP initialization client identity. Recognized Codex clients
-and Claude Code 2.0.21+ receive only `structuredContent` with `content: []` and
-advertised output schemas. Zed, older Claude Code, and unknown clients receive
+and Claude Code 2.0.21+ receive `structuredContent` and
+advertised output schemas. Zed, Antigravity, older Claude Code, and unknown clients receive
 compact JSON text without `structuredContent` or advertised output schemas.
 Successes use this selected format. Errors use one JSON text block with `isError: true` for every client, so native Claude displays the diagnostic. Server-side output validation remains active in both modes. No redundant prose
 summary or JSON copy is emitted. Structured template results include each body
 in its descriptor; text clients receive each body once in the requested content
 mode followed by JSON containing content-free descriptors.
 
+The first successful `project_status` after a newer version
+is detected can include a leading update notice. Read the structured payload
+when present, otherwise parse the last JSON text block. See [update checks](/getting-started#update).
+
 Approval-aware commands use a strict `request` envelope. `request: { mode: "prepare", ... }` accepts only that operation's prepare fields and returns `approval_required` plus a compact token. After human approval, `request: { mode: "apply", proposalToken }` accepts no prepare fields. Deterministic operations apply in one call.
 The prepare token is available in the selected JSON representation; applied results omit it.
 
 ## Template Resources
 
-Cadre 4.4.0 packages template set v11 at `cadre://templates/v11/<logical-id>`. The new `track/experiment-spec` resource supplies the experiment’s `spec.md`. Existing schema-2 projects on v5–v10 remain supported.
+Cadre 4.5.0 packages template set v11 at `cadre://templates/v11/<logical-id>`. The `track/experiment-spec` resource supplies the experiment’s `spec.md`. Existing schema-2 projects on v5–v10 remain supported.
 
 ## workflow_elicit
 
@@ -200,13 +204,13 @@ Validates and atomically regenerates deterministic `tracks.md`. A project with a
 
 ## Upgrade and recovery
 
-Cadre 4.4.0 ships template set v11 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.4.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
+Cadre 4.5.0 ships template set v11 and retains the schema-2 receipt contract. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project refresh. Older formats receive a warning and must use Cadre 3.9.0 to reconcile interrupted operations and perform an explicitly approved schema-2/v5 refresh at a quiescent boundary. Then install 4.5.0 and reload the client. Preserve historical evidence and any required explicit approval-policy choice; never change labels by hand.
 
 Create, execution finish and clean review return `receipt` with `operationId`, `receiptHash`, exact Git `trailers`, and commit_pending. Include it in the operation's one commit and reconcile before dependent delivery. No separate execution-start, phase-record, final-verification-phase or clean-evidence-only commits are needed. Persist journals on disk throughout execution. An explicit handoff/blocker checkpoint remains available.
 
 ## Quick extensions
 
-Start selects a route in the skill layer before calling a mutation tool. The bounded route and direct Quick use `begin_quick` and `workflow: "quick"`. Existing checkpoints resume with their recorded identity and Git baseline.
+Start selects a route in the skill layer before calling a mutation tool. Start’s internal Quick mode uses `begin_quick` and `workflow: "quick"`. Existing checkpoints resume with their recorded identity and Git baseline.
 
 `candidate_apply` accepts `{request: {mode: "begin_quick", projectRoot, quickId,
 intent}}` before product edits. It writes only ignored starting evidence and

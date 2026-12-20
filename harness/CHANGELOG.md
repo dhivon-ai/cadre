@@ -1,5 +1,54 @@
 # Changelog
 
+## [4.5.0] - 2026-12-20
+
+Cadre 4.5.0 brings the same ten commands to four clients. Start selects Quick or Track after checking existing work. The installer remembers which clients to refresh when you upgrade.
+
+### Upgrading from 4.4.0
+
+- Once 4.5.0 is available on npm, run `npm install -g cadre-ai@4.5.0` and `cadre-ai list`. The 4.4.0 CLI predates `cadre-ai update`.
+- Check the list before adding clients. Run `cadre-ai install --target antigravity` to add Antigravity. Use `--target all` only if you want all four clients and have them available.
+- Reload the updated clients. Replace any saved standalone Quick invocation with Start. Existing schema-2/v11 projects keep their approved state and require no migration.
+
+### Removed — standalone Quick command
+
+- Remove the Quick skill, picker metadata and direct invocation from the Codex and Claude plugins and from the Zed and Antigravity skill sets. The package now ships ten commands.
+- Move the bounded-work procedure into `skills/start/references/bounded-work.md`. Start can open or resume a Quick checkpoint without another command or a deprecation prompt.
+- During install, reinstall and uninstall, remove an obsolete `cadre-quick` link only if it points at the expected Cadre adapter. Preserve user-authored directories and links pointing elsewhere.
+- Keep the Quick runtime contract, `begin_quick`, completion records, original approvals, receipts and archive lookup. Existing work resumes through Start. No project conversion or version-only Refresh is required.
+
+### Changed — Start and planning
+
+- Start inspects the repository and project status before editing. Existing checkpoints take precedence. A change to an approved track’s scope goes through Revise.
+- Quick mode handles one locally verifiable, reversible outcome. Cadre records the baseline, checks and reviews the diff, then requests one completion approval. The product change, outcome and receipt share one commit. No track or design file is created.
+- Track mode covers planned and coordinated changes. Users can request a track for work of any size. A simple track records its approach in the spec. Complex changes to architecture, public contracts, persisted data, reliability or security include `design.md` in the same approval as the spec and plan.
+- Keep the experiment and Wisp routes. Use an experiment track to build and measure a change whose future is undecided. Use Wisp for disposable exploration.
+
+### Added — Antigravity App and CLI
+
+- Support `cadre-ai install --target antigravity` at user scope. Auto-detection recognizes the client executables or existing Antigravity user directories. The explicit `all` target now selects Codex, Claude Code, Zed and Antigravity.
+- Generate ten `cadre-*` skill adapters, including Start’s local reference. Link them under `~/.gemini/config/skills/` and register the packaged stdio MCP server in `~/.gemini/config/mcp_config.json`.
+- Configure one exact `mcp(cadre/<tool>)` rule per Cadre tool for the CLI unless `--prompt-mcp-tools` is selected. Keep unrelated settings and refuse conflicting skill paths, disabled or unrelated servers, and blocking permissions. Client tool access never grants approval for project changes.
+
+### Added — installation index and selective upgrades
+
+- `cadre-ai list` shows installed, uninstalled and untracked clients. `cadre-ai list --json` returns recorded entries for automation. The validated, atomically written `installs.json` lives under `CADRE_HOME` or `~/.cadre`. Each entry records installation status, package version, marketplace root and tool prompt preference.
+- On first use, recognize enabled Codex and Claude plugins and matching Zed links and server configuration in the default marketplace. Keep existing permissions during this migration. Explicitly install any untracked custom integration to enroll it.
+- `cadre-ai update` checks npm, installs the exact newer stable release globally, verifies the installed version and runs that release’s installer for older active clients. Group clients by marketplace and skip a shared payload if refreshing it would downgrade a newer client.
+- Direct global npm upgrades trigger the same local refresh when lifecycle scripts run. Use `cadre-ai update --local` to retry from the installed package after fixing a failure or upgrading with scripts disabled. Removed clients stay removed. An installation with the same release number needs an explicit reinstall to pick up local build changes.
+
+### Added — npm update notifications
+
+- Check npm’s `cadre-ai/latest` on successful installation, doctor, human-readable list and MCP startup. Long-running MCP servers repeat the check daily. Share a 24-hour cache across processes and back off for four hours after a failed automatic check.
+- Announce only strictly newer stable versions. Keep equal or higher versions silent. Print CLI notices on stderr and include a pending notice once in a successful MCP project status response. Keep JSON output and stdio transport parseable.
+- Use `cadre-ai update --check` for an immediate read-only check. Automatic checks never install packages or send project data or the installation index. Disable them with `CADRE_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1`. CI skips automatic checks by default.
+
+### Compatibility and verification
+
+- Retain template set v11, all 21 MCP tools, the existing project schema and immutable historical templates.
+- Add local-registry upgrade tests, version and offline checks, index validation, migration and uninstall coverage, and package checks for four clients. Verify that recorded prompt choices survive upgrades and that the bounded-work reference ships with Start.
+- Update the website’s client examples, installation and recovery guides, both READMEs and contributor checks. The [installation guide](https://cadre.dhivon.ai/getting-started/) covers the first upgrade, subsequent updates and recovery.
+
 ## [4.4.0] - 2026-12-03
 
 - Add `experiment` track type with template set v11 and the new `track/experiment-spec` template (hypothesis, measures and method, decision criteria, footprint, withdrawal plan). Experiments require v11 and the `<!-- cadre:experiments:v1 -->` workflow marker, adopted through an approved Refresh.

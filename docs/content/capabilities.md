@@ -8,16 +8,17 @@ order: 40
 # Capabilities
 
 Cadre is a focused, single-repository delivery harness for OpenAI Codex, Claude
-Code, and the native Zed Agent. Codex, Claude Code, and native
-Zed Agent integrations are stable. Cadre governs work from project context
+Code, Zed Agent, and Antigravity. Cadre governs work from project context
 through archived learning.
 
 ## Supported Today
 
 | Area | Capability |
 |---|---|
-| Clients | Stable native user plugins for Codex/Claude and stable global skills plus custom MCP for Zed Agent. |
+| Clients | Native user plugins for Codex and Claude Code. Global skills and a stdio MCP server for Zed Agent and [Antigravity](getting-started.md#antigravity). |
+| Updates | [List installed clients](getting-started.md#update), check npm daily and refresh older active integrations when you upgrade. |
 | Project creation | Greenfield/brownfield classification, optional Git initialization, approved context, workflow, styleguides, and patterns. |
+| Start | Inspect current work and choose Quick mode for bounded changes or Track mode for a plan. Complex tracks include design. |
 | Tracks | Feature, bug, and experiment tracks with acceptance criteria, dependencies, phased plans, and learning seeds. Experiments also record what to measure and how to withdraw the change. |
 | Planning | Validated acyclic phase/task graphs with derived phase and track manual-verification barriers. |
 | Implementation | Parallel-by-default or explicitly sequential execution, with a global ready queue, phase-local task waves, clean mode handoffs, and resumable journals. |
@@ -62,9 +63,9 @@ before the first artifact or Git mutation.
 
 ## Not In The Current Release
 
-Cadre 4.1 does not currently provide:
+Cadre 4.5.0 excludes the following features.
 
-- GitHub Copilot or Google Antigravity plugins;
+- GitHub Copilot support or a separate Antigravity plugin package;
 - project-scoped client installation;
 - hosted provider evidence, ship/land/release workflows, or merge trains;
 - project-owned executable skills;

@@ -8,8 +8,9 @@ order: 190
 
 # Project Artifact Reference
 
-Cadre 4.1 configuration and state are distributed across explicit approved
-artifacts. There is no current `cadre/config.json`.
+Cadre stores project configuration and state in approved artifacts.
+
+The [installer](/getting-started#update) separately maintains `~/.cadre/installs.json` for client installations and `~/.cadre/update-check.json` for the npm cache. Set `CADRE_HOME` to relocate these user files. They stay outside project history.
 
 Unapproved artifact proposals live temporarily beneath
 `<project-root>/.cadre/stage/<candidate-id>/`. They are visible filesystem
@@ -149,7 +150,7 @@ are `pending`, `running`, `awaiting_approval`, `committed`, `integrating`,
 Resolve `op:<operationId>` through receipt reconciliation before Git range
 commands. Preserve legacy `.cadre/operations/` refresh/archive journals as
 historical evidence. Pending operations using removed legacy mutation paths
-require recovery with Cadre 3.9.0 before returning to 4.4.0.
+require recovery with Cadre 3.9.0 before returning to 4.5.0.
 
 ## Ignored Runtime Paths
 

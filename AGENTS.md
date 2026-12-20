@@ -11,19 +11,19 @@ fixture.
 ## Current Product Model
 
 - Cadre supports OpenAI Codex and Claude Code as native user plugins, plus the
-  native Zed Agent through global skills and a custom MCP server.
+  native Zed Agent and Antigravity through global skills and stdio MCP servers.
 - The published npm package and executable are both named `cadre-ai`.
 - Installation packages a shared local payload, installs `cadre@cadre` for
-  Codex/Claude, links collision-safe `cadre-*` skills for Zed, and runs the
+  Codex/Claude, links collision-safe `cadre-*` skills for Zed and Antigravity, and runs the
   bundled `dist/cadre-mcp.mjs` stdio server.
-- The ten primary commands are `create`, `start`, `track`, `implement`, `review`,
-  `revise`, `refresh`, `revert`, `status`, and `wisp`. The deprecated `quick` alias is available in 4.4.0.
+- The ten commands are `create`, `start`, `track`, `implement`, `review`,
+  `revise`, `refresh`, `revert`, `status`, and `wisp`. Start selects bounded Quick mode or Track mode. Simple tracks omit design and complex tracks include it. Quick has no standalone skill.
 - Initialized projects keep approved mutable state under `.cadre/`. Runtime
   code, skills, worker definitions, and the immutable template catalog remain
   in the installed plugin rather than being copied into the project.
 
 Do not reintroduce the retired packet/workflow model, `cadre/` project root,
-generic `skills/cadre/` entrypoint, Copilot or Antigravity installers,
+generic `skills/cadre/` entrypoint, Copilot installers,
 project-skill registry, provider/ship/land workflow family, or the old
 three-tool `cadre_workflow` API.
 
@@ -31,7 +31,7 @@ three-tool `cadre_workflow` API.
 
 ```text
 harness/
-├── skills/<workflow>/       # Ten primary commands, Quick alias and Codex picker metadata
+├── skills/<workflow>/       # Ten commands and Codex picker metadata
 ├── agents/                  # Claude phase/task worker definitions
 ├── src/domain/              # State, plans, execution, governance, templates
 ├── src/mcp/                 # Typed stdio MCP server
@@ -129,12 +129,12 @@ installer changes.
 
 - `cadre-ai` is the only published executable. Do not add a conflicting
   `cadre` binary alias.
-- The installer supports `codex`, `claude`, `zed`, `all`, and auto-detection at user
+- The installer supports `codex`, `claude`, `zed`, `antigravity`, `all`, and auto-detection at user
   scope. Do not document unsupported clients or project-scoped installation.
 - Default installation narrowly approves the Cadre MCP server/tools while
   preserving unrelated client settings. Claude requires both the `cadre`
   server in `enabledMcpjsonServers` and `mcp__cadre__*` in its allowlist.
-  Zed receives only exact `mcp:cadre:<tool>` allow entries.
+  Zed receives only exact `mcp:cadre:<tool>` allow entries. Antigravity CLI uses exact `mcp(cadre/<tool>)` rules.
 - Keep the published runtime self-contained with no production dependencies.
   Marketplace cache-buster versions are installation artifacts, not package
   release versions.
@@ -157,7 +157,7 @@ pnpm --filter cadre-ai validate
 pnpm --filter cadre-ai pack --dry-run
 ```
 
-Then validate the native installer from the local build against all three clients:
+Then validate the native installer from the local build against all four clients:
 
 ```bash
 pnpm --filter cadre-ai build
@@ -166,11 +166,12 @@ node harness/dist/cadre-cli.mjs install --target all --scope user
 codex plugin list --json
 claude plugin list --json
 zed --version
+agy mcp list
 ```
 
 Codex and Claude must report `cadre@cadre` installed and enabled at the
-candidate version. Zed must discover all ten primary `cadre-*` skills and the Quick alias and show the
-Cadre context server active. All clients must launch the packaged
+candidate version. Zed and Antigravity must discover all ten `cadre-*` skills and show the
+Cadre server active. All clients must launch the packaged
 `dist/cadre-mcp.mjs`, and their narrow Cadre MCP approval settings must be
 present. There is no installer `--check` mode in the current CLI. If
 installation, listing, discovery, or activation fails, stop and fix it before
