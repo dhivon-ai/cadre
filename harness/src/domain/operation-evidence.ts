@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { CadreError } from "./errors.js";
 import { spawnSync } from "../telemetry/process.js";
 import { readGitBlobs } from "./git.js";
 import { GitObjects, readGitEvidence } from "./git-objects.js";
@@ -32,16 +34,29 @@ export function footerLines(message: string): string[] {
 function readClaims(root: string): Map<string, OperationClaim[]> {
   const claims = new Map<string, OperationClaim[]>();
   countGitProcess();
-  const history = spawnSync("git", ["log", "HEAD", "--format=%H%x00%P%x00%B%x00", "--fixed-strings", "--grep=Cadre-Operation: "],
+  const history = spawnSync("git", ["log", "HEAD", "--no-show-signature", "--no-notes", "--format=%H%x00%P%x00%B%x00", "--fixed-strings", "--grep=Cadre-Operation: ", "--"],
     {cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024});
-  if (history.status !== 0) return claims;
+  if (history.error || history.status !== 0) {
+    // Create can legitimately run before git init or the first commit. Other
+    // failures must not let recovery assume a promotion is still uncommitted.
+    if (!history.error && history.status === 128) {
+      if (!existsSync(join(root, ".git"))) return claims;
+      countGitProcess();
+      const head = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], { cwd: root });
+      if (head.status === 1) return claims;
+    }
+    throw new CadreError("OPERATION_HISTORY_UNAVAILABLE", "Cannot read Git operation history. Check repository health before resuming.");
+  }
   const fields = history.stdout.split("\0");
+  if (fields.length % 3 !== 1 || fields.at(-1)!.trim()) throw new Error("Incomplete Git operation history");
   for (let index = 0; index + 2 < fields.length; index += 3) {
     const footer = footerLines(fields[index + 2]!);
     const claim = {commit: fields[index]!.trim(), parents: fields[index + 1]!.split(" ").filter(Boolean), footer};
     for (const line of new Set(footer)) if (line.startsWith("Cadre-Operation: ")) {
       const id = line.slice("Cadre-Operation: ".length);
-      claims.set(id, [...(claims.get(id) ?? []), claim]);
+      const prior = claims.get(id);
+      if (prior) prior.push(claim);
+      else claims.set(id, [claim]);
     }
   }
   return claims;

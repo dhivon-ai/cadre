@@ -119,3 +119,19 @@ test("a corrupt object fails alone within its batch", (t) => {
   assert.equal(objects.content("byteHash", oids[0]!), sha("first\n".repeat(50))); assert.equal(objects.content("byteHash", oids[2]!), sha("third\n".repeat(50)));
   assert.throws(() => objects.content("byteHash", oids[1]!));
 });
+
+test("only an empty or uninitialized history counts as pending when log cannot read HEAD", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "cadre-history-"));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const resolve = () => resolveOperation(root, "op:refresh-history");
+  assert.throws(resolve, /commit_pending/);
+  git(root, "init", "-b", "main");
+  assert.throws(resolve, /commit_pending/);
+
+  const damaged = repository(t), parent = head(damaged);
+  const commit = operation(damaged, "refresh-history");
+  write(damaged, "HEAD", "A file named HEAD must not make the revision ambiguous.\n");
+  assert.equal(resolveOperation(damaged, "op:refresh-history"), commit);
+  rmSync(join(damaged, ".git/objects", parent.slice(0, 2), parent.slice(2)));
+  assert.throws(() => resolveOperation(damaged, "op:refresh-history"), /Cannot read Git operation history/);
+});
