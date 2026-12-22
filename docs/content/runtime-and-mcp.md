@@ -167,7 +167,9 @@ Template v3 adds a marked JSON memory block inside Pattern Seed: schema version 
 
 Task handoffs persist within execution checkpoints, with an 8 KiB cap and no new approval or mutation call. Context reads use dependency/section selection with conservative fallback, source hashes, and drift-sensitive pagination. Summaries never replace original scope, affected code inspection, or authorization.
 
-In the 4.6.0 release candidate, status reads Git operation claims together and batches receipt and artifact lookups. Quick history compares each commit with its sole parent using `diff-tree` and verifies the changed paths, file modes and raw content hashes. It reads blobs in size-bounded groups. A filtered status page still validates the entire project. Each new inspection checks current history and local evidence again.
+In Cadre 4.6.0, status reads Git operation claims together and batches receipt and artifact lookups. Quick history compares each commit with its sole parent using `diff-tree` and verifies the changed paths, file modes and raw content hashes. It reads blobs in size-bounded groups. A filtered status page still validates the entire project. Each new inspection checks current history and local evidence again.
+
+When a decision is pending, Cadre follows dependencies and commit groups to find affected nodes. A blocked task prevents its phase from completing. Independent tasks in that phase can still run. Two groups with the same name in different phases stay separate. Cadre recalculates the blocked set from the current journal, so resolving one decision leaves any other pending decisions in effect.
 
 The packaged server runs status in a dedicated worker. Context pages use a separate worker so cancellations elsewhere preserve your cursors. State validation and approval previews share a third worker. Each worker starts on demand. Individual Git commands in these workers time out after 60 seconds. Calls that supply a progress token receive updates during long inspections. If a concurrent Cadre write produces `STATUS_SNAPSHOT_CHANGED`, retry the inspection. Approval, mutation and recovery checks remain in place.
 

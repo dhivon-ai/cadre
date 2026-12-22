@@ -7,9 +7,9 @@ order: 20
 
 # Installation
 
-The Cadre 4.6.0 release candidate installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
+Cadre 4.6.0 installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
 
-> **Upgrading from 4.5.0 or earlier?** Follow the [upgrade steps](#update) to keep your current clients. Before 4.6.0 is available on npm, use the [source checkout](#install-from-a-source-checkout).
+> **Upgrading from 4.5.0 or earlier?** Follow the [upgrade steps](#update) to keep your current clients.
 
 ## Requirements
 
@@ -43,11 +43,11 @@ cadre-ai install --target antigravity
 cadre-ai doctor
 ```
 
-The npm command installs the latest stable release. Antigravity and the update commands require 4.5.0 or newer. Version 4.5.0 retains template set v11, including experiment tracks. Telemetry-capable builds default on outside CI.
+The npm command installs the latest stable release. Antigravity and the update commands require 4.5.0 or newer. Cadre 4.6.0 retains template set v11, including experiment tracks. Telemetry-capable builds default on outside CI.
 Use `cadre-ai install --telemetry off` to opt out before installing. See [release notes](/release-notes) for changes and
 upgrade guidance.
 
-Use `cadre-ai install` to auto-detect available clients. Use `cadre-ai install --target all` only when every supported client is available. In 4.5.0 this means all four clients.
+Use `cadre-ai install` to auto-detect available clients. Use `cadre-ai install --target all` only when all four clients are available.
 
 The installer works at user scope.
 
@@ -151,12 +151,12 @@ compatibility. There is no current installer `--check` mode.
 
 ### Upgrading from 4.5.0
 
-When 4.6.0 is published, run `cadre-ai update`, check `cadre-ai list` and [reload your clients](#reload-the-client). The upgrade preserves Quick history, checkpoints and approvals. Existing schema-2/v11 projects need no migration. For the release candidate, [install from a source checkout](#install-from-a-source-checkout).
+Run `cadre-ai update`, check `cadre-ai list` and [reload your clients](#reload-the-client). The upgrade preserves Quick history, checkpoints and approvals. Existing schema-2/v11 projects need no migration.
 
 ### Upgrading from 4.4.0
 
 Upgrade through npm first. Older versions do not include `cadre-ai update`.
-Once 4.6.0 is published, run the following commands with the same user and
+Run the following commands with the same user and
 `CADRE_HOME` as your original installation.
 
 ```bash

@@ -9,11 +9,13 @@ order: 230
 
 ## 4.6.0 - 2026-12-22
 
-**Release candidate.** Large Quick histories could cause a single status request to launch over 1,000 Git processes and delay other requests. Cadre now checks groups of commits and files together and runs long inspections in a worker. Status still validates records outside the page you see. If a concurrent change causes `STATUS_SNAPSHOT_CHANGED`, repeat the inspection. See [issue 15](https://github.com/dhivon-ai/cadre/issues/15).
+**Faster status checks.** A single `project_status` request could launch over 1,000 Git processes on a long Quick history and delay other MCP requests. Cadre now batches Git checks and runs long inspections in workers. Status still validates records outside the page you see. You can retry a cancelled inspection immediately. If a concurrent write produces `STATUS_SNAPSHOT_CHANGED`, repeat the inspection. See [issue 15](https://github.com/dhivon-ai/cadre/issues/15).
 
-Create now streams repository files. Planning, execution, review, refresh and revert reuse work within a single operation. Approval and recovery checks still apply.
+**Faster checkpoints on large tracks.** When a decision is pending, Cadre follows the affected tasks, commit groups and dependencies instead of repeatedly scanning the whole plan. Independent work can continue. Approval and recovery checks remain in place. See the [checkpoint measurements](/testing-and-release#460-verification-scope).
 
-Once published, run `npm install -g cadre-ai@4.6.0`, check `cadre-ai list` and reload your clients. You can upgrade directly from 4.5.0 without a project migration or a version-only Refresh. Until then, use the [local build](/getting-started#install-from-a-source-checkout).
+**Git reliability.** Cadre distinguishes unreadable history from a pending commit and verifies that each Quick record matches its own receipt. Worktree handling supports separate Git directories and older Git versions. Create streams repository files, and Refresh and Revert reuse evidence within an operation.
+
+**Upgrade from 4.5.0.** Run `cadre-ai update`, check `cadre-ai list` and reload your clients. Existing schema-2/v11 projects need no migration or version-only Refresh. From 4.4.0, [upgrade through npm first](/getting-started#upgrading-from-440).
 
 ## 4.5.0 - 2026-12-20
 
@@ -21,7 +23,7 @@ Cadre 4.5.0 adds Antigravity, keeps installed clients in sync when you upgrade, 
 
 ### Your first upgrade to 4.5.0
 
-Before npm publication, use the [source checkout](/getting-started#install-from-a-source-checkout). Once published, upgrade through npm. The 4.4.0 CLI does not have an update command.
+Upgrade through npm. The 4.4.0 CLI does not have an update command.
 
 ```bash
 npm install -g cadre-ai@4.5.0

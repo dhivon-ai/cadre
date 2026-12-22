@@ -12,7 +12,7 @@ Cadre, a product of Dhivon AI, brings approved project context and resumable
 workflows to Codex, Claude Code, Zed, and Antigravity. Describe the change to **Start**.
 It checks existing work, chooses a delivery mode, and keeps approved state in `.cadre/`.
 
-> The [Cadre 4.6.0 release candidate](/release-notes#460---2026-12-22) speeds up status on projects with long Quick histories. Use `cadre-ai list` to see your installations and `cadre-ai update` to upgrade them together.
+> [Cadre 4.6.0](/release-notes#460---2026-12-22) speeds up status on projects with long Quick histories and checkpoints on large tracks with pending decisions. Use `cadre-ai list` to see your installations and `cadre-ai update` to upgrade them together.
 
 ## Start Here
 

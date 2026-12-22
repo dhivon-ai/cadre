@@ -109,6 +109,29 @@ There is no current `install --check` mode. Native listing and a real skill/MCP
 smoke test are the verification path. Zed has no plugin-list CLI, so verify its
 Skills and MCP Server pages and run `/cadre-status` in a native Zed Agent thread.
 
+## 4.6.0 Verification Scope
+
+The 4.6.0 runtime passed 657 harness tests and the 660 standard matrix cases.
+A separate run exercised the same 220 cases with an Antigravity protocol identity.
+These counts describe automated tests. The native installer checks above cover client discovery and activation.
+
+In a local comparison on macOS with Node 26, we measured one checkpoint that completed
+a group of four tasks while an unrelated decision remained pending. Both builds
+started from copies of the same sequential execution. The table shows median
+elapsed time across five paired runs before and after the change to decision handling.
+
+| Tasks in the plan | Before | After |
+| ---: | ---: | ---: |
+| 20 | 27.5 ms | 27.3 ms |
+| 50 | 32.6 ms | 27.9 ms |
+| 200 | 220.4 ms | 32.2 ms |
+| 1,000 | 5,016.3 ms | 51.7 ms |
+
+The execution journals and scheduler responses matched in every pair. With no
+pending decision, median times increased by 0.5 to 1.3 ms in this sample.
+These measurements exclude model requests, external Git commits and time spent
+waiting for approvals. They apply to one checkpoint, not an entire track.
+
 ## 4.2.0 Verification Scope
 
 Telemetry checks cover disclosure, persistent opt-out, environment precedence,

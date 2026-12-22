@@ -17,7 +17,7 @@ Cadre's upcoming roadmap has three capabilities, in this order:
 
 All three will be optional, independently opt-in and disabled by default. Teams
 will be able to use the core single-repository workflow without enabling any of
-these capabilities. They are planned after 4.5.0. No delivery dates are committed.
+these capabilities. No delivery dates are committed.
 
 ## GitHub / GitLab Coordination
 
