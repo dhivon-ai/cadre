@@ -1,26 +1,33 @@
-import { countGitProcess } from "./inspection.js";
+import { countGitProcess, inspectionValue } from "./inspection.js";
 import { spawnSync } from "../telemetry/process.js";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { safeProjectRoot } from "./paths.js";
+import { reversalScopes } from "./repository-basis.js";
 import { resolveOperation } from "./operation-receipts.js";
 
 export function gitRoot(projectRoot: string): string {
   const root = realpathSync(safeProjectRoot(projectRoot));
-  countGitProcess();
-  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) throw new Error((result.stderr || result.stdout || "project is not a Git worktree").trim());
-  const detected = realpathSync(resolve(result.stdout.trim()));
-  if (detected !== root) throw new Error(`project root ${root} is not the Git worktree root ${detected}`);
-  return root;
+  return inspectionValue(`git-root:${root}`, () => {
+    countGitProcess();
+    const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) throw new Error((result.stderr || result.stdout || "project is not a Git worktree").trim());
+    const detected = realpathSync(resolve(result.stdout.trim()));
+    if (detected !== root) throw new Error(`project root ${root} is not the Git worktree root ${detected}`);
+    return root;
+  });
 }
 
 export function resolveGitCommit(projectRoot: string, revision = "HEAD"): string {
   if (revision.startsWith("op:")) return resolveOperation(projectRoot, revision);
   const root = gitRoot(projectRoot);
-  const result = spawnSync("git", ["rev-parse", "--verify", `${revision}^{commit}`], { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`Git commit is not reachable: ${revision}`);
-  return result.stdout.trim();
+  const lookup = () => {
+    countGitProcess();
+    const result = spawnSync("git", ["rev-parse", "--verify", `${revision}^{commit}`], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(`Git commit is not reachable: ${revision}`);
+    return result.stdout.trim();
+  };
+  return /^[a-f0-9]{40}$/.test(revision) ? inspectionValue(`commit:${root}:${revision}`, lookup) : lookup();
 }
 
 export function readGitFileAtCommit(projectRoot: string, revision: string, path: string): string {
@@ -30,15 +37,19 @@ export function readGitFileAtCommit(projectRoot: string, revision: string, path:
   }
   const root = gitRoot(projectRoot);
   const commit = resolveGitCommit(root, revision);
-  const result = spawnSync("git", ["show", `${commit}:${path}`], { cwd: root, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`Git commit ${commit} does not contain ${path}`);
-  return result.stdout;
+  return inspectionValue(JSON.stringify(["git-file", root, commit, path]), () => {
+    countGitProcess();
+    const result = spawnSync("git", ["show", `${commit}:${path}`], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(`Git commit ${commit} does not contain ${path}`);
+    return result.stdout;
+  });
 }
 
 export function isGitAncestor(projectRoot: string, ancestor: string, descendant = "HEAD"): boolean {
   if (ancestor.startsWith("op:")) ancestor = resolveOperation(projectRoot, ancestor);
   if (descendant.startsWith("op:")) descendant = resolveOperation(projectRoot, descendant);
   const root = gitRoot(projectRoot);
+  countGitProcess();
   return spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], {
     cwd: root,
     encoding: "utf8"
@@ -48,20 +59,24 @@ export function isGitAncestor(projectRoot: string, ancestor: string, descendant 
 /** Completion may follow bookkeeping commits, but never unreviewed product edits. */
 export function requireReviewedProductUnchanged(projectRoot: string, reviewedHead: string, trackId: string): void {
   const root = gitRoot(projectRoot);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trackId)) throw new Error("invalid trackId");
-  const scopes = [[".", ":(exclude).cadre/**"],
-    [".cadre/workflow.md", ".cadre/guidelines.md", ".cadre/tech-stack.md", ".cadre/product.md",
-      ".cadre/styleguides", ".cadre/patterns", `.cadre/tracks/${trackId}/spec.md`]];
-  for (const scope of scopes) for (const args of [
-    ["diff", "--name-only", "-z", reviewedHead, "HEAD", "--", ...scope],
-    ["diff", "--name-only", "-z", reviewedHead, "--", ...scope],
-    ["diff", "--cached", "--name-only", "-z", reviewedHead, "--", ...scope],
-    ["ls-files", "--others", "--exclude-standard", "-z", "--", ...scope]
+  const policies = reversalScopes(trackId)[1]!;
+  const relevant = (name: string) => !name.startsWith(".cadre/")
+    || policies.some((policy) => name === policy || name.startsWith(policy + "/"));
+  // Inspect both sides of moves across the policy boundary. Check HEAD, index,
+  // worktree and untracked files independently so edits cannot mask each other.
+  const diff = ["diff", "--no-renames", "--name-only", "-z"];
+  for (const args of [
+    [...diff, reviewedHead, "HEAD", "--"],
+    [...diff, reviewedHead, "--"],
+    [...diff, "--cached", reviewedHead, "--"],
+    ["ls-files", "--others", "--exclude-standard", "-z", "--"]
   ]) {
     countGitProcess();
-    const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-    if (result.status !== 0) throw new Error("Cannot verify reviewed product content");
-    if (result.stdout) throw new Error("Product content changed or verification policy changed after reviewed HEAD; verify and review the current product before completion");
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    if (result.status !== 0 || result.error) throw new Error("Cannot verify reviewed product content");
+    if (result.stdout.split("\0").some((name) => name && relevant(name))) {
+      throw new Error("Product content changed or verification policy changed after reviewed HEAD; verify and review the current product before completion");
+    }
   }
 }
 
@@ -72,8 +87,16 @@ export function reachableGitCommits(projectRoot: string, revisions: Iterable<str
   } catch {
     return null;
   }
-  const unique = [...new Set(revisions)].filter(Boolean);
-  if (!unique.length) return new Map();
+  // Operation resolution already proves a unique claimant in HEAD's ancestry.
+  // Keep --all for ordinary references, which may be on a different branch.
+  const found = new Map<string, boolean>();
+  const unique = [...new Set(revisions)].filter(Boolean).filter((revision) => {
+    if (!revision.startsWith("op:")) return true;
+    resolveOperation(projectRoot, revision);
+    found.set(revision, true);
+    return false;
+  });
+  if (!unique.length) return found;
   if (unique.some((revision) => /[\r\n\0]/.test(revision))) throw new Error("invalid Git revision");
   countGitProcess();
   const listed = spawnSync("git", ["rev-list", "--all"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -81,16 +104,17 @@ export function reachableGitCommits(projectRoot: string, revisions: Iterable<str
   const history = new Set(listed.stdout.split(/\r?\n/).filter(Boolean));
   countGitProcess();
   const resolved = spawnSync("git", ["cat-file", "--batch-check=%(objectname) %(objecttype)"], {
-    cwd: root, encoding: "utf8", input: unique.map((revision) => `${revision.startsWith("op:") ? resolveOperation(root, revision) : revision}^{commit}\n`).join(""),
+    cwd: root, encoding: "utf8", input: unique.map((revision) => `${revision}^{commit}\n`).join(""),
     maxBuffer: 64 * 1024 * 1024
   });
   if (resolved.status !== 0) throw new Error((resolved.stderr || "cannot resolve Git provenance").trim());
   const lines = resolved.stdout.trimEnd().split(/\r?\n/);
   if (lines.length !== unique.length) throw new Error("incomplete Git provenance resolution");
-  return new Map(unique.map((revision, index) => {
+  unique.forEach((revision, index) => {
     const match = /^([0-9a-f]{40}) commit$/.exec(lines[index]!);
-    return [revision, Boolean(match && history.has(match[1]!))];
-  }));
+    found.set(revision, Boolean(match && history.has(match[1]!)));
+  });
+  return found;
 }
 
 /** Batch blob reads preserve missing-object semantics and count bytes, not JS characters. */
@@ -108,10 +132,11 @@ export function readGitBlobs(projectRoot: string, requests: string[]): Map<strin
     if (end < 0) throw new Error("incomplete Git blob response");
     const header = result.stdout.subarray(offset, end).toString("utf8"); offset = end + 1;
     const match = /^[0-9a-f]{40} blob (\d+)$/.exec(header);
-    if (!match) { if (!header.endsWith(" missing")) throw new Error(`not a committed file: ${request}`); values.set(request, null); continue; }
+    if (!match) { if (header !== `${request} missing`) throw new Error(`not a committed file: ${request}`); values.set(request, null); continue; }
     const length = Number(match[1]);
-    if (offset + length >= result.stdout.length) throw new Error("truncated Git blob response");
+    if (result.stdout[offset + length] !== 10) throw new Error("truncated Git blob response");
     values.set(request, result.stdout.subarray(offset, offset + length).toString("utf8")); offset += length + 1;
   }
+  if (offset !== result.stdout.length) throw new Error("unexpected Git blob response");
   return values;
 }

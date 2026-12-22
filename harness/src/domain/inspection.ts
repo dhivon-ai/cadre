@@ -12,6 +12,10 @@ export function inspectionMetrics(): InspectionMetrics { return { fileReads: 0, 
 export function inspectOnce<T>(read: () => T, metrics = inspectionMetrics()): T {
   return current.run({ text: new Map(), json: new Map(), values: new Map(), metrics }, read);
 }
+/** Compose read-only helpers within one snapshot. Start a new snapshot after every write. */
+export function inspectShared<T>(read: () => T): T {
+  return current.getStore() ? read() : inspectOnce(read);
+}
 export function inspectionValue<T>(key: string, read: () => T): T {
   const cache = current.getStore();
   if (cache?.values.has(key)) return cache.values.get(key) as T;
