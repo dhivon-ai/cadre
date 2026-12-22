@@ -52,6 +52,7 @@ export function decisionDigest(input: DecisionInput): string {
 /** Phase completion depends on children, but starting the phase must leave independent siblings runnable. */
 export function decisionBlockedNodes(journal: ExecutionJournal): Set<string> {
   const blocked = new Set((journal.decisions ?? []).filter((item) => item.status === "pending").flatMap((item) => item.affectedTasks));
+  if (!blocked.size) return blocked;
   let changed = true;
   while (changed) {
     changed = false;

@@ -1,6 +1,6 @@
 import { hasTemplateContract } from "./version.js";
 import { requireCompletedDependencies } from "./dependency-context.js";
-import { decisionBaseline } from "./design.js";
+import { decisionBaseline, matchesApprovedArtifact } from "./design.js";
 import { carryPendingDecisions, decisionPolicySchema, summarizeDecisions, type DecisionSummary, decisionBlockedNodes, requireDecisionsResolved, updateDecision, validateDecisions, type DecisionPolicy, type DecisionAuthority, type Decision, type DecisionInput, type DecisionResolution } from "./decisions.js";
 import { APPROVAL_POLICY_VERSION, EXECUTION_APPROVAL_MODES, resolveApprovalMode, requireExecutionAuthority, type ExecutionApprovalMode, type ApprovalModeMigration } from "./approval-policy.js";
 import { requireReviewProgress, type AutonomousReview } from "./autonomous-review.js";
@@ -9,13 +9,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { handoffSchema, type Handoff } from "./memory.js";
-import { readInspectionJson } from "./inspection.js";
+import { inspectOnce, inspectShared, readInspectionJson } from "./inspection.js";
 import { inspectExecutionBindings } from "./execution-evidence.js";
+import { groupTaskOrder, readyGroupLeaders } from "./execution-groups.js";
 import { validatePlanProvenance } from "./plan-provenance.js";
 import { readSafeArtifact } from "./memory.js";
 import { CadreError } from "./errors.js";
 import { safeProjectRoot } from "./paths.js";
-import { parsePlan, parsePlanContent, validatePlanGraph, type PlanGraph } from "./plan.js";
+import { parsePlanContent, validatePlanGraph, type PlanGraph } from "./plan.js";
 import { renderTracksWithState } from "./tracks-index.js";
 import { isGitAncestor, reachableGitCommits, resolveGitCommit } from "./git.js";
 import { committedOperationReceipt, isCommitRef, operationRef, promoteOperation, requireCommittedOperations } from "./operation-receipts.js";
@@ -311,6 +312,10 @@ function buildNodes(graph: PlanGraph): Record<string, ExecutionNode> {
 }
 
 export function previewExecutionStart(input: ExecutionStartInput): ExecutionProposal {
+  return inspectShared(() => inspectExecutionStart(input));
+}
+
+function inspectExecutionStart(input: ExecutionStartInput): ExecutionProposal {
   requireCommittedOperations(input.projectRoot);
   assertIdentifiers(input.trackId, input.executionId);
   if (input.executionId.startsWith("execution-")) {
@@ -327,7 +332,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
   const trackRoot = activeTrackRoot(input.projectRoot, input.trackId);
   const statePath = join(trackRoot, "state.json");
   const planPath = join(trackRoot, "plan.md");
-  const stateBody = readFileSync(statePath, "utf8");
+  const stateBody = readSafeArtifact(input.projectRoot, `.cadre/tracks/${input.trackId}/state.json`);
   const state = JSON.parse(stateBody) as ExecutionTrackState;
   // Check inherited authority even when the caller supplies a new mode: a legacy
   // Autonomous execution must first receive an explicit refresh migration.
@@ -346,26 +351,34 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
   if (state.operation != null) throw new Error(`track ${input.trackId} already has an active operation`);
   if (!isCommitRef(state.commits?.plan)) throw new Error("track has no approved plan commit");
   requireCompletedDependencies(input.projectRoot, input.trackId, state.dependencies);
-  const planReachability = reachableGitCommits(input.projectRoot, [state.commits!.plan!]);
-  if (planReachability?.get(state.commits!.plan!) === false) {
-    throw new Error(`approved plan commit is not reachable: ${state.commits!.plan!}`);
+  // Operation resolution already requires a single reachable claim in HEAD's ancestry.
+  const reference = state.commits!.plan!;
+  const fromReceipt = reference.startsWith("op:");
+  const planCommit = fromReceipt ? resolveGitCommit(input.projectRoot, reference) : reference;
+  const reachable = fromReceipt || reachableGitCommits(input.projectRoot, [planCommit])?.get(planCommit);
+  if (reachable === false) {
+    throw new Error(`approved plan commit is not reachable: ${planCommit}`);
   }
   const planErrors: string[] = [];
-  const graph = parsePlan(planPath, planErrors);
+  const planSource = `.cadre/tracks/${input.trackId}/plan.md`;
+  const planBody = readSafeArtifact(input.projectRoot, planSource);
+  const graph = parsePlanContent(planBody, planPath, planErrors);
   validatePlanGraph(planPath, graph, state.status, planErrors);
   if (planErrors.length) throw new Error(planErrors.join("\n"));
-  const planSource = `.cadre/tracks/${input.trackId}/plan.md`;
-  const evidenceErrors = planReachability ? validatePlanProvenance(input.projectRoot, [{ owner: input.trackId, commit: state.commits!.plan!,
+  // A byte-identical approved plan already has the validated graph above.
+  // Completion annotations may differ, so compare graphs on a byte mismatch.
+  const approved = fromReceipt && matchesApprovedArtifact(input.projectRoot, reference, planSource, planBody);
+  const evidenceErrors = reachable && !approved ? validatePlanProvenance(input.projectRoot, [{ owner: input.trackId, commit: planCommit,
     path: planSource, planRevision: graph.planRevision!, graphDigest: graph.digest }]) : [];
   if (evidenceErrors.length) throw new Error(evidenceErrors.join("\n"));
   const planRevision = graph.planRevision!;
   const relativeJournal = journalRelative(input.executionId);
   const journalPath = join(trackRoot, relativeJournal);
   const nodes = buildNodes(graph);
-  if (state.lastExecution?.executionId) {
-    const retained = readExecution(input.projectRoot, input.trackId, state.lastExecution.executionId);
-    if (["completed", "superseded"].includes(retained.status)) for (const [id, node] of Object.entries(nodes)) {
-      const old = retained.nodes[id];
+  const previous = state.lastExecution?.executionId ? readExecution(input.projectRoot, input.trackId, state.lastExecution.executionId) : undefined;
+  if (previous) {
+    if (["completed", "superseded"].includes(previous.status)) for (const [id, node] of Object.entries(nodes)) {
+      const old = previous.nodes[id];
       if (node.status !== "completed" || old?.status !== "completed") continue;
       if (node.kind !== old.kind || node.phaseId !== old.phaseId || node.commitGroup !== old.commitGroup
         || JSON.stringify(node.dependencies) !== JSON.stringify(old.dependencies)
@@ -374,7 +387,6 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
     }
   }
   const baseline = decisionBaseline(input.projectRoot, input.trackId);
-  const previous = state.lastExecution?.executionId ? readExecution(input.projectRoot, input.trackId, state.lastExecution.executionId) : undefined;
   if (previous) {
     validateDecisions(previous);
     if (JSON.stringify(previous.decisionAuthority) !== JSON.stringify(state.lastExecution?.decisionAuthority)) throw new Error("Previous decision authority differs from its persisted execution binding");
@@ -404,8 +416,8 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
     approvalPolicyVersion: APPROVAL_POLICY_VERSION,
     maxWorkers: input.maxWorkers,
     planRevision,
-    planCommit: state.commits!.plan!.startsWith("op:") ? resolveGitCommit(input.projectRoot, state.commits!.plan!) : state.commits!.plan!,
-    ...(planReachability ? { planSource } : {}),
+    planCommit,
+    ...(reachable ? { planSource } : {}),
     graphDigest: graph.digest,
     baseCommit: input.baseCommit,
     startedAt: input.approvedAt,
@@ -459,7 +471,7 @@ export function previewExecutionStart(input: ExecutionStartInput): ExecutionProp
     journal,
     statePath,
     state: proposedState,
-    digest: hash({ stateBody, planBody: readFileSync(planPath, "utf8"), journal, state: proposedState })
+    digest: hash({ stateBody, planBody, journal, state: proposedState })
   };
 }
 
@@ -468,7 +480,7 @@ export function applyExecutionStart(
   proposalDigest: string,
   preparedProposal?: ExecutionProposal
 ): ExecutionProposal & { derivedStatus: ExecutionDerivedStatus } {
-  const proposal = previewExecutionStart(input);
+  const proposal = inspectOnce(() => inspectExecutionStart(input));
   if (proposal.digest !== proposalDigest || preparedProposal && preparedProposal.digest !== proposal.digest) throw new Error("execution proposal is stale; preview it again");
   proposal.buildCachePath = executionBuildCache(input.projectRoot, input.trackId, input.executionId);
   if (lstatSync(proposal.statePath).isSymbolicLink()) throw new Error("refusing to start execution through a state symbolic link");
@@ -489,18 +501,26 @@ function executionPaths(projectRoot: string, trackId: string, executionId: strin
   return { statePath: join(trackRoot, "state.json"), journalPath: join(trackRoot, journalRelative(executionId)) };
 }
 
-export function readExecution(projectRoot: string, trackId: string, executionId: string): ExecutionJournal {
+function executionSource(projectRoot: string, trackId: string, executionId: string) {
   assertIdentifiers(trackId, executionId);
   const root = safeProjectRoot(projectRoot);
   const locations = ["tracks", "archive"].filter((location) => existsSync(join(root, ".cadre", location, trackId, journalRelative(executionId))));
   if (!locations.length) throw new CadreError("EXECUTION_NOT_FOUND", `No execution ${executionId} is recorded for track ${trackId}. Read project_status for the persisted executionId; pass that ID, not a journal filename.`);
   if (locations.length !== 1) throw new CadreError("EXECUTION_AMBIGUOUS", `Execution ${executionId} exists in both active and archived locations; reconcile duplicate evidence before continuing.`);
-  const location = locations[0]!;
-  return JSON.parse(readSafeArtifact(root, `.cadre/${location}/${trackId}/${journalRelative(executionId)}`)) as ExecutionJournal;
+  const relative = `.cadre/${locations[0]!}/${trackId}/${journalRelative(executionId)}`;
+  return { path: join(root, relative), body: readSafeArtifact(root, relative) };
+}
+
+export function readExecution(projectRoot: string, trackId: string, executionId: string): ExecutionJournal {
+  return inspectShared(() => readInspectionJson<ExecutionJournal>(executionSource(projectRoot, trackId, executionId).path));
 }
 
 export function requireTrackExecutionAuthority(projectRoot: string, trackId: string, executionId: string): ExecutionApprovalMode {
   const journal = readExecution(projectRoot, trackId, executionId);
+  return requireJournalAuthority(projectRoot, trackId, journal);
+}
+
+function requireJournalAuthority(projectRoot: string, trackId: string, journal: ExecutionJournal): ExecutionApprovalMode {
   const state = journal.approvalMode === "autonomous"
     ? JSON.parse(readSafeArtifact(projectRoot, `.cadre/tracks/${trackId}/state.json`)) as ExecutionTrackState : {};
   requireDecisionBaseline(projectRoot, journal);
@@ -508,6 +528,10 @@ export function requireTrackExecutionAuthority(projectRoot: string, trackId: str
 }
 
 export function requireDecisionBaseline(root: string, journal: ExecutionJournal): void {
+  inspectShared(() => checkDecisionBaseline(root, journal));
+}
+
+function checkDecisionBaseline(root: string, journal: ExecutionJournal): void {
   validateDecisions(journal);
   const state = JSON.parse(readSafeArtifact(root, `.cadre/tracks/${journal.trackId}/state.json`));
   const binding = state.operation?.action === "implement" ? state.operation : state.lastExecution;
@@ -559,7 +583,9 @@ export interface ExecutionNodesUpdateInput {
 
 function applyNodeTransition(journal: ExecutionJournal, input: ExecutionNodeUpdate): void {
   if (journal.status !== "in_progress") throw new Error("execution is not in progress");
-  if (!["blocked", "conflicted"].includes(input.status)) requireDecisionsResolved(journal, input.nodeId, input.status === "running");
+  if (!["blocked", "conflicted"].includes(input.status) && journal.decisions?.some((decision) => decision.status === "pending")) {
+    requireDecisionsResolved(journal, input.nodeId, input.status === "running");
+  }
   const node = journal.nodes[input.nodeId];
   if (!node) throw new Error(`unknown execution node ${input.nodeId}`);
   if (node.status === "completed" && input.status === "completed" && Object.keys(input).every((key) => key === "nodeId" || key === "status")) return;
@@ -585,14 +611,11 @@ function applyNodeTransition(journal: ExecutionJournal, input: ExecutionNodeUpda
   if (phaseWorkerHandoff && node.workerId != null && input.workerId == null && !input.verification) {
     throw new Error(`${node.id} requires clean-checkpoint verification before releasing its phase worker`);
   }
-  const completed = new Set(
-    Object.values(journal.nodes).filter((candidate) => candidate.status === "completed").map((candidate) => candidate.id)
-  );
   if (input.status === "running") {
     const group = node.commitGroup ? Object.values(journal.nodes).filter((candidate) => candidate.phaseId === node.phaseId && candidate.commitGroup === node.commitGroup) : [node];
     const internal = new Set(group.map((candidate) => candidate.id));
     const external = group.flatMap((candidate) => candidate.dependencies.filter((dependency) => !internal.has(dependency)));
-    const incompleteDependencies = [...new Set([...node.dependencies, ...external])].filter((dependency) => !completed.has(dependency));
+    const incompleteDependencies = [...new Set([...node.dependencies, ...external])].filter((dependency) => journal.nodes[dependency]?.status !== "completed");
     if (incompleteDependencies.length) {
       throw new Error(`${node.id} has incomplete dependencies: ${incompleteDependencies.join(", ")}`);
     }
@@ -650,12 +673,6 @@ function applyNodeTransition(journal: ExecutionJournal, input: ExecutionNodeUpda
     throw new Error(`${node.id} requires a merge commit before it can be marked integrated`);
   }
   if (input.status === "completed") {
-    if (node.kind === "phase") {
-      const incompleteTasks = Object.values(journal.nodes)
-        .filter((candidate) => candidate.phaseId === node.id && candidate.kind !== "phase" && candidate.status !== "completed")
-        .map((candidate) => candidate.id);
-      if (incompleteTasks.length) throw new Error(`${node.id} has incomplete tasks: ${incompleteTasks.join(", ")}`);
-    }
     if (node.kind === "manual-verification" && !updated.approval) {
       throw new Error(`${node.id} requires recorded verification authorization`);
     }
@@ -683,12 +700,15 @@ export function previewExecutionNodesUpdate(input: ExecutionNodesUpdateInput): {
   journal: ExecutionJournal;
   digest: string;
 } {
+  const { journalPath } = executionPaths(input.projectRoot, input.trackId, input.executionId);
+  const currentBody = readSafeArtifact(input.projectRoot, `.cadre/tracks/${input.trackId}/${journalRelative(input.executionId)}`);
+  return previewTransitions(input, journalPath, currentBody, JSON.parse(currentBody));
+}
+
+function previewTransitions(input: ExecutionNodesUpdateInput, journalPath: string, currentBody: string, journal: ExecutionJournal) {
   if (!Array.isArray(input.updates) || input.updates.length < 1 || input.updates.length > 128) {
     throw new Error("updates must contain 1 through 128 ordered node transitions");
   }
-  const { journalPath } = executionPaths(input.projectRoot, input.trackId, input.executionId);
-  const currentBody = readFileSync(journalPath, "utf8");
-  const journal = JSON.parse(currentBody) as ExecutionJournal;
   // Recovery may block work before migration; progressing it requires current authority.
   if (input.updates.some((update) => update.status !== "blocked"
     && !(update.status === "completed" && ["integrated", "completed"].includes(journal.nodes[update.nodeId]?.status ?? ""))
@@ -741,19 +761,23 @@ export function applyExecutionNodeUpdate(input: ExecutionNodeUpdateInput, propos
 }
 
 function deriveExecutionStatus(journal: ExecutionJournal): ExecutionDerivedStatus {
-  const decisionBlocked = decisionBlockedNodes(journal);
-  const completed = new Set(Object.values(journal.nodes).filter((node) => node.status === "completed").map((node) => node.id));
-  const ready = Object.values(journal.nodes).filter(
+  const nodes = Object.values(journal.nodes);
+  const pending = new Set((journal.decisions ?? []).filter((item) => item.status === "pending").flatMap((item) => item.affectedTasks));
+  const decisionBlocked = pending.size ? decisionBlockedNodes(journal) : pending;
+  const completed = new Set(nodes.filter((node) => node.status === "completed").map((node) => node.id));
+  const incompletePhases = new Set(nodes.filter((node) => node.kind !== "phase" && node.status !== "completed").map((node) => node.phaseId));
+  const leaders = readyGroupLeaders(journal, nodes, completed, decisionBlocked);
+  const ready = nodes.filter(
     (node) => node.status === "pending" && (node.kind === "phase" ? !node.dependencies.some((id) => decisionBlocked.has(id)) : !decisionBlocked.has(node.id)) && node.dependencies.every((dependency) => completed.has(dependency))
   );
-  const eventGuidance = Object.fromEntries(Object.values(journal.nodes).map((node) => {
+  const eventGuidance = Object.fromEntries(nodes.map((node) => {
     const allowed: Array<{ event: ExecutionCheckpointEvent; requiredFields: string[] }> = [];
     if (node.status === "pending") allowed.push(node.kind === "manual-verification"
       ? { event: "record_verification", requiredFields: ["commit", "verification", "authorization"] }
       : node.commitGroup ? { event: "complete_group", requiredFields: ["commit", "tasks"] }
       : { event: "start", requiredFields: [] });
     if (node.status === "running") {
-      allowed.push(node.kind === "phase" && Object.values(journal.nodes).every((task) => task.phaseId !== node.id || task.kind === "phase" || task.status === "completed")
+      allowed.push(node.kind === "phase" && !incompletePhases.has(node.id)
         ? { event: "complete", requiredFields: ["commit", "verification", "authorization"] }
         : node.kind === "manual-verification"
         ? { event: "record_verification", requiredFields: ["commit", "verification", "authorization"] }
@@ -780,22 +804,20 @@ function deriveExecutionStatus(journal: ExecutionJournal): ExecutionDerivedStatu
       const startPhase = node.kind === "phase" && !node.dependencies.some((id) => decisionBlocked.has(id));
       for (let i = allowed.length - 1; i >= 0; i--) if (allowed[i]!.event !== "block" && !(startPhase && allowed[i]!.event === "start")) allowed.splice(i, 1);
     }
-    if ((journal.decisions ?? []).some((item) => item.status === "pending" && item.affectedTasks.includes(node.id))) allowed.push({ event: "resolve_decision", requiredFields: ["decisionId", "expectedDecisionDigest", "resolution"] });
+    if (pending.has(node.id)) allowed.push({ event: "resolve_decision", requiredFields: ["decisionId", "expectedDecisionDigest", "resolution"] });
     return [node.id, { currentStatus: node.status, allowed }];
   }));
   return {
-    ...(journal.executionContract === "cohesive-v1" ? { readyGroups: Object.values(journal.nodes).filter((node) => node.commitGroup
-      && !decisionBlocked.has(node.id) && node.status === "pending" && journal.nodes[node.phaseId]?.status === "running"
-      && groupTaskOrder(journal, node)[0] === node.id)
-      .map((node) => ({ id: node.commitGroup!, phaseId: node.phaseId, tasks: groupTaskOrder(journal, node) }))
-      .filter((group) => group.tasks.every((id) => journal.nodes[id]!.dependencies.every((dependency) => group.tasks.includes(dependency) || completed.has(dependency)))) } : {}),
+    ...(journal.executionContract === "cohesive-v1" ? { readyGroups: nodes.filter((node) => leaders.has(node.id)
+      && !decisionBlocked.has(node.id) && node.status === "pending")
+      .map((node) => ({ id: node.commitGroup!, phaseId: node.phaseId, tasks: leaders.get(node.id)! })) } : {}),
     readyPhases: ready.filter((node) => node.kind === "phase").map((node) => node.id),
     readyTasks: ready.filter(
       (node) => node.kind !== "phase" && journal.nodes[node.phaseId]?.status === "running"
-        && (!node.commitGroup || groupTaskOrder(journal, node)[0] === node.id && groupTaskOrder(journal, node).every((id) => journal.nodes[id]!.dependencies.every((dependency) => groupTaskOrder(journal, node).includes(dependency) || completed.has(dependency))))
+        && (!node.commitGroup || leaders.has(node.id))
     ).map((node) => node.id),
-    active: Object.values(journal.nodes).filter((node) => !["pending", "completed", "blocked"].includes(node.status)).map((node) => node.id),
-    blocked: Object.values(journal.nodes).filter((node) => node.status === "blocked" || decisionBlocked.has(node.id)).map((node) => node.id),
+    active: nodes.filter((node) => !["pending", "completed", "blocked"].includes(node.status)).map((node) => node.id),
+    blocked: nodes.filter((node) => node.status === "blocked" || decisionBlocked.has(node.id)).map((node) => node.id),
     eventGuidance
   };
 }
@@ -903,17 +925,6 @@ export interface ExecutionCheckpointInput {
   verification?: string;
   authorization?: string;
   blocker?: string;
-}
-
-function groupTaskOrder(journal: ExecutionJournal, node: ExecutionNode): string[] {
-  const members = Object.values(journal.nodes).filter((candidate) => candidate.kind === "task" && candidate.phaseId === node.phaseId && candidate.commitGroup === node.commitGroup);
-  const pending = new Set(members.map((member) => member.id)), ordered: string[] = [];
-  while (pending.size) {
-    const next = members.find((member) => pending.has(member.id) && member.dependencies.every((id) => !pending.has(id)));
-    if (!next) throw new Error("Commit group contains a dependency cycle");
-    ordered.push(next.id); pending.delete(next.id);
-  }
-  return ordered;
 }
 
 function checkpointUpdates(journal: ExecutionJournal, input: ExecutionCheckpointInput): ExecutionNodeUpdate[] {
@@ -1058,24 +1069,22 @@ function checkpointUpdates(journal: ExecutionJournal, input: ExecutionCheckpoint
 export function previewExecutionCheckpoint(input: ExecutionCheckpointInput): ReturnType<typeof previewExecutionNodesUpdate> & {
   transition: ExecutionTransitionReceipt;
 } {
-  const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
+  const { path, body } = executionSource(input.projectRoot, input.trackId, input.executionId);
+  if (path !== executionPaths(input.projectRoot, input.trackId, input.executionId).journalPath) throw new Error("Archived execution cannot be checkpointed");
+  // Transitions mutate this local copy. Keep inspection-cached journal objects read-only.
+  const journal = JSON.parse(body) as ExecutionJournal;
   const from = journal.nodes[input.nodeId]?.status;
   if (!from) throw new Error(`unknown execution node ${input.nodeId}`);
   if (["record_decision", "resolve_decision"].includes(input.event)) {
-    if (input.event === "resolve_decision") requireTrackExecutionAuthority(input.projectRoot, input.trackId, input.executionId);
+    if (input.event === "resolve_decision") requireJournalAuthority(input.projectRoot, input.trackId, journal);
     const before = JSON.stringify(journal);
     updateDecision(journal, input, input.projectRoot);
-    return { path: executionPaths(input.projectRoot, input.trackId, input.executionId).journalPath,
+    return { path,
       journal, digest: hash({ before, journal }),
       transition: { nodeId: input.nodeId, event: input.event, from, through: [], to: from, checkpoint: journal.checkpoint } };
   }
   const updates = checkpointUpdates(journal, input);
-  const proposal = previewExecutionNodesUpdate({
-    projectRoot: input.projectRoot,
-    trackId: input.trackId,
-    executionId: input.executionId,
-    updates
-  });
+  const proposal = previewTransitions({ ...input, updates }, path, body, journal);
   const statuses = updates.map((update) => update.status);
   return {
     ...proposal,
@@ -1096,7 +1105,7 @@ export function applyExecutionCheckpoint(
   preparedProposal?: ReturnType<typeof previewExecutionCheckpoint>
 ): ReturnType<typeof applyExecutionNodesUpdate> & { transition: ExecutionTransitionReceipt } {
   // Revalidate at apply, including decision/evidence changes after a preview.
-  const proposal = previewExecutionCheckpoint(input);
+  const proposal = inspectOnce(() => previewExecutionCheckpoint(input));
   if (proposal.digest !== proposalDigest || preparedProposal && preparedProposal.digest !== proposal.digest) throw new Error("execution nodes proposal is stale; preview it again");
   writeJournalAtomically(proposal.path, proposal.journal);
   return { path: proposal.path, journal: proposal.journal,
@@ -1152,11 +1161,9 @@ function renderCompletedPlan(planBody: string, graph: PlanGraph, journal: Execut
       lines[task.line - 1] = `- [x] ${task.id} ${task.title} <!-- commit: ${taskCommit} -->`;
     }
     const nextPhaseLine = graph.phases[phase.number]?.line ?? lines.length + 1;
-    const commitLine = lines.findIndex(
-      (line, index) => index >= phase.line - 1 && index < nextPhaseLine - 1
-        && line.startsWith("- Phase completion commit:")
-    );
-    if (commitLine < 0) throw new Error(`${phase.id} lacks a completion commit field`);
+    let commitLine = phase.line - 1;
+    while (commitLine < nextPhaseLine - 1 && !lines[commitLine]!.startsWith("- Phase completion commit:")) commitLine++;
+    if (commitLine >= nextPhaseLine - 1) throw new Error(`${phase.id} lacks a completion commit field`);
     lines[commitLine] = `- Phase completion commit: \`${phaseCommit}\``;
   }
   return lines.join("\n");
@@ -1391,9 +1398,11 @@ export function validateExecutionJournal(
     }
   }
   const validStatuses = new Set<string>(EXECUTION_NODE_STATUSES);
-  const completedNodes = new Set(
-    Object.values(journal.nodes ?? {}).filter((node) => node.status === "completed").map((node) => node.id)
-  );
+  const nodes = Object.values(journal.nodes ?? {});
+  const completedNodes = new Set(nodes.filter((node) => node.status === "completed").map((node) => node.id));
+  const unfinishedTasks = nodes.filter((node) => node.kind !== "phase" && node.status !== "completed");
+  const incompletePhases = new Set(unfinishedTasks.map((node) => node.phaseId));
+  const workerPhases = new Set(unfinishedTasks.filter((node) => node.workerId != null).map((node) => node.phaseId));
   for (const [id, node] of Object.entries(journal.nodes ?? {})) {
     if (node.handoff !== undefined) {
       const parsed = handoffSchema.safeParse(node.handoff);
@@ -1421,20 +1430,13 @@ export function validateExecutionJournal(
     if (node.kind === "manual-verification" && node.status === "completed" && !node.approval) {
       errors.push(`${state.trackId}: completed manual verification ${id} lacks verification authorization`);
     }
-    if (node.kind === "phase" && node.status === "completed") {
-      const incompleteTasks = Object.values(journal.nodes).filter(
-        (candidate) => candidate.phaseId === id && candidate.kind !== "phase" && candidate.status !== "completed"
-      );
-      if (incompleteTasks.length) errors.push(`${state.trackId}: completed phase ${id} retains incomplete tasks`);
+    if (node.kind === "phase" && node.status === "completed" && incompletePhases.has(id)) {
+      errors.push(`${state.trackId}: completed phase ${id} retains incomplete tasks`);
     }
   }
-  for (const phase of Object.values(journal.nodes ?? {}).filter((node) => node.kind === "phase")) {
+  for (const phase of nodes.filter((node) => node.kind === "phase")) {
     const phaseWorker = phase.status === "running" && phase.workerId != null;
-    const taskWorkers = Object.values(journal.nodes).filter(
-      (node) => node.phaseId === phase.id && node.kind !== "phase"
-        && node.workerId != null && node.status !== "completed"
-    );
-    if (phaseWorker && taskWorkers.length) {
+    if (phaseWorker && workerPhases.has(phase.id)) {
       errors.push(`${state.trackId}: ${phase.id} has concurrent phase-worker and task-worker ownership`);
     }
   }
