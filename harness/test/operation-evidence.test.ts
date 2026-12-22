@@ -32,6 +32,7 @@ function operation(root: string, id: string, options: {base?: string; body?: str
 test("operation batches use the same Git process count for any history size", (t) => {
   const root = repository(t), start = head(root), ids = Array.from({length: 9}, (_, index) => `refresh-batch-${index}`);
   const commits = ids.map((id) => { const commit = operation(root, id, {base: start}); write(root, "app.txt", id); save(root, "product"); return commit; });
+  write(root, "HEAD", "local file\n");
   const resolveAll = (selected: string[]) => counted(() => {
     prefetchOperations(root, selected.map((id) => `op:${id}`));
     selected.forEach((id) => assert.equal(resolveOperation(root, `op:${id}`), commits[ids.indexOf(id)]));
@@ -134,4 +135,14 @@ test("only an empty or uninitialized history counts as pending when log cannot r
   assert.equal(resolveOperation(damaged, "op:refresh-history"), commit);
   rmSync(join(damaged, ".git/objects", parent.slice(0, 2), parent.slice(2)));
   assert.throws(() => resolveOperation(damaged, "op:refresh-history"), /Cannot read Git operation history/);
+  const external = mkdtempSync(join(tmpdir(), "cadre-external-"));
+  t.after(() => rmSync(external, {recursive: true, force: true}));
+  const previous = process.env.GIT_DIR;
+  try {
+    process.env.GIT_DIR = join(damaged, ".git");
+    assert.throws(() => resolveOperation(external, "op:refresh-history"), /Cannot read Git operation history/);
+  } finally {
+    if (previous === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = previous;
+  }
 });

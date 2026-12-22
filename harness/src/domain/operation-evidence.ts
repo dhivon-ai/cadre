@@ -40,7 +40,7 @@ function readClaims(root: string): Map<string, OperationClaim[]> {
     // Create can legitimately run before git init or the first commit. Other
     // failures must not let recovery assume a promotion is still uncommitted.
     if (!history.error && history.status === 128) {
-      if (!existsSync(join(root, ".git"))) return claims;
+      if (!process.env.GIT_DIR && !existsSync(join(root, ".git"))) return claims;
       countGitProcess();
       const head = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], { cwd: root });
       if (head.status === 1) return claims;
@@ -126,7 +126,7 @@ export class OperationEvidence {
     if (pending.length < 2) return;
     const parents = new Map<string, string[]>();
     try {
-      for (const line of readGitEvidence(this.root, ["rev-list", "--parents", "HEAD"], undefined, 256 * 1024 * 1024).toString("latin1").split("\n")) {
+      for (const line of readGitEvidence(this.root, ["rev-list", "--parents", "HEAD", "--"], undefined, 256 * 1024 * 1024).toString("latin1").split("\n")) {
         const [commit, ...rest] = line.split(" ");
         if (commit) parents.set(commit, rest);
       }
