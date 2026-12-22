@@ -6,12 +6,14 @@ import { prepareCandidateStage } from "../src/domain/staging.js";
 import { readContext } from "../src/domain/context.js";
 import { contentHash } from "../src/domain/memory.js";
 import { decisionDigest, type DecisionInput, type DecisionResolution } from "../src/domain/decisions.js";
-import { previewExecutionCheckpoint, applyExecutionCheckpoint, previewExecutionNodesUpdate, previewExecutionFinish, readExecution, executionSchedulerView, type ExecutionCheckpointInput } from "../src/domain/execution.js";
+import { previewExecutionCheckpoint, applyExecutionCheckpoint, previewExecutionNodesUpdate, previewExecutionFinish, readExecution, executionSchedulerView,
+  type ExecutionCheckpointInput, applyExecutionStart, previewExecutionStart, requireTrackExecutionAuthority } from "../src/domain/execution.js";
 import { previewWorktreeCreate, applyWorktreeCreate, previewWorktreeIntegration } from "../src/domain/worktrees.js";
 import { validateDesign, readTrackDesign } from "../src/domain/design.js";
 import { dependencySources, inspectDependencyContext } from "../src/domain/dependency-context.js";
 import { validateProject } from "../src/domain/state.js";
 import { getTemplate } from "../src/domain/templates.js";
+import { inspectOnce, inspectionMetrics } from "../src/domain/inspection.js";
 
 const design = `# Design: Subject
 - Design revision: 1
@@ -131,6 +133,67 @@ test("required design is approved, retrieved, reused and protected against silen
   write(f.root, ".cadre/tracks/subject/design.md", design + "\nChanged constraint\n");
   assert.ok(readContext(input).errors.some((error) => error.includes("Approved design changed")));
   assert.throws(() => previewExecutionCheckpoint({ ...e.scope, nodeId: "P1", event: "start" }), /Approved design changed/);
+});
+
+test("execution verifies one plan and design receipt per inspection and rechecks on apply", async (t) => {
+  const f = await subject(t, { design: true });
+  const scope = { projectRoot: f.root, trackId: "subject", executionId: "perf-1" };
+  const input = { ...scope, baseCommit: git(f.root, "rev-parse", "HEAD"), approvedAt: new Date().toISOString(),
+    effectiveMode: "parallel" as const, requestedMode: "parallel" as const, maxWorkers: 2 };
+  const start = inspectionMetrics(), create = inspectionMetrics(), integrate = inspectionMetrics();
+  const preview = inspectOnce(() => previewExecutionStart(input), start);
+  assert.equal(preview.journal.planCommit, input.baseCommit);
+  assert.ok(start.gitProcesses <= 6, json(start));
+  const designPath = ".cadre/tracks/subject/design.md";
+  write(f.root, designPath, design + "\nChanged during approval\n");
+  assert.throws(() => applyExecutionStart(input, preview.digest, preview), /Approved design changed/);
+  write(f.root, designPath, design);
+  applyExecutionStart(input, preview.digest, preview);
+  const worker = { ...scope, nodeId: "T1.1" };
+  const checkpoint = (event: ExecutionCheckpointInput["event"], nodeId: string, extra = {}) => {
+    const request = { ...scope, nodeId, event, ...extra };
+    applyExecutionCheckpoint(request, previewExecutionCheckpoint(request).digest);
+  };
+  checkpoint("start", "P1");
+  const proposal = inspectOnce(() => {
+    requireTrackExecutionAuthority(f.root, scope.trackId, scope.executionId);
+    return previewWorktreeCreate(worker);
+  }, create);
+  assert.ok(create.gitProcesses <= 9, json(create));
+  const tree = applyWorktreeCreate(worker, proposal.digest);
+  checkpoint("start", worker.nodeId, {worktreePath: tree.path, branch: tree.branch});
+  write(tree.path, "feature.txt", "new\n");
+  git(tree.path, "add", "feature.txt");
+  git(tree.path, "commit", "-m", "feat: worker");
+  checkpoint("record_commit", worker.nodeId, {...evidence, commit: git(tree.path, "rev-parse", "HEAD")});
+  const integration = inspectOnce(() => previewWorktreeIntegration(worker), integrate);
+  assert.deepEqual(integration.changedFiles, ["feature.txt"]);
+  assert.ok(integrate.gitProcesses <= 12, json(integrate));
+  t.diagnostic(JSON.stringify({start: start.gitProcesses, create: create.gitProcesses, integrate: integrate.gitProcesses}));
+  write(f.root, "changed -> .cadre/tracks/subject/state.json", "unrelated work");
+  assert.throws(() => previewWorktreeIntegration(worker), /worktree is not clean/);
+});
+
+test("escaped Unicode context pages reconstruct exactly and retained bytes stay scoped to the section", async (t) => {
+  const f = await subject(t);
+  const body = '🧭"\n\t\u0003\\'.repeat(1500), path = ".cadre/product.md";
+  write(f.root, path, body);
+  const input = {projectRoot: f.root, scope: "project" as const, maxBytes: 4096};
+  let page = readContext(input), assembled = "";
+  for (;;) {
+    assert.ok(Buffer.byteLength(JSON.stringify(page)) <= input.maxBytes);
+    for (const excerpt of page.excerpts.filter((item) => item.path === path)) {
+      assert.equal(excerpt.offset, assembled.length);
+      assert.doesNotMatch(excerpt.content, /[\uD800-\uDBFF]$/);
+      assembled += excerpt.content;
+    }
+    if (page.complete) break;
+    page = readContext({...input, cursor: page.nextCursor!});
+  }
+  assert.equal(assembled, body);
+  assert.ok(page.retainedContextToken);
+  const warm = readContext({...input, retainedContextToken: page.retainedContextToken});
+  assert.equal(warm.excerpts.find((item) => item.path === path)?.reused, true);
 });
 
 test("design omission is explicit and Verification approach needs content beyond comments", () => {

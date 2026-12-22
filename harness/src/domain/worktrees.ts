@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, realpathSync, rmdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "../telemetry/process.js";
-import { safeProjectRoot } from "./paths.js";
+import { gitRoot as assertRepository } from "./git.js";
+import { countGitProcess, inspectOnce, inspectShared } from "./inspection.js";
 import { readExecution, validateExecutionJournal, type ExecutionNode } from "./execution.js";
 import { contentHash, readSafeArtifact } from "./memory.js";
 import { parsePlanContent, validatePlanGraph } from "./plan.js";
@@ -20,6 +21,7 @@ const PHASE_ID = /^P\d+$/;
 const TASK_ID = /^T(\d+)\.(\d+)$/;
 
 function git(cwd: string, args: string[], allowFailure = false): { stdout: string; stderr: string; status: number } {
+  countGitProcess();
   const result = spawnSync("git", args, { cwd, encoding: "utf8" });
   if (result.error) throw result.error;
   const status = result.status ?? 1;
@@ -30,13 +32,6 @@ function git(cwd: string, args: string[], allowFailure = false): { stdout: strin
 
 function hash(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
-}
-
-function assertRepository(projectRoot: string): string {
-  const root = realpathSync(safeProjectRoot(projectRoot));
-  const detected = realpathSync(resolve(git(root, ["rev-parse", "--show-toplevel"]).stdout.trim()));
-  if (detected !== root) throw new Error(`project root ${root} is not the Git worktree root ${detected}`);
-  return root;
 }
 
 function assertIds(trackId: string, executionId: string, nodeId: string, phaseId?: string | null): void {
@@ -81,7 +76,7 @@ function branchHead(root: string, branch: string): string | null {
 function registeredWorktrees(root: string): Array<{ path: string; branch: string | null; head: string }> {
   const records: Array<{ path: string; branch: string | null; head: string }> = [];
   let current: { path?: string; branch?: string | null; head?: string } = {};
-  for (const line of git(root, ["worktree", "list", "--porcelain"]).stdout.split(/\r?\n/)) {
+  for (const line of git(root, ["worktree", "list", "--porcelain", "-z"]).stdout.split("\0")) {
     if (!line) {
       if (current.path && current.head) records.push({ path: resolve(current.path), branch: current.branch ?? null, head: current.head });
       current = {};
@@ -110,22 +105,23 @@ export function previewWorktreeCreate(input: WorktreeCreateInput): {
   existing: boolean;
   digest: string;
 } {
-  return phase("worktree.create", () => {
+  return phase("worktree.create", () => inspectShared(() => {
   const root = assertRepository(input.projectRoot);
   const journal = readExecution(root, input.trackId, input.executionId);
   requireDecisionBaseline(root, journal);
   requireDecisionsResolved(journal, input.nodeId, true);
-  const target = targetIdentity(root, input);
+  const worktrees = registeredWorktrees(root);
+  const target = targetIdentity(root, input, worktrees);
   const baseCommit = git(target.path, ["rev-parse", "HEAD^{commit}"]).stdout.trim();
-  if (!SHA.test(baseCommit)) throw new Error("baseCommit does not resolve to a commit");
+  if (!SHA.test(baseCommit) || baseCommit !== target.head) throw new Error("baseCommit does not resolve to the registered target commit");
   const identity = worktreeIdentity(root, input.trackId, input.executionId, input.nodeId);
-  const registered = registeredWorktrees(root).find((entry) => entry.path === resolve(identity.path));
+  const registered = worktrees.find((entry) => entry.path === resolve(identity.path));
   const existingBranchHead = branchHead(root, identity.branch);
   if (registered && (registered.branch !== identity.branch || registered.head !== existingBranchHead)) {
     throw new Error(`registered worktree disagrees at ${identity.relativePath}`);
   }
   if (!registered && existsSync(identity.path)) throw new Error(`unregistered path already exists: ${identity.path}`);
-  if (existingBranchHead) {
+  if (existingBranchHead && existingBranchHead !== baseCommit) {
     const basedOnExpectedCommit = git(root, ["merge-base", "--is-ancestor", baseCommit, existingBranchHead], true).status === 0;
     if (!basedOnExpectedCommit) throw new Error(`existing branch ${identity.branch} is not based on requested base commit`);
   }
@@ -137,7 +133,7 @@ export function previewWorktreeCreate(input: WorktreeCreateInput): {
   };
   return { ...proposal, digest: hash(proposal) };
 
-  });
+  }));
 }
 
 export function applyWorktreeCreate(
@@ -146,7 +142,7 @@ export function applyWorktreeCreate(
   preparedProposal?: ReturnType<typeof previewWorktreeCreate>
 ): ReturnType<typeof previewWorktreeCreate> {
   return phase("worktree.create", () => {
-  const proposal = previewWorktreeCreate(input);
+  const proposal = inspectOnce(() => previewWorktreeCreate(input));
   if (proposal.digest !== proposalDigest) throw new Error("worktree proposal is stale; preview it again");
   if (proposal.existing) return proposal;
   const existingBranch = branchHead(proposal.projectRoot, proposal.branch);
@@ -154,20 +150,29 @@ export function applyWorktreeCreate(
     ? ["worktree", "add", proposal.path, proposal.branch]
     : ["worktree", "add", proposal.path, "-b", proposal.branch, proposal.baseCommit];
   git(proposal.projectRoot, args);
-  return previewWorktreeCreate(input);
+  return inspectOnce(() => previewWorktreeCreate(input));
 
   });
 }
 
-function cleanWorktree(path: string, allowedPaths: ReadonlySet<string> = new Set()): void {
-  const lines = git(path, ["status", "--porcelain", "--untracked-files=all"]).stdout
-    .split(/\r?\n/)
-    .filter(Boolean);
-  const unexpected = lines.filter((line) => {
-    const changedPath = line.slice(3).split(" -> ").at(-1) ?? "";
-    return !allowedPaths.has(changedPath);
-  });
+function cleanWorktree(path: string, allowedPaths: ReadonlySet<string> = new Set()) {
+  // Read branch and commit in the same snapshot as the dirty paths. Keep both
+  // sides of renames visible, and never split a path on whitespace or arrows.
+  const lines = git(path, ["status", "--porcelain=v2", "-z", "--branch", "--no-ahead-behind", "--no-renames", "--untracked-files=all"]).stdout.split("\0");
+  const unexpected: string[] = [];
+  let branch = "", head = "";
+  for (const line of lines) {
+    if (!line) continue;
+    if (line.startsWith("# branch.head ")) branch = line.slice("# branch.head ".length);
+    else if (line.startsWith("# branch.oid ")) head = line.slice("# branch.oid ".length);
+    else if (!line.startsWith("# ")) {
+      const changedPath = /^(?:1 (?:\S+ ){7}|\? )([^]*)$/.exec(line)?.[1];
+      if (!changedPath || !allowedPaths.has(changedPath)) unexpected.push(changedPath ?? line);
+    }
+  }
   if (unexpected.length) throw new CadreError("WORKTREE_DIRTY", `worktree is not clean: ${path}; ${unexpected.length} unexpected changes`, { pathCount: unexpected.length, paths: unexpected });
+  if (!branch || branch === "(detached)" || !SHA.test(head)) throw new Error(`worktree must be on a branch with a commit: ${path}`);
+  return { branch, head };
 }
 
 /** Bound coordinator evidence and an exact generated index may remain dirty. */
@@ -205,22 +210,20 @@ function ownedExecutionState(root: string, input: WorktreeIntegrationInput): Rec
   return owned;
 }
 
-function targetIdentity(root: string, input: { trackId: string; executionId: string; nodeId: string }): {
-  path: string;
-  branch: string;
-} {
+function targetIdentity(root: string, input: WorktreeIntegrationInput, worktrees = registeredWorktrees(root)) {
   if (TASK_ID.test(input.nodeId)) {
     const phaseId = phaseForNode(input.nodeId);
     const phase = worktreeIdentity(root, input.trackId, input.executionId, phaseId, null);
-    const phaseWorktree = registeredWorktrees(root).find((entry) => entry.path === resolve(phase.path));
+    const phaseWorktree = worktrees.find((entry) => entry.path === resolve(phase.path));
     if (phaseWorktree) {
       if (phaseWorktree.branch !== phase.branch) throw new Error(`phase worktree is not on ${phase.branch}`);
-      return { path: phase.path, branch: phase.branch };
+      if (realpathSync(phase.path) !== phase.path) throw new Error("Unsafe phase worktree path");
+      return { path: phase.path, branch: phase.branch, head: phaseWorktree.head };
     }
   }
-  const branch = git(root, ["symbolic-ref", "--short", "HEAD"]).stdout.trim();
-  if (!branch) throw new Error("canonical worktree must be on a branch");
-  return { path: root, branch };
+  const canonical = worktrees.find((entry) => entry.path === root);
+  if (!canonical?.branch) throw new Error("canonical worktree must be on a branch");
+  return { path: root, branch: canonical.branch, head: canonical.head };
 }
 
 function journalNode(input: WorktreeIntegrationInput): { node: ExecutionNode; nodes: Record<string, ExecutionNode> } {
@@ -278,23 +281,19 @@ export function previewWorktreeIntegration(input: WorktreeIntegrationInput): {
   ownedState: Record<string, string>;
   digest: string;
 } {
-  return phase("integration", () => {
+  return phase("integration", () => inspectShared(() => {
   assertJournalAllowsIntegration(input);
   const root = assertRepository(input.projectRoot);
   const source = worktreeIdentity(root, input.trackId, input.executionId, input.nodeId);
   const target = targetIdentity(root, input);
   if (!existsSync(source.path)) throw new Error(`source worktree is missing: ${source.path}`);
   if (!existsSync(target.path)) throw new Error(`target worktree is missing: ${target.path}`);
-  cleanWorktree(source.path);
+  const { branch: checkedSource, head: sourceHead } = cleanWorktree(source.path);
   const ownedState = target.path === root ? ownedExecutionState(root, input) : {};
-  cleanWorktree(target.path, new Set(Object.keys(ownedState)));
-  const checkedSource = git(source.path, ["symbolic-ref", "--short", "HEAD"]).stdout.trim();
-  const checkedTarget = git(target.path, ["symbolic-ref", "--short", "HEAD"]).stdout.trim();
+  const { branch: checkedTarget, head: targetHead } = cleanWorktree(target.path, new Set(Object.keys(ownedState)));
   if (checkedSource !== source.branch) throw new Error(`source worktree is on ${checkedSource}, expected ${source.branch}`);
   if (checkedTarget !== target.branch) throw new Error(`target worktree is on ${checkedTarget}, expected ${target.branch}`);
-  const sourceHead = git(source.path, ["rev-parse", "HEAD"]).stdout.trim();
-  const targetHead = git(target.path, ["rev-parse", "HEAD"]).stdout.trim();
-  const changedFiles = git(root, ["diff", "--name-only", `${targetHead}...${sourceHead}`]).stdout.split(/\r?\n/).filter(Boolean);
+  const changedFiles = git(root, ["diff", "--name-only", "--no-renames", "-z", `${targetHead}...${sourceHead}`]).stdout.split("\0").filter(Boolean);
   if (changedFiles.some((file) => file === ".cadre" || file.startsWith(".cadre/"))) {
     throw new Error("worker branch modifies protected .cadre state");
   }
@@ -311,7 +310,7 @@ export function previewWorktreeIntegration(input: WorktreeIntegrationInput): {
   };
   return { ...proposal, digest: hash(proposal) };
 
-  });
+  }));
 }
 
 export function applyWorktreeIntegration(
@@ -327,7 +326,7 @@ export function applyWorktreeIntegration(
 } {
   return phase("integration", () => {
   // Re-read ownership and Git heads even when transport supplies its preview.
-  const proposal = previewWorktreeIntegration(input);
+  const proposal = inspectOnce(() => previewWorktreeIntegration(input));
   if (proposal.digest !== proposalDigest) throw new Error("integration proposal is stale; preview it again");
   if (proposal.alreadyIntegrated) {
     return { status: "integrated", mergeCommit: proposal.targetHead, conflicts: [], targetPath: proposal.targetPath, integrationKind: "already-integrated" };
@@ -335,9 +334,11 @@ export function applyWorktreeIntegration(
   const fastForward = git(proposal.targetPath, ["merge-base", "--is-ancestor", proposal.targetHead, proposal.sourceHead], true).status === 0;
   const integrationKind = fastForward ? "fast-forward" : "merge";
   const merge = git(proposal.targetPath, ["merge", fastForward ? "--ff-only" : "--no-ff", "--no-edit", proposal.sourceHead], true);
-  for (const [path, expected] of Object.entries(proposal.ownedState)) {
-    if (contentHash(readSafeArtifact(proposal.targetPath, path)) !== expected) throw new CadreError("INTEGRATION_STATE_CHANGED", "Owned execution state changed across integration; stop and reconcile.", { path });
-  }
+  inspectOnce(() => {
+    for (const [path, expected] of Object.entries(proposal.ownedState)) {
+      if (contentHash(readSafeArtifact(proposal.targetPath, path)) !== expected) throw new CadreError("INTEGRATION_STATE_CHANGED", "Owned execution state changed across integration; stop and reconcile.", { path });
+    }
+  });
   if (merge.status !== 0) {
     const conflicts = git(proposal.targetPath, ["diff", "--name-only", "--diff-filter=U"], true).stdout.split(/\r?\n/).filter(Boolean);
     if (!conflicts.length) throw new Error((merge.stderr || merge.stdout || "git merge failed").trim());
@@ -370,7 +371,7 @@ export function previewWorktreeCleanup(input: WorktreeIntegrationInput): {
   const target = targetIdentity(root, input);
   if (!existsSync(source.path)) {
     const branch = branchHead(root, source.branch);
-    const targetHead = git(target.path, ["rev-parse", "HEAD"]).stdout.trim();
+    const targetHead = target.head;
     if (branch && git(root, ["merge-base", "--is-ancestor", branch, target.branch], true).status !== 0) {
       throw new Error(`${source.branch} is not integrated into ${target.branch}`);
     }
@@ -385,8 +386,8 @@ export function previewWorktreeCleanup(input: WorktreeIntegrationInput): {
     return { ...proposal, digest: hash(proposal) };
   }
   if (lstatSync(source.path).isSymbolicLink()) throw new Error("refusing to clean up a symbolic-link worktree");
-  cleanWorktree(source.path);
-  const head = git(source.path, ["rev-parse", "HEAD"]).stdout.trim();
+  const { head, branch } = cleanWorktree(source.path);
+  if (branch !== source.branch) throw new Error(`source worktree is on ${branch}, expected ${source.branch}`);
   const ancestor = git(root, ["merge-base", "--is-ancestor", source.branch, target.branch], true);
   if (ancestor.status !== 0) throw new Error(`${source.branch} is not integrated into ${target.branch}`);
   const proposal = {
