@@ -71,13 +71,34 @@ export function requireRefreshArchives(root: string, files: PromotionFile[], sav
     if (!workflow.includes(REFRESH_ARCHIVE_CONTRACT)) throw new Error("REFRESH_ARCHIVE_ADOPTION_REQUIRED: include the Refresh archival workflow contract in this approved refresh");
     if (!/^op:refresh-/.test(entry.commit ?? "")) throw new Error("Archive moves require their enclosing refresh reference");
   }
+  const selectedSet = new Set(selected);
+  const removalsByTrack = new Map<string, PromotionFile[]>();
+  const additionsCountByTrack = new Map<string, number>();
+  const additionsByTrack = new Map<string, Map<string, PromotionFile>>();
+  for (const file of files) {
+    const match = /^\.cadre\/(tracks|archive)\/([^/]+)\//.exec(file.path);
+    if (!match || !selectedSet.has(match[2]!)) continue;
+    const id = match[2]!;
+    if (match[1] === "tracks") {
+      let list = removalsByTrack.get(id);
+      if (!list) { list = []; removalsByTrack.set(id, list); }
+      list.push(file);
+    } else {
+      additionsCountByTrack.set(id, (additionsCountByTrack.get(id) ?? 0) + 1);
+      let map = additionsByTrack.get(id);
+      if (!map) { map = new Map(); additionsByTrack.set(id, map); }
+      if (!map.has(file.path)) map.set(file.path, file);
+    }
+  }
   for (const id of selected) {
     const source = `.cadre/tracks/${id}/`, target = `.cadre/archive/${id}/`;
-    const removals = files.filter((file) => file.path.startsWith(source));
-    const additions = files.filter((file) => file.path.startsWith(target));
-    if (!removals.some((file) => file.path === `${source}state.json`) || removals.length !== additions.length) throw new Error(`Refresh requires the complete archive move for ${id}`);
+    const removals = removalsByTrack.get(id) ?? [];
+    const additions = additionsByTrack.get(id);
+    if (!removals.some((file) => file.path === `${source}state.json`) || removals.length !== (additionsCountByTrack.get(id) ?? 0)) {
+      throw new Error(`Refresh requires the complete archive move for ${id}`);
+    }
     for (const removal of removals) {
-      const path = target + removal.path.slice(source.length), addition = additions.find((file) => file.path === path);
+      const path = target + removal.path.slice(source.length), addition = additions?.get(path);
       if (removal.content !== null || !addition || addition.content === null) throw new Error(`Invalid archive move: ${removal.path}`);
       if (addition.before !== undefined ? addition.before !== null : present(join(root, path))) throw new Error(`Archive destination must be fresh: ${path}`);
       const before = evidence.read(removal.path);

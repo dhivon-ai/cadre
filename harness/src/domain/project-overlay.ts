@@ -22,11 +22,12 @@ export function requireProjectOverlay(root: string, files: PromotionFile[]): voi
   }
   const errors: string[] = [];
   const projectPath = ".cadre/project.json", ignorePath = ".cadre/.gitignore";
-  if (overlay.has(projectPath) || existsSync(join(root, projectPath))) {
-    const project = overlay.has(projectPath) ? overlay.get(projectPath) : readSafeArtifact(root, projectPath);
+  const projectBody = overlay.has(projectPath) ? overlay.get(projectPath) : existsSync(join(root, projectPath)) ? readSafeArtifact(root, projectPath) : null;
+  const projectState = projectBody ? JSON.parse(projectBody) as ProjectState : null;
+  if (projectBody !== null || overlay.has(projectPath)) {
     const ignore = overlay.has(ignorePath) ? overlay.get(ignorePath) : readSafeArtifact(root, ignorePath);
-    if (!project || ignore === null) throw new Error("Promotion cannot remove required project configuration");
-    validateProjectConfig(JSON.parse(project) as ProjectState, ignore, join(root, ignorePath), errors, []);
+    if (!projectState || ignore === null) throw new Error("Promotion cannot remove required project configuration");
+    validateProjectConfig(projectState, ignore, join(root, ignorePath), errors, []);
   }
   const tracks = [...paths].flatMap((path) => {
     const body = overlay.has(path) ? overlay.get(path) : readSafeArtifact(root, path);
@@ -35,9 +36,9 @@ export function requireProjectOverlay(root: string, files: PromotionFile[]): voi
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error(`${path}: invalid track state`);
     return [{location: path.slice(".cadre/".length, -"/state.json".length), state}];
   });
-  const workflowPath = ".cadre/workflow.md", projectBody = overlay.has(projectPath) ? overlay.get(projectPath) : existsSync(join(root, projectPath)) ? readSafeArtifact(root, projectPath) : null;
+  const workflowPath = ".cadre/workflow.md";
   const workflow = overlay.has(workflowPath) ? overlay.get(workflowPath) : existsSync(join(root, workflowPath)) ? readSafeArtifact(root, workflowPath) : null;
-  validateTrackSet(tracks, errors, { experiments: experimentsAdopted(projectBody ? (JSON.parse(projectBody) as ProjectState).templateSetVersion : undefined, workflow) });
+  validateTrackSet(tracks, errors, { experiments: experimentsAdopted(projectState?.templateSetVersion, workflow) });
   if (errors.length) throw new Error(errors.join("; "));
   validateStagedState(root, "promotion", files.filter((file) => file.content !== null).map((file) => ({
     path: file.path.slice(".cadre/".length), content: file.content!, absolutePath: join(root, file.path)

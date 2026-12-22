@@ -202,12 +202,11 @@ export class ProposalTokenStore {
 
   private makeRoom(incomingBytes: number): void {
     const now = this.now().getTime();
-    let records = this.records();
-    for (const record of records) {
-      if (now - record.createdAt <= this.maxAgeMs) continue;
+    const records = this.records().filter((record) => {
+      if (now - record.createdAt <= this.maxAgeMs) return true;
       this.unlinkRecord(record.path);
-    }
-    records = this.records();
+      return false;
+    });
     let retainedBytes = records.reduce((total, record) => total + record.bytes, 0);
     while (
       records.length >= this.maxRetainedProposals
