@@ -9,6 +9,8 @@ import { telemetryIdentity } from "../src/telemetry/identity.js";
 import { operation, phase, outcome, observeProject, observeQuick, flushTelemetry, startTelemetry, stopTelemetry } from "../src/telemetry/runtime.js";
 import { createSentryExporter } from "../src/telemetry/sentry.js";
 import type { OperationRecord } from "../src/telemetry/types.js";
+import { safeError } from "../src/telemetry/privacy.js";
+import { CadreError } from "../src/domain/errors.js";
 import { validateProject } from "../src/domain/state.js";
 import { inspectionMetrics } from "../src/domain/inspection.js";
 
@@ -240,4 +242,14 @@ test("telemetry: invalid configured DSN disables instead of retaining the defaul
   assert.equal(result.status, 1); assert.match(result.stderr,/no fallback/);
   assert.equal(resolveTelemetryConfig().enabled,false);
   assert.equal(JSON.parse(readFileSync(join(home,"telemetry.json"),"utf8")).dsn, "");
+});
+
+test("inspection error telemetry keeps public module names and drops project paths", () => {
+  const modules = ["execution-groups", "git-objects", "operation-evidence", "project-status", "revert-proof-scope", "inspection-jobs"];
+  const error = new CadreError("OPERATION_HISTORY_UNAVAILABLE", "private details");
+  error.stack = ["private details", ...modules.map(name => `    at /private/path/${name}.ts:2:3`), "    at /private/other.ts:4:5"].join("\n");
+  const safe = safeError(error);
+  assert.equal(safe.code, error.code);
+  assert.deepEqual(safe.frames.map(frame => frame.filename), modules.reverse().map(name => `app:///${name}.ts`));
+  assert.doesNotMatch(JSON.stringify(safe), /private|other.ts/);
 });
