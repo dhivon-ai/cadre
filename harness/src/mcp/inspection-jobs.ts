@@ -1,5 +1,5 @@
 import { Worker, parentPort, workerData, isMainThread } from "node:worker_threads";
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { previewCandidateApply } from "../domain/candidate-apply.js";
 import { readContext } from "../domain/context.js";
 import { CadreError } from "../domain/errors.js";
@@ -79,6 +79,12 @@ export class InspectionJobs {
   }
 }
 
+// Some case-insensitive volumes preserve the caller's spelling in realpath.
+function rootIdentity(root: string): string {
+  const { dev, ino } = statSync(root, { bigint: true });
+  return ino ? `${dev}:${ino}` : realpathSync.native(root);
+}
+
 class InspectionQueue {
   private worker?: Worker | undefined;
   private queue = Promise.resolve();
@@ -91,7 +97,7 @@ class InspectionQueue {
   changed(root: string) {
     if (!this.active) return;
     try {
-      if (this.active.root === realpathSync(root)) this.active.changed = true;
+      if (this.active.root === rootIdentity(root)) this.active.changed = true;
     } catch {
       // A vanished root cannot support a reliable in-flight snapshot.
       this.active.changed = true;
@@ -101,7 +107,8 @@ class InspectionQueue {
   run<K extends Name>(name: K, input: Input<K>, signal: AbortSignal): Promise<Output<K>> {
     if (!this.entry) return Promise.resolve(inspect(name, input));
     const read = async () => {
-      const root = realpathSync(safeProjectRoot(typeof input === "string" ? input : input.projectRoot));
+      const path = safeProjectRoot(typeof input === "string" ? input : input.projectRoot);
+      const root = rootIdentity(path);
       const snapshot = { root, changed: false };
       this.active = snapshot;
       try {
@@ -114,7 +121,7 @@ class InspectionQueue {
         signal.throwIfAborted();
         const record = inspectionRecord();
         if (record && reply.record) Object.assign(record, reply.record);
-        if (snapshot.changed) throw new CadreError("STATUS_SNAPSHOT_CHANGED", "Project changed during inspection. Retry the request.");
+        if (snapshot.changed || rootIdentity(path) !== root) throw new CadreError("STATUS_SNAPSHOT_CHANGED", "Project changed during inspection. Retry the request.");
         if (reply.error) {
           const { code, message, details } = reply.error;
           throw code ? new CadreError(code, message, details) : new Error(message);

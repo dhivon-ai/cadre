@@ -58,7 +58,10 @@ PATH="$ORIGINAL_PATH" exec git "$@"
   await client.connect(new StdioClientTransport({command: process.execPath, args: [resolve("dist/cadre-mcp.mjs")], env}));
   const entered = join(home, "entered");
   try {
-    for (const write of [false, true]) {
+    const alias = join(home, "project");
+    symlinkSync(root, alias, "dir");
+    const caseAlias = root.replace("cadre-revision-", "CADRE-REVISION-");
+    for (const write of [null, root, alias, ...(existsSync(caseAlias) ? [caseAlias] : [])]) {
       writeFileSync(join(home, "armed"), "");
       let finished = false;
       const status = client.callTool({name: "project_status", arguments: {projectRoot: root, view: "track", trackId: "sample"}})
@@ -66,7 +69,7 @@ PATH="$ORIGINAL_PATH" exec git "$@"
       for (let tick = 0; !finished && !existsSync(entered) && tick < 500; tick++) await delay(10);
       assert.ok(existsSync(entered), "status did not start the history walk");
       const fast = await client.callTool(write
-        ? {name: "candidate_stage_prepare", arguments: {projectRoot: root, candidateId: "track-second"}}
+        ? {name: "candidate_stage_prepare", arguments: {projectRoot: write, candidateId: "track-second"}}
         : {name: "candidate_apply", arguments: {request: {mode: "reconcile", projectRoot: root, operationId}}});
       assert.equal(fast.isError, undefined, JSON.stringify(fast.content));
       if (!write) {
