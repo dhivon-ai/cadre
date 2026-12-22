@@ -8,7 +8,6 @@ import { listCandidatePaths, readCandidateFiles } from "./staging.js";
 import { describeTemplate, getTemplates } from "./templates.js";
 import { CADRE_RUNTIME_VERSION, TEMPLATE_SET_VERSION } from "./version.js";
 import { safeProjectRoot } from "./paths.js";
-import { gitRoot } from "./git.js";
 import { operationRef, promoteOperation, committedReceiptForDigest, pendingOperationForDigest, resumeOperation } from "./operation-receipts.js";
 import { captureRepositoryBasis, type RepositoryBasis } from "./repository-basis.js";
 
@@ -235,8 +234,8 @@ export function previewProjectInitCandidate(input: ProjectInitCandidateInput): P
 }
 
 function materializeCurrentInit(input: ProjectInitCandidateInput): MaterializedProjectInit {
-  const materialized = loadProjectInitCandidate(input), repositoryBasis = captureRepositoryBasis(input.projectRoot);
-  if (input.gitDisposition === "existing") gitRoot(input.projectRoot);
+  const materialized = loadProjectInitCandidate(input);
+  const repositoryBasis = captureRepositoryBasis(input.projectRoot, false, undefined, { requireGit: input.gitDisposition === "existing" });
   if (input.gitDisposition === "existing" ? repositoryBasis.head
     ? !input.baseCommit || !repositoryBasis.head.startsWith(input.baseCommit) : input.baseCommit !== null
     : input.baseCommit !== null || repositoryBasis.head !== null) {

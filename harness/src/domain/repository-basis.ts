@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "../telemetry/process.js";
-import { lstatSync, readFileSync, readlinkSync, readdirSync, realpathSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, openSync, readlinkSync, readSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod/v4";
@@ -17,6 +17,24 @@ export const repositoryBasisSchema = z.strictObject({
 });
 export type RepositoryBasis = z.infer<typeof repositoryBasisSchema>;
 const hash = (content: Buffer | string) => createHash("sha256").update(content).digest("hex");
+const FILE_HASH_CHUNK_BYTES = 64 * 1024;
+const OPEN_READ_NOFOLLOW = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
+
+function hashRegularFile(absolute: string, scratch: Buffer, name: string): { sha256: string; executable: boolean } {
+  const descriptor = openSync(absolute, OPEN_READ_NOFOLLOW);
+  try {
+    const stat = fstatSync(descriptor);
+    if (!stat.isFile()) throw new Error(`Unsupported repository approval input: ${name}`);
+    const digest = createHash("sha256");
+    let bytesRead: number;
+    while ((bytesRead = readSync(descriptor, scratch, 0, scratch.length, null)) > 0) {
+      digest.update(scratch.subarray(0, bytesRead));
+    }
+    return { sha256: digest.digest("hex"), executable: Boolean(stat.mode & 0o111) };
+  } finally {
+    closeSync(descriptor);
+  }
+}
 
 export function reversalScopes(trackId: string): string[][] {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trackId)) throw new Error("invalid trackId");
@@ -25,7 +43,8 @@ export function reversalScopes(trackId: string): string[][] {
 }
 
 /** Exact bytes, file types and index entries; never follow a worktree symlink. */
-export function captureRepositoryBasis(rootInput: string, dirtyOnly = false, trackId?: string): RepositoryBasis {
+export function captureRepositoryBasis(rootInput: string, dirtyOnly = false, trackId?: string,
+  options?: { requireGit?: boolean }): RepositoryBasis {
   const root = realpathSync(safeProjectRoot(rootInput));
   const env = {...process.env, GIT_OPTIONAL_LOCKS: "0"};
   const run = (args: string[]) => {countGitProcess(); return spawnSync("git", args, {cwd: root, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024});};
@@ -52,6 +71,7 @@ export function captureRepositoryBasis(rootInput: string, dirtyOnly = false, tra
     for (const scope of scopes) for (const name of read(["ls-files", "--others", "--exclude-standard", "-z", "--", ...scope]).split("\0").filter(Boolean)) paths.add(name);
   } else {
     if (dirtyOnly) throw new Error("Reversal baseline requires a Git repository");
+    if (options?.requireGit) throw new Error((detected.stderr || detected.stdout || "project is not a Git worktree").trim());
     const visit = (directory: string, prefix = "") => {
       for (const entry of readdirSync(directory, {withFileTypes: true})) {
         if (!prefix && [".git", ".cadre"].includes(entry.name)) continue;
@@ -61,21 +81,30 @@ export function captureRepositoryBasis(rootInput: string, dirtyOnly = false, tra
       }
     }; visit(root);
   }
+  const gitlinkPaths = new Set(index.filter((entry) => entry.mode === "160000").map((entry) => entry.path));
+  const scratch = Buffer.allocUnsafe(FILE_HASH_CHUNK_BYTES);
   const files = [...paths].sort().map((name): RepositoryBasis["files"][number] => {
     path.parse(name);
     // A tracked path may now pass through an untracked/dirty symlink directory.
     let parent = root;
-    for (const part of name.split("/").slice(0, -1)) {
-      parent = join(parent, part);
-      try {if (lstatSync(parent).isSymbolicLink()) throw new Error(`Unsafe repository input symlink parent: ${name}`);}
-      catch (error) {if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;}
+    const parts = name.split("/");
+    for (let i = 0; i < parts.length - 1; i++) {
+      parent = join(parent, parts[i]!);
+      try {
+        if (lstatSync(parent).isSymbolicLink()) throw new Error(`Unsafe repository input symlink parent: ${name}`);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        break;
+      }
     }
     try {
       const absolute = join(root, name), stat = lstatSync(absolute);
-      const executable = Boolean(stat.mode & 0o111);
       if (stat.isSymbolicLink()) return {path: name, kind: "symlink", sha256: hash(readlinkSync(absolute)), executable: false};
-      if (stat.isFile()) return {path: name, kind: "file", sha256: hash(readFileSync(absolute)), executable};
-      if (stat.isDirectory() && index.some((entry) => entry.path === name && entry.mode === "160000")) {
+      if (stat.isFile()) {
+        const file = hashRegularFile(absolute, scratch, name);
+        return {path: name, kind: "file", sha256: file.sha256, executable: file.executable};
+      }
+      if (stat.isDirectory() && gitlinkPaths.has(name)) {
         countGitProcess();
         const submodule = spawnSync("git", ["-C", absolute, "status", "--porcelain=v1", "-z"], {env, encoding: "utf8"});
         countGitProcess();
