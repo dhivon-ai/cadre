@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { rmSync } from "node:fs";
 import { fixture, stage, commit, read, write, git, json, originalPlan, finishCurrent } from "./helpers/revision-fixture.js";
 import { previewCandidateApply, applyCandidate } from "../src/domain/candidate-apply.js";
 import { prepareCandidateStage } from "../src/domain/staging.js";
@@ -361,4 +362,20 @@ test("combined Refresh binds staged project constraints and supersedes stale aut
   assert.equal(readExecution(f.root, "sample", started.execution.executionId).status, "superseded");
   const next = await f.call("execution_start", {projectRoot: f.root, trackId: "sample"});
   assert.equal(readExecution(f.root, "sample", next.execution.executionId).decisionAuthority?.policy, "ask");
+});
+
+test("phase and task creation resolve the checkout when Git stores metadata separately", async t => {
+  const f = await subject(t), {scope} = await f.start();
+  const metadata = f.root + "-metadata";
+  t.after(() => rmSync(metadata, {recursive: true, force: true}));
+  git(f.root, "init", "--separate-git-dir", metadata);
+  const input = {...scope, nodeId: "P1"};
+  const preview = previewWorktreeCreate(input);
+  assert.equal(preview.baseCommit, git(f.root, "rev-parse", "HEAD"));
+  const created = applyWorktreeCreate(input, preview.digest);
+  assert.equal(created.existing, true);
+  const task = {...scope, nodeId: "T1.1"};
+  assert.equal(previewWorktreeCreate(task).baseCommit, preview.baseCommit);
+  rmSync(created.path, {recursive: true, force: true});
+  assert.throws(() => previewWorktreeCreate(task), /phase worktree is missing/);
 });

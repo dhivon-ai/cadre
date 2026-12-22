@@ -10,13 +10,14 @@ import { inspectOnce, inspectionMetrics } from "../src/domain/inspection.js";
 import { requireProjectOverlay } from "../src/domain/project-overlay.js";
 import { requireRefreshArchives } from "../src/domain/refresh-archive.js";
 import { captureRepositoryBasis } from "../src/domain/repository-basis.js";
+import { managedWorktreeStatus } from "../src/domain/worktrees.js";
 import { requireRevertGitProof } from "../src/domain/revert-git.js";
 import { withRevertProofScope } from "../src/domain/revert-proof-scope.js";
 import { prepareCandidateStage } from "../src/domain/staging.js";
 import { revertFixture } from "./helpers/revert-fixture.js";
 import { commit, git, json, write } from "./helpers/revision-fixture.js";
 
-function withGitSpy(fn: (calls: () => string[]) => void): void {
+function withGitSpy(fn: (calls: () => string[]) => void, legacyGit = false): void {
   const binDir = mkdtempSync(join(tmpdir(), "cadre-git-spy-"));
   const wrapper = join(binDir, "git");
   const priorPath = process.env.PATH;
@@ -24,6 +25,7 @@ function withGitSpy(fn: (calls: () => string[]) => void): void {
     writeFileSync(wrapper, [
       "#!/bin/sh",
       'printf "%s\\n" "$*" >> "$0.log"',
+      legacyGit ? 'if test "$*" = "worktree list --porcelain -z"; then exit 129; fi' : "",
       'PATH="${PATH#*:}" exec git "$@"',
       ""
     ].join("\n"), { mode: 0o755 });
@@ -208,4 +210,17 @@ test("requireProjectOverlay reads project.json once when absent from overlay", (
   inspectOnce(() => requireProjectOverlay(root, []), metrics);
   assert.equal(metrics.reusedReads, 0);
   assert.equal(metrics.fileReads, 3);
+});
+
+test("worktree listing falls back when Git does not support NUL output", {skip: process.platform === "win32"}, t => {
+  const root = mkdtempSync(join(tmpdir(), "cadre older git "));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  git(root, "init", "-b", "main");
+  git(root, "-c", "user.name=Fixture", "-c", "user.email=f@example.test", "commit", "--no-gpg-sign", "--allow-empty", "-m", "first");
+  const expected = managedWorktreeStatus(root);
+  assert.equal(expected.worktrees[0]?.branch, "main");
+  withGitSpy(calls => {
+    assert.deepEqual(managedWorktreeStatus(root), expected);
+    assert.equal(calls().filter(line => line.includes("worktree list")).length, 2);
+  }, true);
 });

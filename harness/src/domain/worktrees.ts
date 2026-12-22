@@ -76,7 +76,13 @@ function branchHead(root: string, branch: string): string | null {
 function registeredWorktrees(root: string): Array<{ path: string; branch: string | null; head: string }> {
   const records: Array<{ path: string; branch: string | null; head: string }> = [];
   let current: { path?: string; branch?: string | null; head?: string } = {};
-  for (const line of git(root, ["worktree", "list", "--porcelain", "-z"]).stdout.split("\0")) {
+  const result = git(root, ["worktree", "list", "--porcelain", "-z"], true);
+  // Older Git reports a usage error for -z. Keep other failures visible.
+  if (result.status !== 0 && result.status !== 129) throw new Error(result.stderr.trim() || "Cannot list Git worktrees");
+  const fields = result.status === 0 ? result.stdout.split("\0")
+    : git(root, ["-c", "core.quotePath=false", "worktree", "list", "--porcelain"]).stdout.split(/\r?\n/);
+  for (const line of fields) {
+    if (result.status !== 0 && line.startsWith('worktree "')) throw new Error("Quoted worktree paths require Git worktree list -z");
     if (!line) {
       if (current.path && current.head) records.push({ path: resolve(current.path), branch: current.branch ?? null, head: current.head });
       current = {};
@@ -217,13 +223,18 @@ function targetIdentity(root: string, input: WorktreeIntegrationInput, worktrees
     const phaseWorktree = worktrees.find((entry) => entry.path === resolve(phase.path));
     if (phaseWorktree) {
       if (phaseWorktree.branch !== phase.branch) throw new Error(`phase worktree is not on ${phase.branch}`);
+      if (!existsSync(phase.path)) throw new Error(`phase worktree is missing: ${phase.path}`);
       if (realpathSync(phase.path) !== phase.path) throw new Error("Unsafe phase worktree path");
       return { path: phase.path, branch: phase.branch, head: phaseWorktree.head };
     }
   }
   const canonical = worktrees.find((entry) => entry.path === root);
-  if (!canonical?.branch) throw new Error("canonical worktree must be on a branch");
-  return { path: root, branch: canonical.branch, head: canonical.head };
+  // Submodules and --separate-git-dir can list the Git directory in place of
+  // the checkout. Read the checked-out branch there only as a fallback.
+  const branch = canonical ? canonical.branch : git(root, ["symbolic-ref", "--quiet", "HEAD"], true).stdout.trim().replace(/^refs\/heads\//, "");
+  if (!branch) throw new Error("canonical worktree must be on a branch");
+  const head = canonical?.head ?? git(root, ["rev-parse", "--verify", "HEAD^{commit}"]).stdout.trim();
+  return { path: root, branch, head };
 }
 
 function journalNode(input: WorktreeIntegrationInput): { node: ExecutionNode; nodes: Record<string, ExecutionNode> } {
