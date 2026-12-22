@@ -60,24 +60,30 @@ function inspectRevertProof(projectRoot: string, operation: OperationState,
   const grafts = graftsRaw ? fileFingerprint(resolve(root, graftsRaw)) : null;
   const alternates = fileFingerprint(join(objects, "info", "alternates"));
   const replaceResult = run(["for-each-ref", "--format=%(refname)=%(objectname)", "refs/replace"]);
-  const hasReplacements = replaceResult.status !== 0 || replaceResult.stdout.toString("utf8").trim().length > 0 || grafts !== null;
+  const customObjects = ["GIT_REPLACE_REF_BASE", "GIT_NO_REPLACE_OBJECTS", "GIT_GRAFT_FILE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"].some(key => process.env[key] !== undefined);
+  const hasReplacements = customObjects || replaceResult.status !== 0 || replaceResult.stdout.toString("utf8").trim().length > 0 || grafts !== null;
   // Read parent lists and tree IDs together. Each first parent of a reversal
   // is also needed to prove that the reversal actually changed the tree.
   const metadata = new Map<string, { parents: string[]; tree: string }>();
-  const revisions = [...new Set([...commits, ...reversals, ...reversals.map((id) => id + "^1")])];
-  for (let start = 0; start < revisions.length; start += 256) {
-    const rows = text(["log", "--no-walk=unsorted", "--format=%H %T %P", ...revisions.slice(start, start + 256), "--"]);
-    for (const row of rows.split("\n")) {
-      const [id, tree, ...parents] = row.trim().split(" ");
-      if (!id || !tree) throw new Error("Cannot verify approved reversal Git evidence");
-      metadata.set(id, { tree, parents });
+  const load = (ids: string[]) => {
+    const revisions = [...new Set(ids)].filter(id => !metadata.has(id));
+    for (let start = 0; start < revisions.length; start += 256) {
+      const rows = text(["log", "--no-walk=unsorted", "--no-show-signature", "--no-notes", "--format=%H %T %P", ...revisions.slice(start, start + 256), "--"]);
+      for (const row of rows.split("\n")) {
+        const [id, tree, ...parents] = row.trim().split(" ");
+        if (!id || !tree) throw new Error("Cannot verify approved reversal Git evidence");
+        metadata.set(id, { tree, parents });
+      }
     }
-  }
+  };
   const info = (id: string) => {
     const result = metadata.get(id);
     if (!result) throw new Error("Missing approved reversal Git evidence");
     return result;
   };
+  load([resolvedBase, ...commits, ...reversals]);
+  load(reversals.flatMap(id => info(id).parents.slice(0, 1)));
   for (let i = 0; i < commits.length; i++) {
     const target = commits[i]!, reversal = reversals[i]!, named = proof.commits[i]!;
     const parents = info(target).parents;

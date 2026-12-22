@@ -167,3 +167,12 @@ test("merge coverage excludes tasks already in its mainline and prevents double 
   requireRevertGitProof(root, {...operation, commits: [merge, first], revertCommits: [reverseMerge, head(root)]}, delivery);
   assert.equal(readFileSync(join(root, "other.txt"), "utf8"), "unrelated\n");
 });
+
+test("a root commit cannot be an additive reversal", t => {
+  const root = repository(t), initial = head(root);
+  write(root, "product.txt", "change\n");
+  git(root, "commit", "-am", "change");
+  const target = head(root);
+  assert.throws(() => requireRevertGitProof(root, approve(target, [target], [initial]), delivered([target])),
+    /reachable ordered additive reversals/);
+});

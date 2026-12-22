@@ -78,6 +78,15 @@ test("applyCandidate reuses isolated reverse proof within one apply and never ac
       requireRevertGitProof(f2.root, op, delivery);
       assert.equal(countInitBare(calls()), 2, "replace refs must bypass isolated reverse cache");
       git(f2.root, "replace", "-d", target);
+      const prior = process.env.GIT_REPLACE_REF_BASE;
+      try {
+        process.env.GIT_REPLACE_REF_BASE = "refs/custom-replacements/";
+        requireRevertGitProof(f2.root, op, delivery);
+        assert.equal(countInitBare(calls()), 3, "custom replacement namespaces must bypass cached results");
+      } finally {
+        if (prior === undefined) delete process.env.GIT_REPLACE_REF_BASE;
+        else process.env.GIT_REPLACE_REF_BASE = prior;
+      }
     });
   });
 });
