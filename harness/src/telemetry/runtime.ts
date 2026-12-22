@@ -184,3 +184,10 @@ export function stopTelemetry(): void {
   enabled = false; queue.length = 0; exporter?.discard(); exporter = undefined; exporterSignature = "";
   if (timer) clearImmediate(timer); timer = undefined;
 }
+
+/** Workers collect spans under the caller's operation. Only the transport exports it. */
+export function inspectionRecord(): OperationRecord | undefined { return context.getStore()?.record; }
+export function collectInspection<T>(record: OperationRecord | undefined, run: () => T): T {
+  if (!record) return run();
+  return context.run({record, parent: record.id, tick: performance.now(), signature: ""}, run);
+}

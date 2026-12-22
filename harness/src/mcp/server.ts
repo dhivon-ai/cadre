@@ -2,30 +2,29 @@ import { summarizeDecisions, decisionPolicySchema, decisionInputSchema, decision
 import { bindProject, operation, phase, outcome, startTelemetry, flushTelemetry, stopTelemetry } from "../telemetry/runtime.js";
 import { selectedTracksSchema } from "../domain/refresh-archive.js";
 import { beginQuick, beginQuickInputSchema } from "../domain/quick.js";
-import { quickStatus } from "../domain/quick-history.js";
-import { requiredUpgrade, requireSupportedProjectFormat, supportsProjectFormat } from "../domain/project-format.js";
-import { requireTrackExecutionAuthority } from "../domain/execution.js";
+import { InspectionJobs, inspecting } from "./inspection-jobs.js";
+import { requireSupportedProjectFormat } from "../domain/project-format.js";
+import { inspectShared } from "../domain/inspection.js";
+import { readExecution, requireTrackExecutionAuthority } from "../domain/execution.js";
 import { deriveNextStep } from "../domain/next-step.js";
-import { contextInputSchema, readContext } from "../domain/context.js";
-import { applyCandidate, previewCandidateApply, type CandidateApplyInput } from "../domain/candidate-apply.js";
+import { contextInputSchema } from "../domain/context.js";
+import { applyCandidate, type CandidateApplyInput } from "../domain/candidate-apply.js";
 import { requireCommittedOperations, reconcileOperation, resumeOperation } from "../domain/operation-receipts.js";
 import { reviewRetrySchema } from "../domain/review-retry.js";
 import { handoffSchema, readSafeArtifact, requireFreshTrackMemory } from "../domain/memory.js";
 import { inspectStagedMemory } from "../domain/staged-memory.js";
 import { validateStagedState } from "../domain/staged-state.js";
 import { captureRepositoryBasis } from "../domain/repository-basis.js";
-import { fullProjectTracks } from "../domain/status-views.js";
-import { experimentDecisionFor, experimentFields, lifecycleSchema, pageTracks, summarizeGraph, summarizeTrackState, trackSources } from "../domain/status-views.js";
+import { lifecycleSchema } from "../domain/status-views.js";
 import { McpServer, type RegisteredTool, type ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod/v4";
 import {
   applyProjectInitCandidate,
-  previewProjectInitCandidate,
   safeProjectRoot,
   type ProjectInitCandidateInput
 } from "../domain/init.js";
@@ -67,7 +66,6 @@ import {
   applyWorktreeCreate,
   applyWorktreeIntegration,
   integrationRequiresApproval,
-  managedWorktreeStatus,
   previewWorktreeCleanup,
   previewWorktreeCreate,
   previewWorktreeIntegration,
@@ -76,8 +74,6 @@ import {
 } from "../domain/worktrees.js";
 import {
   applyReviewComplete,
-  deriveReviewCompleteInput,
-  previewReviewComplete,
   type ReviewCompleteInput,
   type ReviewCompleteRequest
 } from "../domain/governance.js";
@@ -88,7 +84,7 @@ import {
   supportsFormElicitation,
   workflowElicitationInputSchema
 } from "./elicitation.js";
-import { CadreError, serializeCadreError, readDiagnostic } from "../domain/errors.js";
+import { readDiagnostic } from "../domain/errors.js";
 import { resolveGitCommit } from "../domain/git.js";
 import { ProposalTokenStore, proposalTokenSchema } from "./proposals.js";
 import {
@@ -162,141 +158,13 @@ function normalizeAdaptiveInput(
   return { mode: "prepare", request };
 }
 
-function serializableValidation(validation: ReturnType<typeof validateProject>) {
-  return {
-    valid: validation.errors.length === 0,
-    derivedStateCurrent: validation.warnings.length === 0,
-    project: validation.project,
-    tracks: validation.tracks,
-    staleMemory: validation.staleMemory,
-    errors: validation.errors,
-    warnings: validation.warnings
-  };
-}
-
-function trackSummary(track: ReturnType<typeof validateProject>["tracks"][number]) {
-  return {
-    id: track.id,
-    title: track.title,
-    type: track.type,
-    status: track.status,
-    checkpoint: track.checkpoint ?? null,
-    operation: track.operation?.action ?? null,
-    dependencies: track.dependencies ?? [],
-    revision: track.revision ?? 1,
-    location: track.location
-  };
-}
-
-function projectTrackSummary(track: ReturnType<typeof validateProject>["tracks"][number], tracks: ReturnType<typeof validateProject>["tracks"]) {
-  const dependencies = track.dependencies ?? [];
-  return {
-    ...experimentFields(tracks, track),
-    id: track.id,
-    title: track.title,
-    status: track.status,
-    ...(track.checkpoint ? { checkpoint: track.checkpoint } : {}),
-    ...(track.operation?.action ? { operation: track.operation.action } : {}),
-    ...(dependencies.length ? { dependencies } : {})
-  };
-}
-
-function projectStatusView(validation: ReturnType<typeof validateProject>) {
-  const counts = Object.fromEntries(
-    [...new Set(validation.tracks.map((track) => track.status))]
-      .map((status) => [status, validation.tracks.filter((track) => track.status === status).length])
-  );
-  return {
-    valid: validation.errors.length === 0,
-    derivedStateCurrent: validation.warnings.length === 0,
-    project: validation.project ? {
-      name: validation.project.project?.name ?? null,
-      context: validation.project.project?.context ?? null,
-      runtimeVersion: validation.project.runtimeVersion ?? null,
-      templateSetVersion: validation.project.templateSetVersion ?? null,
-      setup: validation.project.setup ? {
-        status: validation.project.setup.status ?? null,
-        checkpoint: validation.project.setup.checkpoint ?? null
-      } : null,
-      lastRefresh: validation.project.lastRefresh ?? null
-    } : null,
-    upgradeRequired: validation.project
-      ? !supportsProjectFormat(validation.project)
-      : false,
-    targetRuntimeVersion: CADRE_RUNTIME_VERSION,
-    targetTemplateSetVersion: TEMPLATE_SET_VERSION,
-    counts,
-    tracks: validation.tracks.map((track) => projectTrackSummary(track, validation.tracks)),
-    errors: validation.errors,
-    warnings: validation.warnings
-  };
-}
-
-type ProjectValidation = ReturnType<typeof validateProject>;
-
-function focusedValidationErrors(validation: ProjectValidation, root: string, trackIds: string[]): string[] {
-  const markers = trackIds.flatMap((id) => [
-    `${id}:`,
-    join(root, ".cadre", "tracks", id),
-    join(root, ".cadre", "archive", id),
-    `/${id}/`
-  ]);
-  return validation.errors.filter((error) => markers.some((marker) => error.includes(marker)));
-}
-
-function stagedTrackCandidates(root: string, validation: ProjectValidation) {
-  const stageRoot = join(root, ".cadre", "stage");
-  if (!existsSync(stageRoot)) return [];
-  return readdirSync(stageRoot, { withFileTypes: true })
-    .filter((entry) => entry.name.startsWith("track-") && entry.name.length > "track-".length)
-    .map((entry) => {
-      const candidateId = entry.name;
-      const trackId = candidateId.slice("track-".length);
-      const canonical = validation.tracks.find((track) => track.id === trackId);
-      const canonicalState = canonical?.location.startsWith("archive/")
-        ? "archived" as const
-        : canonical
-          ? "active" as const
-          : [join(root, ".cadre", "tracks", trackId), join(root, ".cadre", "archive", trackId)]
-              .some((path) => existsSync(path))
-            ? "invalid" as const
-            : "absent" as const;
-      try {
-        const paths = listCandidatePaths(root, candidateId);
-        const files = candidateManifest(readCandidateFiles(root, candidateId, paths));
-        return {
-          trackId,
-          candidateId,
-          canonicalState,
-          valid: true,
-          files,
-          errors: [] as string[],
-          nextAction: canonicalState === "absent"
-            ? "Resume the unapproved proposal with the track workflow and candidate_inspect."
-            : "Reconcile the matching canonical operation, then remove the stage only after approved hashes and provenance are recorded."
-        };
-      } catch (error) {
-        return {
-          trackId,
-          candidateId,
-          canonicalState,
-          valid: false,
-          files: [],
-          errors: [serializeCadreError(error).message],
-          nextAction: "Repair or remove the unsafe staged candidate before resuming it."
-        };
-      }
-    })
-    .sort((left, right) => left.trackId.localeCompare(right.trackId));
-}
-
 const PLAN_VALIDATION_STATUSES = [
   "drafting-spec", "drafting-plan", "planned", "in_progress",
   "ready_for_review", "completed", "archived"
 ] as const;
 const MAX_DRAFT_PLAN_CHARACTERS = 256 * 1024;
 
-export function createCadreServer(takeNotice?: () => string | undefined): McpServer {
+export function createCadreServer(takeNotice?: () => string | undefined, jobs = new InspectionJobs()): McpServer {
   const { result, failure, templateResult } = createResultFormatter(() => clientResultFormat(server.server.getClientVersion()));
   const proposalTokens = new ProposalTokenStore();
   function proposalResult<T extends object & { digest: string }>(kind: string, input: unknown, value: T) {
@@ -315,7 +183,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     };
   }
   function recordIntegrationNow(input: WorktreeIntegrationInput, commit: string) {
-    const journal = executionStatus(input.projectRoot, input.trackId, input.executionId).journal;
+    const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
     const node = journal.nodes[input.nodeId];
     if (!node) throw new Error(`unknown execution node ${input.nodeId}`);
     if (["integrated", "completed"].includes(node.status)) {
@@ -351,7 +219,21 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     const tool = server.registerTool(name, config, (async (input: Record<string, unknown>, extra: Parameters<ToolCallback<z.ZodRawShape>>[1]) => {
       const request = input.request && typeof input.request === "object" ? input.request as Record<string, unknown> : input;
       return operation(name, "mcp", async () => {
-      const response = await (callback as ToolCallback<z.ZodRawShape>)(input, extra);
+      const scope = input.scope && typeof input.scope === "object" ? input.scope as Record<string, unknown> : request;
+      // Apply tokens carry the actual root and are handled after resolution below.
+      if (!config.annotations?.readOnlyHint && typeof scope.projectRoot === "string"
+        && request.mode !== "reconcile" && (request.mode !== "prepare" || name === CADRE_MCP_TOOLS.integration)) {
+        jobs.changed(scope.projectRoot);
+      }
+      const progressToken = extra._meta?.progressToken;
+      let progress = 0;
+      const heartbeat = progressToken === undefined ? undefined : setInterval(() => {
+        if (!extra.signal.aborted) void extra.sendNotification({
+          method: "notifications/progress", params: {progressToken, progress: ++progress, message: `Running ${name}`}
+        }).catch(() => {});
+      }, 5000).unref();
+      const response = await Promise.resolve().then(() => (callback as ToolCallback<z.ZodRawShape>)(input, extra))
+        .finally(() => clearInterval(heartbeat));
       if (response.isError) outcome("error");
       // Retain server-side variant validation even when no schema is advertised.
       if (!response.isError) {
@@ -456,7 +338,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     inputSchema: contextInputSchema,
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.contextRead],
     annotations: { readOnlyHint: true, openWorldHint: false }
-  }, async (input) => { try { return result(readContext(input)); } catch (error) { return failure(error); } });
+  }, async (input, extra) => { try { return result(await jobs.run("context", input, extra.signal)); } catch (error) { return failure(error); } });
 
   registerTool(CADRE_MCP_TOOLS.diagnosticRead, {
     title: "Read diagnostics", description: "Read the full diagnostic identified by a diagnosticId from a truncated error. Pass nextOffset as the offset for the next page until nextOffset is null.",
@@ -480,118 +362,9 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.projectStatus],
     annotations: { readOnlyHint: true, openWorldHint: false }
-  }, async ({ projectRoot, view, trackId, executionId, detail, statuses, limit, cursor, quickCursor }) => {
-    try {
-      const root = safeProjectRoot(projectRoot);
-      const validation = validateProject(root);
-      if (view === "project") {
-        const page = pageTracks(validation.tracks, { statuses, limit, cursor });
-        let worktreeRuntime = null;
-        try {
-          worktreeRuntime = managedWorktreeStatus(root);
-        } catch {
-          worktreeRuntime = null;
-        }
-        return result(
-          { ...projectStatusView(validation), detail,
-            ...(detail === "full" ? { projectState: validation.project, trackDetails: fullProjectTracks(root, page.tracks, validation.states, validation.plans) } : {}),
-            quick: quickStatus(root, limit, quickCursor), tracks: page.tracks.map((track) => projectTrackSummary(track, validation.tracks)), listing: page.listing, staleMemory: validation.staleMemory, stagedTrackCandidates: stagedTrackCandidates(root, validation), worktreeRuntime },
-          `Cadre project ${validation.errors.length ? "has validation errors" : "is valid"}; ${validation.tracks.length} track${validation.tracks.length === 1 ? "" : "s"}.`
-        );
-      }
-      if (!trackId) throw new Error(`${view} project_status requires trackId`);
-      const track = validation.tracks.find((candidate) => candidate.id === trackId);
-      const stagedCandidate = stagedTrackCandidates(root, validation).find((candidate) => candidate.trackId === trackId);
-      if (!track) {
-        const canonicalPaths = [
-          join(root, ".cadre", "tracks", trackId),
-          join(root, ".cadre", "archive", trackId)
-        ];
-        if (canonicalPaths.some((path) => existsSync(path))) {
-          throw new CadreError(
-            "TRACK_STATE_INVALID",
-            `Cadre track ${trackId} has a canonical directory but its state is invalid or unreadable.`,
-            {
-              trackId,
-              errors: validation.errors.filter((error) => error.includes(trackId))
-            }
-          );
-        }
-        const candidateId = `track-${trackId}`;
-        if (!stagedCandidate) throw new Error(`unknown Cadre track ${trackId}`);
-        if (view === "implementation") {
-          throw new CadreError(
-            "TRACK_CANDIDATE_ONLY",
-            `Cadre track ${trackId} has a staged candidate but no canonical state; resume it with track status and candidate_inspect before implementation.`,
-            { trackId, candidateId }
-          );
-        }
-        return result({
-          kind: "staged_track_candidate" as const,
-          valid: validation.errors.length === 0 && stagedCandidate.valid,
-          derivedStateCurrent: validation.warnings.length === 0,
-          upgradeRequired: !supportsProjectFormat(validation.project),
-          targetRuntimeVersion: CADRE_RUNTIME_VERSION,
-          targetTemplateSetVersion: TEMPLATE_SET_VERSION,
-          trackId,
-          candidate: stagedCandidate,
-          errors: [...validation.errors, ...stagedCandidate.errors],
-          focusedErrors: [...focusedValidationErrors(validation, root, [trackId]), ...stagedCandidate.errors],
-          warnings: validation.warnings,
-          nextAction: "Resume the track proposal with candidate_inspect; do not create canonical state before approval."
-        }, `${trackId}: staged track candidate awaiting inspection or approval.`);
-      }
-      const dependencies = (track.dependencies ?? [])
-        .map((id) => validation.tracks.find((candidate) => candidate.id === id))
-        .filter((candidate): candidate is NonNullable<typeof candidate> => Boolean(candidate))
-        .map((dependency) => trackSummary(dependency));
-      const focused = {
-        kind: "canonical_track" as const,
-        valid: validation.errors.length === 0,
-        derivedStateCurrent: validation.warnings.length === 0,
-        upgradeRequired: !supportsProjectFormat(validation.project),
-        targetRuntimeVersion: CADRE_RUNTIME_VERSION,
-        targetTemplateSetVersion: TEMPLATE_SET_VERSION,
-        track: trackSummary(track),
-        state: detail === "full" ? validation.states.get(trackId) ?? null : summarizeTrackState(validation.states.get(trackId)),
-        detail, sources: trackSources(root, track.location),
-        staleMemory: validation.staleMemory.filter((finding) => [trackId, ...dependencies.map((dependency) => dependency.id)].includes(finding.trackId)),
-        dependencies,
-        errors: validation.errors,
-        focusedErrors: focusedValidationErrors(validation, root, [trackId, ...dependencies.map((dependency) => dependency.id)]),
-        ...(stagedCandidate ? { stagedCandidate } : {}),
-        warnings: validation.warnings
-      };
-      const readiness = {
-        errors: focused.errors, upgradeInstructions: requiredUpgrade(validation.project)?.instructions ?? null,
-        staleMemory: focused.staleMemory.length > 0, experiment: experimentDecisionFor(validation.tracks, trackId)
-      };
-      if (view === "track") {
-        return result({ ...focused, nextStep: deriveNextStep(root, validation.states.get(trackId), readiness) }, `${trackId}: ${track.status}; checkpoint=${track.checkpoint ?? "none"}.`);
-      }
-      const planPath = join(root, ".cadre", track.location, "plan.md");
-      const graphErrors: string[] = [];
-      const graph = validation.plans.get(trackId) ?? parsePlan(planPath, graphErrors);
-      validatePlanGraph(planPath, graph, track.status, graphErrors);
-      const activeExecutionId = executionId
-        ?? (typeof track.operation?.executionId === "string" ? track.operation.executionId : undefined)
-        ?? track.lastExecution?.executionId;
-      const executionJournal = activeExecutionId ? executionStatus(root, trackId, activeExecutionId).journal : null;
-      const execution = executionJournal ? compactExecutionStatus(executionJournal) : null;
-      const worktreeStatus = managedWorktreeStatus(root);
-      const trackWorktreeSegment = `${join(".cadre", ".worktrees", trackId)}/`;
-      return result({
-        ...focused,
-        nextStep: deriveNextStep(root, validation.states.get(trackId), { ...readiness, errors: [...focused.errors, ...graphErrors] }),
-        graph: { valid: graphErrors.length === 0, graph: detail === "full" ? graph : summarizeGraph(graph), errors: graphErrors },
-        execution,
-        ...(detail === "full" ? { executionJournal } : {}),
-        worktrees: worktreeStatus.worktrees.filter((entry) => entry.path.includes(trackWorktreeSegment)),
-        orphanedDirectories: worktreeStatus.orphanedDirectories.filter((path) => path.includes(trackWorktreeSegment))
-      }, `${trackId}: implementation status is ${track.status}.`);
-    } catch (error) {
-      return failure(error);
-    }
+  }, async (input, extra) => {
+    try { return result(await jobs.run("status", input, extra.signal)); }
+    catch (error) { return failure(error); }
   });
 
   registerTool(CADRE_MCP_TOOLS.stateValidate, {
@@ -600,9 +373,9 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     inputSchema: { projectRoot: z.string().min(1) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.stateValidate],
     annotations: { readOnlyHint: true, openWorldHint: false }
-  }, async ({ projectRoot }) => {
+  }, async ({ projectRoot }, extra) => {
     try {
-      return result(serializableValidation(validateProject(safeProjectRoot(projectRoot))));
+      return result(await jobs.run("validate", projectRoot, extra.signal));
     } catch (error) {
       return failure(error);
     }
@@ -724,10 +497,10 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
       z.strictObject({ mode: z.literal("resume"), projectRoot: z.string(), operationId: z.string(), approvalDigest: z.string().regex(/^[0-9a-f]{64}$/) })
     ]) },
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.candidateApply], annotations: { destructiveHint: false, openWorldHint: false }
-  }, async ({ request }) => {
+  }, async ({ request }, extra) => {
     try {
       if (request.mode === "begin_quick") { const {mode: _mode, ...input} = request; return result(beginQuick(input)); }
-      if (request.mode === "reconcile") return result({ status: "committed" as const, operationId: request.operationId, commit: reconcileOperation(request.projectRoot, request.operationId) });
+      if (request.mode === "reconcile") return result({ status: "committed" as const, operationId: request.operationId, commit: reconcileOperation(request.projectRoot, request.operationId, () => jobs.changed(request.projectRoot)) });
       if (request.mode === "resume") {
         const root = safeProjectRoot(request.projectRoot);
         if (existsSync(join(root, ".cadre/project.json"))) requireCompatibleProject(root);
@@ -735,11 +508,12 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
       }
       if (request.mode === "apply") {
         const approved = proposalTokens.resolve<CandidateApplyInput>("candidate_apply", request.proposalToken);
+        jobs.changed(approved.input.projectRoot);
         return result(applyCandidate(approved.input, approved.digest));
       }
       const { mode: _mode, ...input } = request;
       requireCompatibleProject(input.projectRoot);
-      const preview = previewCandidateApply(input);
+      const preview = await jobs.run("candidate", input, extra.signal);
       const archival = input.workflow === "refresh" && "selectedTracks" in preview
         ? {selectedTracks: preview.selectedTracks, moves: preview.moves} : undefined;
       const frozenInput = archival ? {...input, selectedTracks: archival.selectedTracks} : input;
@@ -782,7 +556,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     inputSchema: adaptiveInputSchema(reviewCompleteSchema),
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.reviewComplete],
     annotations: { destructiveHint: false, openWorldHint: false }
-  }, async ({ request }) => {
+  }, async ({ request }, extra) => {
     try {
       const adaptive = normalizeAdaptiveInput(
         request as Record<string, unknown>,
@@ -792,6 +566,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
       if (adaptive.mode === "apply") {
         const proposal = proposalTokens.resolve<ReviewCompleteInput>("review_complete", adaptive.proposalToken);
         requireCurrentProject(proposal.input.projectRoot);
+        jobs.changed(proposal.input.projectRoot);
         const applied = applyReviewComplete(proposal.input, proposal.digest);
         const committed = "receipt" in applied && applied.receipt.status === "committed";
         return result({
@@ -808,8 +583,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
         });
       }
       requireCurrentProject(String(adaptive.request.projectRoot));
-      const derived = deriveReviewCompleteInput(adaptive.request as unknown as ReviewCompleteRequest);
-      const preview = previewReviewComplete(derived);
+      const { derived, preview } = await jobs.run("review", adaptive.request as unknown as ReviewCompleteRequest, extra.signal);
       return proposalResult("review_complete", derived, {
         digest: preview.digest,
         trackId: derived.trackId,
@@ -843,10 +617,12 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     annotations: { destructiveHint: false, openWorldHint: false }
   }, async (input) => {
     try {
-      requireCurrentProject(input.projectRoot);
-      requireFreshTrackMemory(input.projectRoot, input.trackId);
-      const derived = deriveExecutionStartInput(input as ExecutionStartRequest);
-      const preview = previewExecutionStart(derived);
+      const { derived, preview } = inspectShared(() => {
+        requireCurrentProject(input.projectRoot);
+        requireFreshTrackMemory(input.projectRoot, input.trackId);
+        const derived = deriveExecutionStartInput(input as ExecutionStartRequest);
+        return { derived, preview: previewExecutionStart(derived) };
+      });
       const applied = applyExecutionStart(derived, preview.digest, preview);
       return result({
         commandStatus: "applied" as const,
@@ -936,7 +712,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     try {
       requireCompatibleProject(scope.projectRoot);
       const recoveryNode = ["complete", "record_integration"].includes(action.event)
-        ? executionStatus(scope.projectRoot, scope.trackId, scope.executionId).journal.nodes[scope.nodeId] : undefined;
+        ? readExecution(scope.projectRoot, scope.trackId, scope.executionId).nodes[scope.nodeId] : undefined;
       const recovery = action.event === "block" || action.event === "record_decision"
         || action.event === "complete" && ["committed", "integrated"].includes(recoveryNode?.status ?? "")
         || action.event === "record_integration" && recoveryNode?.status === "integrated";
@@ -1036,12 +812,14 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false }
   }, async (input) => {
     try {
-      requireCurrentProject(input.projectRoot);
-      requireFreshTrackMemory(input.projectRoot, input.trackId);
-      requireTrackExecutionAuthority(input.projectRoot, input.trackId, input.executionId);
-      const preview = previewWorktreeCreate(input as WorktreeCreateInput);
+      const preview = inspectShared(() => {
+        requireCurrentProject(input.projectRoot);
+        requireFreshTrackMemory(input.projectRoot, input.trackId);
+        requireTrackExecutionAuthority(input.projectRoot, input.trackId, input.executionId);
+        return previewWorktreeCreate(input as WorktreeCreateInput);
+      });
       const applied = applyWorktreeCreate(input as WorktreeCreateInput, preview.digest, preview);
-      const journal = executionStatus(input.projectRoot, input.trackId, input.executionId).journal;
+      const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
       const node = journal.nodes[input.nodeId];
       if (!node) throw new Error(`unknown execution node ${input.nodeId}`);
       const checkpoint = node.status === "running"
@@ -1063,6 +841,19 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     }
   });
 
+  function inspectIntegration(input: WorktreeIntegrationInput) {
+    return inspectShared(() => {
+      requireCompatibleProject(input.projectRoot);
+      const preview = previewWorktreeIntegration(input);
+      if (!preview.alreadyIntegrated) {
+        requireCommittedOperations(input.projectRoot);
+        requireFreshTrackMemory(input.projectRoot, input.trackId);
+        requireTrackExecutionAuthority(input.projectRoot, input.trackId, input.executionId);
+      }
+      return preview;
+    });
+  }
+
   registerTool(CADRE_MCP_TOOLS.integration, {
     title: "Integrate worker",
     description: "Integrate the worker branch into its target by fast-forward or merge and record the result on the execution node. In Governed mode, prepare returns a proposal token to apply after approval.",
@@ -1078,15 +869,12 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
       );
       if (adaptive.mode === "apply") {
         const proposal = proposalTokens.resolve<WorktreeIntegrationInput>("worktree_integrate", adaptive.proposalToken);
-        requireCompatibleProject(proposal.input.projectRoot);
-        const recoveryPreview = previewWorktreeIntegration(proposal.input);
+        jobs.changed(proposal.input.projectRoot);
+        const recoveryPreview = inspectIntegration(proposal.input);
         if (recoveryPreview.alreadyIntegrated) {
           const applied = applyWorktreeIntegration(proposal.input, recoveryPreview.digest, recoveryPreview);
           return result({ commandStatus: "applied" as const, ...applied, ...recordIntegrationNow(proposal.input, recoveryPreview.targetHead) });
         }
-        requireCommittedOperations(proposal.input.projectRoot);
-        requireFreshTrackMemory(proposal.input.projectRoot, proposal.input.trackId);
-        requireTrackExecutionAuthority(proposal.input.projectRoot, proposal.input.trackId, proposal.input.executionId);
         const applied = applyWorktreeIntegration(proposal.input, proposal.digest);
         const checkpoint = applied.status === "integrated" && applied.mergeCommit
           ? recordIntegrationNow(proposal.input, applied.mergeCommit)
@@ -1094,15 +882,11 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
         return result({ commandStatus: "applied" as const, ...applied, ...checkpoint }, `Integrated ${proposal.input.nodeId}.`);
       }
       const integrationInput = adaptive.request as unknown as WorktreeIntegrationInput;
-      requireCompatibleProject(integrationInput.projectRoot);
-      const preview = previewWorktreeIntegration(integrationInput);
+      const preview = inspectIntegration(integrationInput);
       if (preview.alreadyIntegrated) {
         const applied = applyWorktreeIntegration(integrationInput, preview.digest, preview);
         return result({ commandStatus: "applied" as const, ...applied, ...recordIntegrationNow(integrationInput, preview.targetHead) });
       }
-      requireCommittedOperations(integrationInput.projectRoot);
-      requireFreshTrackMemory(integrationInput.projectRoot, integrationInput.trackId);
-      requireTrackExecutionAuthority(integrationInput.projectRoot, integrationInput.trackId, integrationInput.executionId);
       if (integrationRequiresApproval(integrationInput)) {
         return proposalResult("worktree_integrate", integrationInput, preview);
       }
@@ -1132,7 +916,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
       requireCompatibleProject(input.projectRoot);
       const preview = previewWorktreeCleanup(cleanupInput);
       const applied = applyWorktreeCleanup(cleanupInput, preview.digest, preview);
-      const journal = executionStatus(input.projectRoot, input.trackId, input.executionId).journal;
+      const journal = readExecution(input.projectRoot, input.trackId, input.executionId);
       const node = journal.nodes[input.nodeId];
       const checkpoint = node?.status === "completed"
         ? { transition: null, derivedStatus: executionSchedulerView(journal, [input.nodeId]) }
@@ -1164,7 +948,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
     inputSchema: adaptiveInputSchema(initCandidateSchema),
     outputSchema: CADRE_MCP_OUTPUT_SCHEMAS[CADRE_MCP_TOOLS.projectInitCandidate],
     annotations: { destructiveHint: false, openWorldHint: false }
-  }, async ({ request }) => {
+  }, async ({ request }, extra) => {
     try {
       const adaptive = normalizeAdaptiveInput(
         request as Record<string, unknown>,
@@ -1179,6 +963,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
           "project_init_candidate",
           adaptive.proposalToken
         );
+        jobs.changed(proposal.input.projectRoot);
         const applied = applyProjectInitCandidate(proposal.input, proposal.digest);
         return result({
           commandStatus: "applied" as const,
@@ -1191,7 +976,7 @@ export function createCadreServer(takeNotice?: () => string | undefined): McpSer
         });
       }
       const initRequest = adaptive.request as unknown as ProjectInitCandidateInput;
-      const preview = previewProjectInitCandidate(initRequest);
+      const preview = await jobs.run("initialize", initRequest, extra.signal);
       return proposalResult("project_init_candidate", initRequest, {
         runtimeVersion: preview.runtimeVersion,
         templateSetVersion: preview.templateSetVersion,
@@ -1233,14 +1018,15 @@ export async function runCadreServer(): Promise<void> {
   startTelemetry();
   await operation("startup", "startup", async () => {
     let pendingNotice: string | undefined;
+    const jobs = new InspectionJobs(new URL(import.meta.url));
     const server = createCadreServer(() => {
       const notice = pendingNotice;
       pendingNotice = undefined;
       return notice;
-    });
+    }, jobs);
     const stopChecks = scheduleUpdateChecks(message => { pendingNotice = message; });
     const closeTelemetry = async () => { await flushTelemetry(); stopTelemetry(); };
-    server.server.onclose = () => { stopChecks(); void closeTelemetry(); };
+    server.server.onclose = () => { jobs.close(); stopChecks(); void closeTelemetry(); };
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
       process.once(signal, () => { void closeTelemetry().finally(() => process.exit(code)); });
     }
@@ -1248,7 +1034,7 @@ export async function runCadreServer(): Promise<void> {
   });
 }
 
-if (process.argv[1] && existsSync(process.argv[1])
+if (!inspecting && process.argv[1] && existsSync(process.argv[1])
   && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   runCadreServer().catch(async (error: unknown) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
