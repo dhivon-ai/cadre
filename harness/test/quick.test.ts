@@ -17,6 +17,7 @@ import { beginQuick } from "../src/domain/quick.js";
 import { inspectQuickHistory, quickStatus } from "../src/domain/quick-history.js";
 import { readContext } from "../src/domain/context.js";
 import { validateProject } from "../src/domain/state.js";
+import { inspectionMetrics, inspectOnce } from "../src/domain/inspection.js";
 import { contentHash } from "../src/domain/memory.js";
 import { getTemplate } from "../src/domain/templates.js";
 import { git, write, read, json, commit, stage, fixture as trackFixture } from "./helpers/revision-fixture.js";
@@ -388,4 +389,64 @@ test("quick resumes after staging approved product files but rejects unrelated i
   finish(root, resumeOperation(root, preview.operationId, preview.digest));
   assert.equal(read(root, "unrelated.txt"), "user work\n");
   assert.deepEqual(validateProject(root).errors, []);
+});
+
+function deliver(root: string, id: string, paths: string[]) {
+  begin(root, id); for (const path of paths) write(root, path, `${id} ${path}\n`);
+  const input = candidate(root, id, paths); return finish(root, applyCandidate(input, previewCandidateApply(input).digest), paths);
+}
+function historyProcesses(root: string) {
+  const metrics = inspectionMetrics(), history = inspectOnce(() => inspectQuickHistory(root), metrics);
+  assert.deepEqual(history.errors, []); return metrics.gitProcesses;
+}
+test("quick history uses the same Git process count for more deliveries and files", (t) => {
+  const root = fixture(t); deliver(root, "one", ["one.txt"]);
+  const single = historyProcesses(root); assert.ok(single <= 8, `expected a small bound, got ${single}`);
+  for (const id of ["two", "three", "four"]) deliver(root, id, Array.from({length: 24}, (_, index) => `${id}/${index}.txt`));
+  assert.equal(historyProcesses(root), single);
+  const alias = `${root}-alias`; symlinkSync(root, alias); t.after(() => unlinkSync(alias));
+  assert.equal(historyProcesses(alias), single);
+  const beforePrepare = inspectionMetrics(); inspectOnce(() => validateProject(root, beforePrepare)); assert.ok(beforePrepare.gitProcesses <= 20);
+});
+
+test("one invalid or pending quick leaves its healthy neighbours completed", (t) => {
+  const root = fixture(t); deliver(root, "healthy", ["app.txt"]);
+  begin(root, "wrong"); write(root, "app.txt", "approved\n");
+  const input = candidate(root, "wrong"), result = applyCandidate(input, previewCandidateApply(input).digest);
+  write(root, "app.txt", "unapproved\n"); assert.throws(() => finish(root, result), /differs from approval/);
+  const statuses = () => Object.fromEntries(inspectQuickHistory(root).records.map((entry) => [entry.record.quickId, entry.status]));
+  assert.deepEqual(statuses(), {healthy: "completed", wrong: "invalid"});
+  git(root, "reset", "--soft", "HEAD~1");
+  assert.deepEqual(statuses(), {healthy: "completed", wrong: "commit_pending"});
+});
+
+test("quick rejects merges, later parents, mode drift and links at an approved path", (t) => {
+  const attempt = (change: (root: string) => void, error: RegExp, commitWork?: (root: string, result: {operationId: string; trailers: string[]}) => void) => {
+    const root = fixture(t); begin(root); write(root, "app.txt", "after\n");
+    const input = candidate(root), result = applyCandidate(input, previewCandidateApply(input).digest);
+    change(root);
+    if (commitWork) { commitWork(root, result); assert.throws(() => reconcileOperation(root, result.operationId), error); }
+    else assert.throws(() => finish(root, result), error);
+  };
+  attempt((root) => chmodSync(join(root, "app.txt"), 0o755), /differs from approval/);
+  attempt((root) => { unlinkSync(join(root, "app.txt")); symlinkSync("unrelated.txt", join(root, "app.txt")); }, /regular product files only/);
+  attempt((root) => git(root, "commit", "--allow-empty", "-m", "intervening"), /directly on its approved baseline/);
+  attempt((root) => { git(root, "branch", "side"); }, /directly on its approved baseline/, (root, result) => {
+    git(root, "add", "app.txt", ".cadre/quick", ".cadre/receipts");
+    const other = git(root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "side"), tree = git(root, "write-tree");
+    git(root, "reset", "--soft", git(root, "commit-tree", tree, "-p", "HEAD", "-p", other, "-m", "merge", "-m", result.trailers.join("\n")));
+  });
+});
+
+test("quick baselines read many literal paths together and reject directory replacement", (t) => {
+  const root = fixture(t), paths = [":(glob)*", "nested/a b.txt", "ünï.txt", ...Array.from({length: 24}, (_, index) => `many/${index}.txt`)];
+  for (const path of paths) write(root, path, "before\n");
+  git(root, "add", "."); git(root, "commit", "-m", "many files"); begin(root);
+  for (const path of paths) write(root, path, "after\n");
+  const preview = previewCandidateApply(candidate(root, "small-fix", paths)), record = JSON.parse(preview.files[0]!.content!);
+  assert.ok(record.product.changes.every((change: {before: {sha256: string}; after: {sha256: string}}) => change.before.sha256 === contentHash("before\n") && change.after.sha256 === contentHash("after\n")));
+
+  const replaced = fixture(t); write(replaced, "area/file.txt", "before\n"); git(replaced, "add", "."); git(replaced, "commit", "-m", "directory"); begin(replaced);
+  rmSync(join(replaced, "area"), {recursive: true}); write(replaced, "area", "now a file\n");
+  assert.throws(() => previewCandidateApply(candidate(replaced, "small-fix", ["area", "area/file.txt"])), /regular product files only: area|ENOTDIR/);
 });

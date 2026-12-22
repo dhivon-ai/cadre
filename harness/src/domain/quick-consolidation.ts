@@ -4,7 +4,8 @@ import { z } from "zod/v4";
 import { contentHash, readSafeArtifact } from "./memory.js";
 import { readGitFileAtCommit } from "./git.js";
 import { quickIdSchema, quickRecordSchema } from "./quick-record.js";
-import { receiptSchema, resolveOperation, type ReceiptFile } from "./operation-receipts.js";
+import { verifiedOperation, type ReceiptFile } from "./operation-receipts.js";
+import { evidenceRoot, operationEvidence, prefetchOperations, type OperationEvidence } from "./operation-evidence.js";
 import type { PromotionFile } from "./promotion-evidence.js";
 import { inspectionValue } from "./inspection.js";
 
@@ -34,20 +35,32 @@ function sourcesIn(files: ReceiptFile[]) {
   return sources;
 }
 /** Prove the immutable delivery independently of its current storage location. */
-export function requireQuickDelivery(root: string, body: string) {
+export function requireQuickDelivery(root: string, body: string, evidence?: OperationEvidence) {
   const record = quickRecordSchema.parse(JSON.parse(body));
   if (!record.operation || !record.product) throw new Error("Invalid canonical quick record identity or evidence");
-  const commit = resolveOperation(root, record.operation);
-  if (readGitFileAtCommit(root, commit, quickActivePath(record.quickId)) !== body) throw new Error("Immutable quick record was modified");
+  const verified = verifiedOperation(root, record.operation, evidence), path = quickActivePath(record.quickId);
+  const committed = verified.record?.path === path ? verified.record.body : readGitFileAtCommit(root, verified.commit, path);
+  if (committed !== body) throw new Error("Immutable quick record was modified");
   return record;
+}
+/** Batch committed evidence only. Unreadable records are reported when each one is verified. */
+export function prefetchQuickDeliveries(root: string, bodies: Array<() => string>, evidence?: OperationEvidence): void {
+  prefetchOperations(root, bodies.flatMap((read) => {
+    try { const operation: unknown = JSON.parse(read()).operation; return typeof operation === "string" ? [operation] : []; }
+    catch { return []; }
+  }), evidence);
 }
 /** Moves are derived from reviewed source references, never supplied as arbitrary candidate writes. */
 export function quickRefreshMoves(root: string, files: ReceiptFile[]): ReceiptFile[] {
-  return sourcesIn(files).flatMap((source) => {
+  const sources = sourcesIn(files);
+  if (!sources.length) return [];
+  const evidence = operationEvidence(root);
+  prefetchQuickDeliveries(root, sources.map((source) => () => readSafeArtifact(root, quickActivePath(source.quickId))), evidence);
+  return sources.flatMap((source) => {
     const path = quickActivePath(source.quickId), archive = quickArchivePath(source.quickId);
     if (existsSync(join(root, archive))) throw new Error(`Quick source is already archived: ${source.quickId}`);
     const body = readSafeArtifact(root, path);
-    requireQuickDelivery(root, body);
+    requireQuickDelivery(root, body, evidence);
     if (contentHash(body) !== source.sha256) throw new Error(`Refresh quick source is unavailable or changed: ${source.quickId}`);
     return [{path: archive, content: body}, {path, content: null}];
   });
@@ -55,12 +68,14 @@ export function quickRefreshMoves(root: string, files: ReceiptFile[]): ReceiptFi
 /** Works after either half of a move and after the authoring stage is lost. */
 export function requireQuickRefreshSources(root: string, files: PromotionFile[]): void {
   const sources = sourcesIn(files), owned = new Set<string>();
+  const evidence = sources.length ? operationEvidence(root) : undefined;
+  if (evidence) prefetchQuickDeliveries(root, sources.map((source) => () => files.find((file) => file.path === quickArchivePath(source.quickId))?.content ?? ""), evidence);
   for (const source of sources) {
     const path = quickActivePath(source.quickId), archive = quickArchivePath(source.quickId);
     const removal = files.find((file) => file.path === path), addition = files.find((file) => file.path === archive);
     if (!removal || removal.content !== null || !addition?.content) throw new Error(`Quick consolidation requires its exact archive move: ${source.quickId}`);
     if (contentHash(addition.content) !== source.sha256) throw new Error(`Quick archive differs from assessed source: ${source.quickId}`);
-    const record = requireQuickDelivery(root, addition.content);
+    const record = requireQuickDelivery(root, addition.content, evidence);
     if (record.quickId !== source.quickId) throw new Error("Quick archive identity mismatch");
     const before = removal.before === undefined ? contentHash(readSafeArtifact(root, path)) : removal.before;
     const destinationBefore = addition.before === undefined ? existsSync(join(root, archive)) : addition.before !== null;
@@ -74,18 +89,24 @@ export function requireQuickRefreshSources(root: string, files: PromotionFile[])
 
 /** Only a committed refresh with its source assessment and both move artifacts counts. */
 export function quickConsolidated(root: string): Set<string> {
-  return inspectionValue(`quick-consolidated:${root}`, () => {
+  return inspectionValue(`quick-consolidated:${evidenceRoot(root)}`, () => {
     const considered = new Set<string>();
     const project = JSON.parse(readSafeArtifact(root, ".cadre/project.json"));
-    for (const item of project.history ?? []) {
-      if (item.action !== "refresh" || !/^refreshes\/[a-z0-9-]+\.md$/.test(item.refreshPath ?? "")) continue;
+    const refreshes = (project.history ?? []).filter((item: {action?: string; refreshPath?: string}) => item.action === "refresh" && /^refreshes\/[a-z0-9-]+\.md$/.test(item.refreshPath ?? ""));
+    let evidence: OperationEvidence | undefined;
+    for (const item of refreshes) {
       const path = `.cadre/${item.refreshPath}`, body = readSafeArtifact(root, path), sources = quickRefreshSources(body);
       if (!sources.length) continue;
       if (!item.commit?.startsWith("op:refresh-")) throw new Error(`Uncommitted quick consolidation: ${path}`);
-      const commit = resolveOperation(root, item.commit);
-      if (readGitFileAtCommit(root, commit, path) !== body) throw new Error(`Modified quick consolidation: ${path}`);
-      const receipt = receiptSchema.parse(JSON.parse(readGitFileAtCommit(root, commit, `.cadre/receipts/${item.commit.slice(3)}.json`)));
-      if (receipt.kind !== "refresh" || !receipt.artifacts.some((file) => file.path === path && file.sha256 === contentHash(body))) throw new Error("Quick consolidation requires a refresh receipt");
+      if (!evidence) {
+        evidence = operationEvidence(root);
+        prefetchOperations(root, refreshes.flatMap((entry: {commit?: unknown}) => typeof entry.commit === "string" ? [entry.commit] : []), evidence);
+      }
+      // Resolution proved every committed artifact against this immutable receipt.
+      const {receipt} = verifiedOperation(root, item.commit, evidence);
+      const recorded = receipt.artifacts.find((file) => file.path === path);
+      if (receipt.kind !== "refresh" || !recorded) throw new Error("Quick consolidation requires a refresh receipt");
+      if (recorded.sha256 !== contentHash(body)) throw new Error(`Modified quick consolidation: ${path}`);
       for (const source of sources) {
         if (!receipt.artifacts.some((file) => file.path === quickActivePath(source.quickId) && file.sha256 === null)
           || !receipt.artifacts.some((file) => file.path === quickArchivePath(source.quickId) && file.sha256 === source.sha256)) throw new Error("Quick consolidation receipt lacks its archive move");

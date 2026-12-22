@@ -6,10 +6,11 @@ import { contentHash, readSafeArtifact } from "./memory.js";
 import { quickRecordSchema, type QuickRecord } from "./quick-record.js";
 import { quickCheckpointSchema } from "./quick.js";
 import { receiptSchema } from "./operation-receipts.js";
-import { QUICK_ARCHIVE, quickActivePath, quickConsolidated, requireQuickDelivery } from "./quick-consolidation.js";
+import { QUICK_ARCHIVE, quickActivePath, prefetchQuickDeliveries, quickConsolidated, requireQuickDelivery } from "./quick-consolidation.js";
 export { quickConsolidated, quickRefreshSources, requireQuickRefreshSources } from "./quick-consolidation.js";
 import { CadreError } from "./errors.js";
-import { inspectionValue, inspectOnce } from "./inspection.js";
+import { inspectionValue, inspectShared } from "./inspection.js";
+import { evidenceRoot } from "./operation-evidence.js";
 
 function entries(root: string, directory: string): string[] {
   const path = join(root, ".cadre", directory);
@@ -24,11 +25,15 @@ function entries(root: string, directory: string): string[] {
 }
 export interface QuickEntry {path: string; sha256: string; record: QuickRecord; status: "completed" | "commit_pending" | "invalid"; error?: string}
 export function inspectQuickHistory(root: string): {records: QuickEntry[]; errors: string[]; unreadableRecords: number} {
-  return inspectionValue(`quick-history:${root}`, () => {
-    const records: QuickEntry[] = [], errors: string[] = [];
+  return inspectShared(() => inspectionValue(`quick-history:${evidenceRoot(root)}`, () => {
+    const records: QuickEntry[] = [], occurrences = new Map<string, number>(), activePaths = new Set<string>(), errors: string[] = [];
     let unreadableRecords = 0;
     let considered = new Set<string>(), consolidationError: unknown;
     try {considered = quickConsolidated(root);} catch (error) {consolidationError = error; errors.push(String(error));}
+    prefetchQuickDeliveries(root, ["quick", "archive/.quick"].flatMap((directory) => {
+      try { return entries(root, directory).map((file) => () => readSafeArtifact(root, `.cadre/${directory}/${file}`)); }
+      catch { return []; }
+    }));
     try {
       for (const directory of ["quick", "archive/.quick"]) for (const file of entries(root, directory)) {
         const path = `.cadre/${directory}/${file}`;
@@ -36,10 +41,11 @@ export function inspectQuickHistory(root: string): {records: QuickEntry[]; error
           const body = readSafeArtifact(root, path), record = quickRecordSchema.parse(JSON.parse(body));
           if (file !== `${record.quickId}.json` || !record.operation || !record.product) throw new Error("Invalid canonical quick record identity or evidence");
           const entry: QuickEntry = {path, sha256: contentHash(body), record, status: "completed"};
-          records.push(entry);
+          records.push(entry); activePaths.add(quickActivePath(record.quickId));
+          occurrences.set(record.quickId, (occurrences.get(record.quickId) ?? 0) + 1);
           try {
             requireQuickDelivery(root, body);
-            if (records.filter((entry) => entry.record.quickId === record.quickId).length !== 1) throw new Error("Duplicate quick record in active and archived history");
+            if (occurrences.get(record.quickId) !== 1) throw new Error("Duplicate quick record in active and archived history");
             if (consolidationError) throw consolidationError;
             const consolidated = considered.has(`${record.quickId}:${entry.sha256}`);
             if (path.startsWith(`${QUICK_ARCHIVE}/`) !== consolidated) throw new Error("Quick record location disagrees with approved consolidation");
@@ -55,12 +61,12 @@ export function inspectQuickHistory(root: string): {records: QuickEntry[]; error
         if (file !== `${receipt.operationId}.json` || receipt.artifacts.length !== 1) throw new Error("Invalid quick receipt identity");
         for (const artifact of receipt.artifacts) {
           if (typeof artifact.path !== "string" || !/^\.cadre\/quick\/[a-z0-9-]+\.json$/.test(artifact.path)) throw new Error("Invalid quick receipt record path");
-          if (!records.some((entry) => quickActivePath(entry.record.quickId) === artifact.path)) errors.push(`Missing or invalid immutable quick record: ${artifact.path}`);
+          if (!activePaths.has(artifact.path)) errors.push(`Missing or invalid immutable quick record: ${artifact.path}`);
         }
       }
     } catch (error) {errors.push(String(error));}
     return {records, errors, unreadableRecords};
-  });
+  }));
 }
 
 export function quickSummary(entry: QuickEntry, considered = new Set<string>()) {
@@ -70,7 +76,7 @@ export function quickSummary(entry: QuickEntry, considered = new Set<string>()) 
 }
 
 export function quickStatus(root: string, limit: number, cursor?: string) {
-  return inspectOnce(() => quickStatusSnapshot(root, limit, cursor));
+  return inspectShared(() => quickStatusSnapshot(root, limit, cursor));
 }
 function quickStatusSnapshot(root: string, limit: number, cursor?: string) {
   const history = inspectQuickHistory(root), errors = [...history.errors];
