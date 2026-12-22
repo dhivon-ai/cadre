@@ -1,16 +1,15 @@
 import { hasTemplateContract } from "./version.js";
-import { readTrackDesign } from "./design.js";
+import { matchesApprovedArtifact, readTrackDesign } from "./design.js";
 import { validateDecisions } from "./decisions.js";
 import { phase } from "../telemetry/runtime.js";
 import { quickSearchSchema, searchQuickRecords } from "./quick-search.js";
 import { inspectQuickHistory } from "./quick-history.js";
-import { readGitFileAtCommit } from "./git.js";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod/v4";
 import { CadreError } from "./errors.js";
 import { decodeContextCursor, encodeContextCursor, issueContextToken, retainedSources } from "./context-retention.js";
-import { inspectOnce } from "./inspection.js";
+import { inspectOnce, readInspectionJson } from "./inspection.js";
 import { contentHash, handoffSchema, inspectMemory, readSafeArtifact, seedSection, sourceFreshness, type FreshnessFinding } from "./memory.js";
 import { parsePlanContent, validatePlanGraph } from "./plan.js";
 import { safeProjectRoot } from "./paths.js";
@@ -67,10 +66,14 @@ function learningSections(body: string, phaseIds: Set<string> | null): Array<{ s
 function collectContext(input: z.output<typeof contextInputSchema>) {
   const root = safeProjectRoot(input.projectRoot), sources: Source[] = [], errors: string[] = [], staleMemory: FreshnessFinding[] = [];
   const inputHashes = new Map<string, string>();
-  const read = (path: string) => { const body = readSafeArtifact(root, path); inputHashes.set(path, contentHash(body)); return body; };
+  const read = (path: string) => {
+    const body = readSafeArtifact(root, path);
+    if (!inputHashes.has(path)) inputHashes.set(path, contentHash(body));
+    return body;
+  };
   const add = (path: string, reason: string, section = "full"): string => {
     const content = read(path);
-    sources.push({ path, sha256: contentHash(content), reason, section, format: "source", content });
+    sources.push({ path, sha256: inputHashes.get(path)!, reason, section, format: "source", content });
     return content;
   };
   for (const path of ["workflow.md", "product.md", "guidelines.md", "tech-stack.md", "patterns/index.md"]) {
@@ -134,7 +137,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     errors.push(...inspected.errors); staleMemory.push(...inspected.stale);
     if (!inspected.metadata) uncertainPatterns = true;
     if (!historical) for (const pattern of inspected.metadata?.patterns ?? []) patternPaths.add(pattern.path);
-    for (const section of learningSections(body, selected)) sources.push({ path, sha256: contentHash(body),
+    for (const section of learningSections(body, selected)) sources.push({ path, sha256: inputHashes.get(path)!,
       reason: "declared dependency learning and current phase decisions", format: "source", ...section });
   };
   addLearning(`${trackPath}/learning.md`, input.trackId, ["completed", "archived"].includes(state.status), phases, graph);
@@ -162,7 +165,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     try {
       const body = read(dependencyPath);
       const approvedReference = state.commits?.dependencyContext ?? state.commits?.plan;
-      if (!approvedReference || readGitFileAtCommit(root, approvedReference, dependencyPath) !== body) throw new Error("Dependency context is not the committed approved artifact; reassess or reconcile its receipt");
+      if (!approvedReference || !matchesApprovedArtifact(root, approvedReference, dependencyPath, body)) throw new Error("Dependency context is not the committed approved artifact; reassess or reconcile its receipt");
       inspectDependencyContext(root, body, state.dependencies ?? [], graph.specRevision, graph.planRevision, read, linkedExperiment(state));
       add(dependencyPath, "approved dependency contracts and inherited constraints; source fingerprints verified");
       dependencyContext = { mode: "approved" };
@@ -184,8 +187,9 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
   }
   const executionId = contextInputSchema.shape.executionId.parse(input.executionId ?? state.operation?.executionId ?? state.lastExecution?.executionId);
   if (executionId) {
-    const path = `${trackPath}/executions/execution-${executionId}.json`, body = read(path);
-    const journal = JSON.parse(body) as ExecutionJournal;
+    const path = `${trackPath}/executions/execution-${executionId}.json`;
+    read(path);
+    const journal = readInspectionJson<ExecutionJournal>(join(root, path)), sha256 = inputHashes.get(path)!;
     if (journal.trackId !== input.trackId || journal.executionId !== executionId) throw new Error("execution identity mismatch");
     const differentGraph = journal.graphDigest !== graph.digest || journal.planRevision !== graph.planRevision;
     const historical = ["planned", "in_progress"].includes(state.status)
@@ -199,7 +203,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     if (journal.decisionAuthority || journal.decisions?.length) {
       const content = JSON.stringify({ authority: journal.decisionAuthority ?? null, historical,
         decisions: journal.decisions ?? [] });
-      sources.push({ path, sha256: contentHash(body), section: "decision authority and choices",
+      sources.push({ path, sha256, section: "decision authority and choices",
         reason: "Pending decisions gate affected work; resolutions retain their actual authority", format: "source", content });
     }
     // Remediation/revision keeps older choices available for cumulative review.
@@ -208,11 +212,12 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
     while (predecessor) {
       if (!/^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/.test(predecessor) || visited.has(predecessor)) throw new Error("Invalid decision execution lineage");
       visited.add(predecessor);
-      const priorPath = `${trackPath}/executions/execution-${predecessor}.json`, priorBody = read(priorPath);
-      const prior = JSON.parse(priorBody) as ExecutionJournal;
+      const priorPath = `${trackPath}/executions/execution-${predecessor}.json`;
+      read(priorPath);
+      const prior = readInspectionJson<ExecutionJournal>(join(root, priorPath));
       if (prior.executionId !== predecessor || prior.trackId !== journal.trackId || !["completed", "superseded"].includes(prior.status)) throw new Error("Invalid historical decision execution");
       validateDecisions(prior);
-      if (prior.decisions?.length || prior.decisionHistory?.length) sources.push({ path: priorPath, sha256: contentHash(priorBody),
+      if (prior.decisions?.length || prior.decisionHistory?.length) sources.push({ path: priorPath, sha256: inputHashes.get(priorPath)!,
         section: "historical decision authority and choices", reason: "Historical rationale; only current execution decisions govern pending work", format: "source",
         content: JSON.stringify({ authority: prior.decisionAuthority ?? null, historical: true, decisions: prior.decisions ?? [], decisionHistory: prior.decisionHistory ?? [] }) });
       predecessor = prior.previousExecutionId;
@@ -225,7 +230,7 @@ function collectContext(input: z.output<typeof contextInputSchema>) {
         ...(historical ? { historical: true, planRevision: journal.planRevision, graphDigest: journal.graphDigest } : {}),
         note: (historical ? "Historical execution; reassess for the current plan. " : "") + (handoff ? "Persisted evidence, not authorization" : "not recorded"),
         sources: handoff?.sources.map((reference) => ({ ...reference, freshness: sourceFreshness(root, reference, read) })) ?? [] });
-      sources.push({ path, sha256: contentHash(body), section: node.id,
+      sources.push({ path, sha256, section: node.id,
         reason: historical ? "historical handoff from retained execution; not current execution state" : "persisted handoff; reconcile journal/Git before resuming", format: "handoff", content });
     }
   }
@@ -240,11 +245,11 @@ export function readContext(raw: ContextInput): ContextPage {
   return inspectOnce(() => {
     const scope = JSON.stringify([safeProjectRoot(input.projectRoot), input.scope ?? "track", input.trackId, input.quickIds, input.patternIds, input.quickSearch]);
     const knownSources = [...input.knownSources, ...retainedSources(input.retainedContextToken, scope)];
+    const known = new Set(knownSources.map(({path, section, contentHash}) => JSON.stringify([path, section, contentHash])));
     const collected = collectContext(input), { errors, staleMemory } = collected;
     const sources = collected.sources.map((source) => {
       const hash = contentHash(source.content);
-      const reused = knownSources.some((known) => known.path === source.path
-        && known.section === source.section && known.contentHash === hash);
+      const reused = known.has(JSON.stringify([source.path, source.section, hash]));
       return { ...source, contentHash: hash, reused, content: reused ? "" : source.content };
     });
     const snapshot = contentHash(JSON.stringify({ sources: collected.snapshot, knownSources }));
@@ -254,32 +259,38 @@ export function readContext(raw: ContextInput): ContextPage {
     let source = cursor.source, offset = cursor.offset;
     const page: ContextPage = { snapshot, complete: false, contextReady: false, nextCursor: null, totalSources: sources.length, excerpts: [], errors, staleMemory };
     if (collected.dependencyContext) page.dependencyContext = collected.dependencyContext;
-    const encode = () => encodeContextCursor({ snapshot, source, offset });
-    // Reserve continuation overhead; measure serialized bytes, not character or token estimates.
+    // Only the next excerpt varies. Account for the empty array, commas and signed
+    // cursor once, and bound each UTF-16 slice by the remaining serialized bytes.
+    const size = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+    const cursorBound = encodeContextCursor({ snapshot, source: sources.length, offset: Number.MAX_SAFE_INTEGER });
+    let available = input.maxBytes - 64 - size({ ...page, nextCursor: cursorBound });
     while (source < sources.length) {
       const item = sources[source]!;
-      let low = 0, high = item.content.length - offset, take = -1;
+      let low = 0, high = Math.min(item.content.length - offset, available), take = -1;
       const excerpt = (length: number): ContextExcerpt => ({ ...item, content: item.content.slice(offset, offset + length), offset,
         endOffset: offset + length, sourceComplete: offset + length === item.content.length });
-      while (low <= high) {
+      // Most short sources fit in full without a search.
+      if (high >= 0 && size(excerpt(high)) <= available) take = high;
+      else while (low <= high) {
         const mid = Math.floor((low + high) / 2);
-        const bytes = Buffer.byteLength(JSON.stringify({ ...page, excerpts: [...page.excerpts, excerpt(mid)], nextCursor: encode() }));
-        if (bytes <= input.maxBytes - 64) { take = mid; low = mid + 1; } else high = mid - 1;
+        if (size(excerpt(mid)) <= available) { take = mid; low = mid + 1; } else high = mid - 1;
       }
       // Do not split a Unicode surrogate pair.
       if (take > 0 && /[\uD800-\uDBFF]/.test(item.content[offset + take - 1]!)) take--;
       if (take < 0 || !take && item.content.length > offset) break;
-      page.excerpts.push(excerpt(take)); offset += take;
+      const next = excerpt(take);
+      page.excerpts.push(next); offset += take;
+      available -= size(next) + 1;
       if (offset === item.content.length) { source++; offset = 0; } else break;
     }
     if (!page.excerpts.length) throw new CadreError("CONTEXT_PAGE_TOO_SMALL", "Context findings or metadata exceed the page budget; increase maxBytes and inspect diagnostics.");
     page.complete = source === sources.length;
     page.contextReady = page.complete && !errors.length && !staleMemory.length;
-    page.nextCursor = page.complete ? null : encode();
+    page.nextCursor = page.complete ? null : encodeContextCursor({ snapshot, source, offset });
     if (page.contextReady) {
       const inventory = new Map(knownSources.map((source) => [JSON.stringify([source.path, source.section]), source]));
-      for (const source of collected.sources) inventory.set(JSON.stringify([source.path, source.section]), {
-        path: source.path, sha256: source.sha256, section: source.section, contentHash: contentHash(source.content)
+      for (const source of sources) inventory.set(JSON.stringify([source.path, source.section]), {
+        path: source.path, sha256: source.sha256, section: source.section, contentHash: source.contentHash
       });
       page.retainedContextToken = issueContextToken(scope, [...inventory.values()].slice(-2048));
     }
