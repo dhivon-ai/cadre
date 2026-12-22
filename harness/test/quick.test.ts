@@ -450,3 +450,20 @@ test("quick baselines read many literal paths together and reject directory repl
   rmSync(join(replaced, "area"), {recursive: true}); write(replaced, "area", "now a file\n");
   assert.throws(() => previewCandidateApply(candidate(replaced, "small-fix", ["area", "area/file.txt"])), /regular product files only: area|ENOTDIR/);
 });
+
+test("Quick history requires a Quick receipt for the exact delivered record", t => {
+  const root = fixture(t);
+  begin(root);
+  write(root, "app.txt", "after\n");
+  const input = candidate(root);
+  const applied = applyCandidate(input, previewCandidateApply(input).digest);
+  const receipt = `.cadre/receipts/${applied.operationId}.json`;
+  const wrongKind = json({...JSON.parse(read(root, receipt)), kind: "refresh"});
+  write(root, receipt, wrongKind);
+  git(root, "add", ".cadre", "app.txt");
+  git(root, "commit", "-m", "wrong receipt kind", "-m",
+    `Cadre-Operation: ${applied.operationId}\nCadre-Receipt: ${contentHash(wrongKind)}`);
+  const history = inspectQuickHistory(root);
+  assert.equal(history.records[0]?.status, "invalid");
+  assert.match(history.errors.join("\n"), /Quick receipt/);
+});

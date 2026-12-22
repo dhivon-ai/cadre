@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod/v4";
 import { contentHash, readSafeArtifact } from "./memory.js";
-import { readGitFileAtCommit } from "./git.js";
 import { quickIdSchema, quickRecordSchema } from "./quick-record.js";
 import { verifiedOperation, type ReceiptFile } from "./operation-receipts.js";
 import { evidenceRoot, operationEvidence, prefetchOperations, type OperationEvidence } from "./operation-evidence.js";
@@ -39,8 +38,8 @@ export function requireQuickDelivery(root: string, body: string, evidence?: Oper
   const record = quickRecordSchema.parse(JSON.parse(body));
   if (!record.operation || !record.product) throw new Error("Invalid canonical quick record identity or evidence");
   const verified = verifiedOperation(root, record.operation, evidence), path = quickActivePath(record.quickId);
-  const committed = verified.record?.path === path ? verified.record.body : readGitFileAtCommit(root, verified.commit, path);
-  if (committed !== body) throw new Error("Immutable quick record was modified");
+  if (verified.record?.path !== path) throw new Error("Quick receipt does not own this record");
+  if (verified.record.body !== body) throw new Error("Immutable quick record was modified");
   return record;
 }
 /** Batch committed evidence only. Unreadable records are reported when each one is verified. */

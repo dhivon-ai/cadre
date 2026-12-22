@@ -217,6 +217,7 @@ function verifyOperation(rootInput: string, ref: string, evidence: OperationEvid
   if (receipt.baseCommit && !evidence.isAncestor(receipt.baseCommit, claim)) throw new Error("Operation base is not an ancestor of its commit");
   for (const artifact of receipt.artifacts) target(root, artifact.path);
   const quick = receipt.kind === "quick";
+  if (id.startsWith("quick-") && !quick) throw new Error("Quick receipt has the wrong operation kind");
   for (const artifact of receipt.artifacts) {
     const text = quick ? evidence.text(commit, artifact.path) : null;
     const actual = quick ? text === null ? null : receiptHash(text) : evidence.textHash(commit, artifact.path);
