@@ -1,11 +1,19 @@
 ---
 title: Release Notes
-description: What changed in Cadre 4.5.0, how to upgrade from 4.4.0, and release history for earlier versions.
+description: What changed in Cadre 4.6.0, how to upgrade from 4.5.0, and release history for earlier versions.
 section: Reference
 order: 230
 ---
 
 # Release Notes
+
+## 4.6.0 - 2026-12-22
+
+**Release candidate.** Large Quick histories could cause a single status request to launch over 1,000 Git processes and delay other requests. Cadre now checks groups of commits and files together and runs long inspections in a worker. Status still validates records outside the page you see. If a concurrent change causes `STATUS_SNAPSHOT_CHANGED`, repeat the inspection. See [issue 15](https://github.com/dhivon-ai/cadre/issues/15).
+
+Create now streams repository files. Planning, execution, review, refresh and revert reuse work within a single operation. Approval and recovery checks still apply.
+
+Once published, run `npm install -g cadre-ai@4.6.0`, check `cadre-ai list` and reload your clients. You can upgrade directly from 4.5.0 without a project migration or a version-only Refresh. Until then, use the [local build](/getting-started#install-from-a-source-checkout).
 
 ## 4.5.0 - 2026-12-20
 
