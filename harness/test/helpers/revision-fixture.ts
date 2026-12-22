@@ -31,6 +31,10 @@ export const originalPlan = "# Plan\n- Spec revision: 1\n- Plan revision: 1\n## 
 export async function fixture(t: { after: (fn: () => void | Promise<void>) => void }, clientName = "codex", type: "feature" | "bug" | "experiment" = "feature") {
   const root = mkdtempSync(join(tmpdir(), "cadre-revision-")); t.after(() => rmSync(root, { recursive: true, force: true }));
   git(root, "init", "-b", "main"); git(root, "config", "user.name", "Revision Fixture"); git(root, "config", "user.email", "fixture@example.test"); git(root, "config", "commit.gpgsign", "false");
+  // Matrix cases copy this repository immediately after commits. Background
+  // repacking can remove loose objects while the copy is traversing .git.
+  git(root, "config", "maintenance.auto", "false");
+  git(root, "config", "gc.auto", "0");
   const stagedFiles = ["product.md", "guidelines.md", "tech-stack.md"];
   prepareCandidateStage(root, "create", stagedFiles);
   for (const file of stagedFiles) write(root, `.cadre/stage/create/${file}`, `# ${file}\nPreserve evidence.\n`);
