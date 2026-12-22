@@ -3,7 +3,8 @@ import { requireQuickFreshness } from "./quick.js";
 import { quickRecordSchema } from "./quick-record.js";
 import { verifyQuickCommit } from "./quick-git.js";
 import { requireQuickRefreshSources } from "./quick-history.js";
-import { readGitBlobs } from "./git.js";
+import { evidenceRoot, isOperationPath, operationEvidence, type OperationEvidence } from "./operation-evidence.js";
+export { prefetchOperations } from "./operation-evidence.js";
 import { recordedRecoveryInputs, mergeRecoveryInputs, type RecoveryInput } from "./recovery-inputs.js";
 import { requireReviewFreshness } from "./review-freshness.js";
 import { requireRevertFreshness, revertApprovalProofSchema } from "./revert-freshness.js";
@@ -17,13 +18,12 @@ import { requireProjectOverlay } from "./project-overlay.js";
 import { requireWorkflowAdmission } from "./workflow-admission.js";
 import { requireRefreshRecord } from "./refresh-record.js";
 import { createHash, randomUUID } from "node:crypto";
-import { spawnSync } from "../telemetry/process.js";
 import { closeSync, fsyncSync, openSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { z } from "zod/v4";
 import { safeProjectRoot } from "./paths.js";
 import { CadreError } from "./errors.js";
-import { inspectionValue, countGitProcess } from "./inspection.js";
+import { inspectionValue } from "./inspection.js";
 
 /** A stable reference avoids writing a commit's own SHA back into tracked state. */
 export type CommitRef = string;
@@ -52,16 +52,11 @@ function parseRecovery(body: string): Recovery {
 }
 export const receiptHash = (content: string) => createHash("sha256").update(content).digest("hex");
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-const receiptPath = (id: string) => `.cadre/receipts/${operationId.parse(id)}.json`;
+export const receiptPath = (id: string) => `.cadre/receipts/${operationId.parse(id)}.json`;
 const recoveryPath = (id: string) => `.cadre/stage/operations/${operationId.parse(id)}.json`;
 
-function git(root: string, args: string[]) {
-  countGitProcess();
-  return spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-}
-
 function target(root: string, path: string): string {
-  if (!path.startsWith(".cadre/") || /[\\\0\r\n]/.test(path) || path.split("/").some((part) => !part || part === "." || part === "..")) throw new Error("Unsafe operation artifact path");
+  if (!isOperationPath(path)) throw new Error("Unsafe operation artifact path");
   const absolute = join(root, path);
   let current = root;
   for (const part of relative(root, absolute).split("/")) {
@@ -191,71 +186,62 @@ function trailers(receipt: OperationReceipt): string[] {
   return [`Cadre-Operation: ${receipt.operationId}`, `Cadre-Receipt: ${receiptHash(json(receipt))}`];
 }
 
-function footerLines(message: string): string[] {
-  const footer: string[] = [];
-  // Git -m may put each returned trailer in its own paragraph. Accept that
-  // footer spelling while still excluding claims embedded in the message body.
-  for (const line of message.trimEnd().split(/\r?\n/).reverse()) {
-    if (!line.trim()) continue;
-    if (!/^[A-Za-z0-9-]+: .+$/.test(line)) break;
-    footer.push(line);
-  }
-  return footer;
-}
+/** A committed operation whose claim, receipt, ancestry and artifacts have all been checked. */
+export interface VerifiedOperation {commit: string; receipt: OperationReceipt; body: string; record: {path: string; body: string} | null}
 
 /** Resolve only from HEAD's ancestry; require exactly one claim and verify every committed byte. */
 export function resolveOperation(rootInput: string, ref: string): string {
-  return inspectionValue(`receipt:${safeProjectRoot(rootInput)}:${ref}`, () => resolveOperationUncached(rootInput, ref));
+  return verifiedOperation(rootInput, ref).commit;
 }
 
-function resolveOperationUncached(rootInput: string, ref: string): string {
+/** Pass evidence only within one read-only pass over the same history. */
+export function verifiedOperation(rootInput: string, ref: string, evidence?: OperationEvidence): VerifiedOperation {
+  return inspectionValue(`receipt:${evidenceRoot(rootInput)}:${ref}`, () => verifyOperation(rootInput, ref, evidence ?? operationEvidence(rootInput)));
+}
+
+function verifyOperation(rootInput: string, ref: string, evidence: OperationEvidence): VerifiedOperation {
   const root = safeProjectRoot(rootInput), id = operationId.parse(ref.replace(/^op:/, ""));
-  const entries = inspectionValue(`receipt-history:${root}`, () => {
-    const history = git(root, ["log", "HEAD", "--format=%H%x00%B%x00", "--fixed-strings", "--grep=Cadre-Operation: "]);
-    return history.status === 0 ? history.stdout.split("\0") : [];
-  });
-  const claims: string[] = [];
-  for (let i = 0; i + 1 < entries.length; i += 2) {
-    const commit = entries[i]!.trim(), message = entries[i + 1]!;
-    if (footerLines(message).includes(`Cadre-Operation: ${id}`)) claims.push(commit);
-  }
+  const claims = evidence.claims.get(id) ?? [];
   if (claims.length !== 1) throw new CadreError(claims.length ? "OPERATION_AMBIGUOUS" : "COMMIT_PENDING", claims.length ? `Multiple reachable commits claim operation ${id}` : `commit_pending: no reachable commit contains operation ${id}`);
-  const commit = claims[0]!, stored = git(root, ["show", `${commit}:${receiptPath(id)}`]);
-  if (stored.status !== 0) throw new CadreError("OPERATION_RECEIPT_MISSING", "Operation commit has no receipt");
-  const receipt = receiptSchema.parse(JSON.parse(stored.stdout));
+  const claim = claims[0]!, commit = claim.commit;
   const localReceipt = target(root, receiptPath(id));
-  if (existsSync(localReceipt) && readFileSync(localReceipt, "utf8") !== stored.stdout) throw new Error("Immutable operation receipt was modified");
+  const local = existsSync(localReceipt) ? readFileSync(localReceipt, "utf8") : null;
+  if (local !== null) evidence.prefetchSingle(id, claim, local);
+  evidence.prefetch([id]);
+  const body = evidence.text(commit, receiptPath(id));
+  if (body === null) throw new CadreError("OPERATION_RECEIPT_MISSING", "Operation commit has no receipt");
+  const receipt = receiptSchema.parse(JSON.parse(body));
+  if (local !== null && local !== body) throw new Error("Immutable operation receipt was modified");
   if (receipt.operationId !== id) throw new Error("Committed receipt identity mismatch");
-  const message = git(root, ["show", "-s", "--format=%B", commit]).stdout;
-  if (footerLines(message).filter((line) => line === `Cadre-Operation: ${id}`).length !== 1 || footerLines(message).filter((line) => line === `Cadre-Receipt: ${receiptHash(stored.stdout)}`).length !== 1) throw new CadreError("OPERATION_RECEIPT_FORGED", "Commit trailer does not match the committed receipt");
-  if (receipt.baseCommit && git(root, ["merge-base", "--is-ancestor", receipt.baseCommit, commit]).status !== 0) throw new Error("Operation base is not an ancestor of its commit");
+  if (claim.footer.filter((line) => line === `Cadre-Operation: ${id}`).length !== 1 || claim.footer.filter((line) => line === `Cadre-Receipt: ${receiptHash(body)}`).length !== 1) throw new CadreError("OPERATION_RECEIPT_FORGED", "Commit trailer does not match the committed receipt");
+  if (receipt.baseCommit && !evidence.isAncestor(receipt.baseCommit, claim)) throw new Error("Operation base is not an ancestor of its commit");
   for (const artifact of receipt.artifacts) target(root, artifact.path);
-  const blobs = readGitBlobs(root, receipt.artifacts.map((artifact) => `${commit}:${artifact.path}`));
+  const quick = receipt.kind === "quick";
   for (const artifact of receipt.artifacts) {
-    const blob = blobs.get(`${commit}:${artifact.path}`);
-    if (artifact.sha256 === null ? blob != null : blob == null || receiptHash(blob) !== artifact.sha256) throw new CadreError("OPERATION_ARTIFACT_MISMATCH", "Committed operation artifact differs from the receipt", { path: artifact.path });
+    const text = quick ? evidence.text(commit, artifact.path) : null;
+    const actual = quick ? text === null ? null : receiptHash(text) : evidence.textHash(commit, artifact.path);
+    if (actual !== artifact.sha256) throw new CadreError("OPERATION_ARTIFACT_MISMATCH", "Committed operation artifact differs from the receipt", { path: artifact.path });
   }
-  if (receipt.kind === "quick") {
-    if (receipt.artifacts.length !== 1) throw new Error("Quick receipt must own exactly one record");
-    const artifact = receipt.artifacts[0]!;
-    const record = quickRecordSchema.parse(JSON.parse(blobs.get(`${commit}:${artifact.path}`)!));
-    if (artifact.path !== `.cadre/quick/${record.quickId}.json` || record.operation !== operationRef(id)
-      || !record.product || record.product.baseCommit !== receipt.baseCommit) throw new Error("Quick receipt identity mismatch");
-    verifyQuickCommit(root, commit, record.product, [artifact.path, receiptPath(id)]);
-  }
-  return commit;
+  if (!quick) return {commit, receipt, body, record: null};
+  if (receipt.artifacts.length !== 1) throw new Error("Quick receipt must own exactly one record");
+  const path = receipt.artifacts[0]!.path, recordBody = evidence.text(commit, path)!;
+  const record = quickRecordSchema.parse(JSON.parse(recordBody));
+  if (path !== `.cadre/quick/${record.quickId}.json` || record.operation !== operationRef(id)
+    || !record.product || record.product.baseCommit !== receipt.baseCommit) throw new Error("Quick receipt identity mismatch");
+  verifyQuickCommit(evidence.git, {commit, parents: claim.parents, product: record.product, cadrePaths: [path, receiptPath(id)]});
+  return {commit, receipt, body, record: {path, body: recordBody}};
 }
 
 /** Cleanup touches ignored recovery state only. */
-export function reconcileOperation(root: string, id: string): string {
-  const commit = resolveOperation(root, operationRef(id)), path = target(safeProjectRoot(root), recoveryPath(id));
+export function reconcileOperation(root: string, id: string, beforeRemoval?: () => void): string {
+  const committed = verifiedOperation(root, operationRef(id)), path = target(safeProjectRoot(root), recoveryPath(id));
   if (existsSync(path)) {
     const recovery = parseRecovery(readFileSync(path, "utf8"));
-    const committed = git(root, ["show", `${commit}:${receiptPath(id)}`]);
-    if (committed.stdout !== json(recovery.receipt)) throw new Error("Recovery receipt disagrees with committed receipt");
+    if (committed.body !== json(recovery.receipt)) throw new Error("Recovery receipt disagrees with committed receipt");
+    beforeRemoval?.();
     unlinkSync(path);
   }
-  return commit;
+  return committed.commit;
 }
 
 /** Retry a completed operation using its immutable receipt, never a new approval. */
@@ -322,13 +308,16 @@ export function pendingOperationForDigest(rootInput: string, kind: OperationRece
 export function pendingOperationErrors(rootInput: string): string[] {
   const root = safeProjectRoot(rootInput), directory = target(root, ".cadre/stage/operations");
   if (!existsSync(directory)) return [];
-  const errors: string[] = [];
-  for (const file of readdirSync(directory).filter((file) => file.endsWith(".json"))) {
+  const errors: string[] = [], files = readdirSync(directory).filter((file) => file.endsWith(".json"));
+  if (!files.length) return errors;
+  const evidence = operationEvidence(root);
+  evidence.prefetch(files.map((file) => file.slice(0, -".json".length)));
+  for (const file of files) {
     try {
       const recovery = parseRecovery(readFileSync(target(root, `.cadre/stage/operations/${file}`), "utf8"));
       const receipt = receiptSchema.parse(recovery.receipt);
       if (file !== `${receipt.operationId}.json`) throw new Error("Recovery journal identity mismatch");
-      resolveOperation(root, operationRef(receipt.operationId));
+      verifiedOperation(root, operationRef(receipt.operationId), evidence);
     } catch (error) { errors.push(`${file}: ${String(error)}`); }
   }
   return errors;
