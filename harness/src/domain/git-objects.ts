@@ -16,13 +16,21 @@ function unwrap<T>(outcome: Outcome<T> | undefined, subject: string): T {
   return outcome.value;
 }
 
+class GitProcessError extends Error {}
+
 /** Read committed evidence only; bytes stay bytes until a caller asks for text. */
 export function readGitEvidence(root: string, args: string[], input?: string, maxBuffer = OUTPUT_LIMIT): Buffer {
   countGitProcess();
   const result = spawnSync("git", ["--literal-pathspecs", ...args], {cwd: root, maxBuffer,
     ...(input === undefined ? {} : {input}), env: {...process.env, GIT_OPTIONAL_LOCKS: "0"}});
   if (result.error || result.status !== 0) {
-    throw new Error(`Cannot inspect committed Git evidence: ${result.error?.message ?? result.stderr?.toString().trim()}`);
+    const message = `Cannot inspect committed Git evidence: ${result.error?.message ?? result.stderr?.toString().trim()}`;
+    // Splitting helps with an oversized batch or a single corrupt object.
+    // It cannot fix a missing executable, process limit or killed process.
+    if (result.signal || result.error && (result.error as NodeJS.ErrnoException).code !== "ENOBUFS") {
+      throw new GitProcessError(message);
+    }
+    throw new Error(message);
   }
   return result.stdout;
 }
@@ -31,6 +39,10 @@ export function readGitEvidence(root: string, args: string[], input?: string, ma
 function isolate<T>(items: T[], run: (items: T[]) => void, fail: (item: T, error: unknown) => void): void {
   if (!items.length) return;
   try { run(items); } catch (error) {
+    if (error instanceof GitProcessError) {
+      for (const item of items) fail(item, error);
+      return;
+    }
     if (items.length === 1) return fail(items[0]!, error);
     const middle = items.length >> 1;
     isolate(items.slice(0, middle), run, fail);

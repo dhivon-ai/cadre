@@ -146,3 +146,17 @@ test("only an empty or uninitialized history counts as pending when log cannot r
     else process.env.GIT_DIR = previous;
   }
 });
+
+test("a Git launch failure does not fan out into one retry per object", t => {
+  const root = repository(t), objects = new GitObjects(root);
+  const ids = Array.from({length: 256}, (_, i) => i.toString(16).padStart(40, "0"));
+  const original = process.env.PATH;
+  try {
+    process.env.PATH = root;
+    assert.equal(counted(() => objects.locate(ids)), 1);
+    for (const id of ids) assert.throws(() => objects.object(id), /Cannot inspect committed Git evidence/);
+  } finally {
+    if (original === undefined) delete process.env.PATH;
+    else process.env.PATH = original;
+  }
+});
