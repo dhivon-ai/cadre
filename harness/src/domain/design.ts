@@ -2,7 +2,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod/v4";
 import { contentHash, readSafeArtifact } from "./memory.js";
-import { readGitFileAtCommit } from "./git.js";
+import { gitRoot, readGitFileAtCommit } from "./git.js";
+import { inspectShared } from "./inspection.js";
+import { operationEvidence, isOperationPath } from "./operation-evidence.js";
 import { resolveOperation } from "./operation-receipts.js";
 
 export const designAssessmentSchema = z.strictObject({
@@ -24,10 +26,22 @@ export function validateDesign(state: DesignState, body: string | null, required
     return;
   }
   if (!body?.trim() || !body.split(/\r?\n/).includes(`- Design revision: ${assessment.revision}`)) throw new Error("Required design.md is missing or has a mismatched revision");
+  const visible = body.replace(/<!--[^]*?-->/g, "").replace(/\r\n/g, "\n");
   for (const heading of headings) {
-    const section = body.replace(/<!--[^]*?-->/g, "").replace(/\r\n/g, "\n").split(`## ${heading}\n`)[1]?.split(/\n## /)[0]?.trim();
+    const section = visible.split(`## ${heading}\n`)[1]?.split(/\n## /)[0]?.trim();
     if (!section || /\{\{[^}]+\}\}/.test(section)) throw new Error(`Design requires a completed ${heading} section`);
   }
+}
+
+/** Verify the exact historical path, even when it wasn't in the operation manifest. */
+export function matchesApprovedArtifact(root: string, reference: string, path: string, body: string): boolean {
+  if (!reference.startsWith("op:")) return readGitFileAtCommit(root, reference, path) === body;
+  if (!isOperationPath(path)) throw new Error("Invalid approved artifact path");
+  return inspectShared(() => {
+    const repository = gitRoot(root);
+    const commit = resolveOperation(repository, reference);
+    return operationEvidence(repository).textHash(commit, path) === contentHash(body);
+  });
 }
 
 export function readTrackDesign(root: string, parent: string, state: DesignState, verify = true): string | null {
@@ -37,8 +51,8 @@ export function readTrackDesign(root: string, parent: string, state: DesignState
   if (body !== null && verify) {
     const reference = state.commits?.design;
     if (!reference) throw new Error("Design lacks approved commit provenance");
-    const commit = reference.startsWith("op:") ? resolveOperation(root, reference) : reference;
-    if (readGitFileAtCommit(root, commit, path.replace(".cadre/archive/", ".cadre/tracks/")) !== body) throw new Error("Approved design changed; use revision");
+    const original = path.replace(".cadre/archive/", ".cadre/tracks/");
+    if (!matchesApprovedArtifact(root, reference, original, body)) throw new Error("Approved design changed; use revision");
   }
   return body;
 }

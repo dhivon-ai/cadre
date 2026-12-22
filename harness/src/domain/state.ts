@@ -3,7 +3,7 @@ import type { DecisionAuthority } from "./decisions.js";
 import { readTrackDesign, type DesignAssessment } from "./design.js";
 import { bindProject, observeProject, phase } from "../telemetry/runtime.js";
 import { inspectQuickHistory, quickConsolidated } from "./quick-history.js";
-import { inspectOnce, readInspectionText as readFileSync, readInspectionJson, type InspectionMetrics } from "./inspection.js";
+import { inspectOnce, inspectShared, inspectionValue, readInspectionText as readFileSync, readInspectionJson, type InspectionMetrics } from "./inspection.js";
 import { inspectMemory, readSafeArtifact, type FreshnessFinding } from "./memory.js";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { type AutonomousReview } from "./autonomous-review.js";
 import { buildTracks } from "./tracks-index.js";
 import { reachableGitCommits, readGitBlobs } from "./git.js";
 import { validatePlanProvenance, type PlanEvidence } from "./plan-provenance.js";
-import { isCommitRef, resolveOperation, pendingOperationErrors } from "./operation-receipts.js";
+import { isCommitRef, resolveOperation, pendingOperationErrors, prefetchOperations } from "./operation-receipts.js";
 import { validateTrackSet } from "./track-set-validation.js";
 import { describeDecision, experimentDecisions, experimentsAdopted } from "./experiment-links.js";
 import { validateProjectConfig } from "./project-config-validation.js";
@@ -493,7 +493,8 @@ function discoverTracks(root: string, errors: string[]): {
 
 export function validateProject(projectRoot: string, metrics?: InspectionMetrics): ValidationResult {
   return phase("state.validate", () => {
-    const result = inspectOnce(() => validateProjectSnapshot(projectRoot), metrics);
+    const read = () => inspectionValue(`validation:${projectRoot}`, () => validateProjectSnapshot(projectRoot));
+    const result = metrics ? inspectOnce(read, metrics) : inspectShared(read);
     bindProject(projectRoot);
     observeProject(result.project, result.tracks, result.errors.length, result.warnings.length + result.staleMemory.length);
     return result;
@@ -520,9 +521,11 @@ function validateProjectSnapshot(projectRoot: string): ValidationResult {
   validateProjectConfig(project, existsSync(gitignorePath) ? readFileSync(gitignorePath, "utf8") : undefined, gitignorePath, errors, warnings);
   if (project.setup?.status === "in_progress") validateOperation(project.setup.operation, "project.json setup", errors, root, project.setup.artifactProgress);
   const { tracks, states, byId } = discoverTracks(root, errors);
+  // Resolve shared receipts before design checks need their committed artifacts.
+  for (const track of tracks) collectCommitReferences(states.get(track.id), `${track.id}/state.json`, commitReferences);
+  prefetchOperations(projectRoot, commitReferences.map(({commit}) => commit).filter((ref) => ref.startsWith("op:")));
   for (const track of tracks) {
     const state = states.get(track.id)!;
-    collectCommitReferences(state, `${track.id}/state.json`, commitReferences);
     const trackRoot = join(root, track.location);
     validateTrackApprovalPolicy(state, errors, warnings);
     try { readTrackDesign(projectRoot, `.cadre/${track.location}`, state); } catch (error) { errors.push(`${track.id}: ${String(error)}`); }
