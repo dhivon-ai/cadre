@@ -18,8 +18,19 @@ const inspections = {
   status: projectStatus,
   validate: (root: string) => serializableValidation(validateProject(safeProjectRoot(root))),
   context: readContext,
-  candidate: previewCandidateApply,
-  initialize: previewProjectInitCandidate,
+  // Do not clone authored bodies, repository fingerprints or recovery inputs
+  // across threads. Apply independently recomputes the full proposal.
+  candidate: (input: Parameters<typeof previewCandidateApply>[0]) => {
+    const preview = previewCandidateApply(input);
+    const { operationId, manifest, stateChanges, digest, validation } = preview;
+    const archival = input.workflow === "refresh" && "selectedTracks" in preview
+      ? { selectedTracks: preview.selectedTracks, moves: preview.moves } : undefined;
+    return { operationId, files: manifest, stateChanges, digest, validation, archival };
+  },
+  initialize: (input: Parameters<typeof previewProjectInitCandidate>[0]) => {
+    const { runtimeVersion, templateSetVersion, digest, files } = previewProjectInitCandidate(input);
+    return { runtimeVersion, templateSetVersion, digest, files: files.map(({path, sha256}) => ({path, sha256})) };
+  },
   review: (request: ReviewCompleteRequest) => inspectOnce(() => {
     const derived = deriveReviewCompleteInput(request);
     return { derived, preview: previewReviewComplete(derived) };

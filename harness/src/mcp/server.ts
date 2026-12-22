@@ -222,7 +222,7 @@ export function createCadreServer(takeNotice?: () => string | undefined, jobs = 
       const scope = input.scope && typeof input.scope === "object" ? input.scope as Record<string, unknown> : request;
       // Apply tokens carry the actual root and are handled after resolution below.
       if (!config.annotations?.readOnlyHint && typeof scope.projectRoot === "string"
-        && request.mode !== "reconcile" && (request.mode !== "prepare" || name === CADRE_MCP_TOOLS.integration)) {
+        && request.mode !== "reconcile" && request.mode !== "prepare") {
         jobs.changed(scope.projectRoot);
       }
       const progressToken = extra._meta?.progressToken;
@@ -513,12 +513,9 @@ export function createCadreServer(takeNotice?: () => string | undefined, jobs = 
       }
       const { mode: _mode, ...input } = request;
       requireCompatibleProject(input.projectRoot);
-      const preview = await jobs.run("candidate", input, extra.signal);
-      const archival = input.workflow === "refresh" && "selectedTracks" in preview
-        ? {selectedTracks: preview.selectedTracks, moves: preview.moves} : undefined;
+      const { archival, ...preview } = await jobs.run("candidate", input, extra.signal);
       const frozenInput = archival ? {...input, selectedTracks: archival.selectedTracks} : input;
-      return proposalResult("candidate_apply", frozenInput, { ...archival, operationId: preview.operationId, files: preview.manifest,
-        stateChanges: preview.stateChanges, digest: preview.digest, validation: preview.validation });
+      return proposalResult("candidate_apply", frozenInput, { ...archival, ...preview });
     } catch (error) { return failure(error); }
   });
 
@@ -884,12 +881,14 @@ export function createCadreServer(takeNotice?: () => string | undefined, jobs = 
       const integrationInput = adaptive.request as unknown as WorktreeIntegrationInput;
       const preview = inspectIntegration(integrationInput);
       if (preview.alreadyIntegrated) {
+        jobs.changed(integrationInput.projectRoot);
         const applied = applyWorktreeIntegration(integrationInput, preview.digest, preview);
         return result({ commandStatus: "applied" as const, ...applied, ...recordIntegrationNow(integrationInput, preview.targetHead) });
       }
       if (integrationRequiresApproval(integrationInput)) {
         return proposalResult("worktree_integrate", integrationInput, preview);
       }
+      jobs.changed(integrationInput.projectRoot);
       const applied = applyWorktreeIntegration(integrationInput, preview.digest, preview);
       const checkpoint = applied.status === "integrated" && applied.mergeCommit
         ? recordIntegrationNow(integrationInput, applied.mergeCommit)
@@ -977,12 +976,7 @@ export function createCadreServer(takeNotice?: () => string | undefined, jobs = 
       }
       const initRequest = adaptive.request as unknown as ProjectInitCandidateInput;
       const preview = await jobs.run("initialize", initRequest, extra.signal);
-      return proposalResult("project_init_candidate", initRequest, {
-        runtimeVersion: preview.runtimeVersion,
-        templateSetVersion: preview.templateSetVersion,
-        files: preview.files.map(({ path, sha256: digest }) => ({ path, sha256: digest })),
-        digest: preview.digest
-      });
+      return proposalResult("project_init_candidate", initRequest, preview);
     } catch (error) {
       return failure(error);
     }
@@ -1028,7 +1022,7 @@ export async function runCadreServer(): Promise<void> {
     const closeTelemetry = async () => { await flushTelemetry(); stopTelemetry(); };
     server.server.onclose = () => { jobs.close(); stopChecks(); void closeTelemetry(); };
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
-      process.once(signal, () => { void closeTelemetry().finally(() => process.exit(code)); });
+      process.once(signal, () => { jobs.close(); stopChecks(); void closeTelemetry().finally(() => process.exit(code)); });
     }
     await server.connect(new StdioServerTransport());
   });
