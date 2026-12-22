@@ -35,7 +35,7 @@ Every file under active `templates/v11/` is registered as an immutable MCP resou
 cadre://templates/v11/<logical-id>
 ```
 
-Cadre 4.5.0 packages v11. Template sets v1–v10 remain in source history. Existing schema-2 projects on v5–v10 remain supported and can adopt experiments through an approved Refresh. The internal
+Cadre 4.6.0 packages v11. Template sets v1–v10 remain in source history. Existing schema-2 projects on v5–v10 remain supported and can adopt experiments through an approved Refresh. The internal
 catalog records provider paths, but public descriptors expose logical ID, URI,
 eventual artifact path, media type, and SHA-256 hash. Template content appears once: inside structured template descriptors for
 recognized structured clients, or as embedded resources/text blocks for text
@@ -101,7 +101,7 @@ task, execution, batch, commit, digest, and timestamp formats are constrained at
 the tool boundary. Output schemas use Node-18-compatible object roots that
 advertise the complete stable field superset; server-side refinements still
 require each emitted value to match one exact success or structured-error
-variant. Cadre 4.5.0 allows 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
+variant. Cadre 4.6.0 allows 160 KiB for tool descriptions that explain required evidence, approval steps and recovery.
 
 ## Adaptive Command Contract
 
@@ -167,7 +167,9 @@ Template v3 adds a marked JSON memory block inside Pattern Seed: schema version 
 
 Task handoffs persist within execution checkpoints, with an 8 KiB cap and no new approval or mutation call. Context reads use dependency/section selection with conservative fallback, source hashes, and drift-sensitive pagination. Summaries never replace original scope, affected code inspection, or authorization.
 
-Validation reuses file contents and parsed journals within one read-only inspection. Parsed plans are reused by status, and Git reachability resolves recorded commits in a single `cat-file --batch-check` process after history enumeration. No cache survives the validation operation. Full mutation gates remain in force.
+In the 4.6.0 release candidate, status reads Git operation claims together and batches receipt and artifact lookups. Quick history compares each commit with its sole parent using `diff-tree` and verifies the changed paths, file modes and raw content hashes. It reads blobs in size-bounded groups. A filtered status page still validates the entire project. Each new inspection checks current history and local evidence again.
+
+The packaged server runs status in a dedicated worker. Context pages, state validation and approval previews share a second worker. Calls that supply a progress token receive updates during long inspections. If a concurrent Cadre write produces `STATUS_SNAPSHOT_CHANGED`, retry the inspection. Approval, mutation and recovery checks remain in place.
 
 `node --import tsx --test test/memory.test.ts` from `harness/` runs recovery, freshness, client-format, and context-size scenarios. Diagnostics report bytes, file reads/reuse, Git process counts, and timings. The 100-task fixture compares the former full-read behavior with scoped reads on the same evidence corpus; it is not a claim about billed tokens or live-agent task success. Small-project overhead is reported separately, and client schema catalog growth is measured rather than hidden.
 

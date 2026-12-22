@@ -39,7 +39,7 @@ Primary sources are:
 - `harness/agents/` worker definitions;
 - `harness/src/domain/` and `harness/src/mcp/`;
 - `harness/scripts/*.ts`;
-- `harness/templates/v1/` through `v10/` (immutable source history) and `harness/templates/v11/` (the catalog packaged in 4.5.0);
+- `harness/templates/v1/` through `v10/` (immutable source history) and `harness/templates/v11/` (the catalog packaged in 4.6.0);
 - tracked plugin manifests, MCP configs, and marketplace catalogs;
 - `harness/test/`;
 - `docs/content/` and the docs application.

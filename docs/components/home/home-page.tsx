@@ -45,7 +45,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="site-width grid items-center gap-14 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20 lg:py-24">
           <div>
             <p className="mb-6 text-sm font-semibold text-cadre-teal">
-              Dhivon Cadre 4.5.0 · Spec-driven AI workflows
+              Dhivon Cadre 4.6.0 preview · Spec-driven AI workflows
             </p>
             <h1 className="max-w-3xl text-[clamp(3.25rem,6.3vw,5.5rem)] leading-[1.08] font-[750] tracking-[-0.045em]">
               Measure twice,
@@ -75,9 +75,9 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
             </p>
             <Link
               className="site-link mt-5 inline-flex items-center gap-2 text-sm font-semibold"
-              href="/release-notes#450---2026-12-20"
+              href="/release-notes#460---2026-12-22"
             >
-              What’s new in 4.5.0
+              What’s new in 4.6.0
               <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
@@ -87,7 +87,7 @@ export function HomePage({ docs }: { docs: DocMeta[] }) {
         <section className="border-t" aria-labelledby="pending-decisions-title">
           <div className="site-width py-12 lg:py-16">
             <p className="mb-3 text-sm font-semibold text-cadre-teal">
-              {process.env.NODE_ENV === "development" ? "Local preview · Cadre 4.5.0" : "New in Cadre 4.5.0"}
+              {process.env.NODE_ENV === "development" ? "Local preview · Cadre 4.6.0" : "Available since Cadre 4.5.0"}
             </p>
             <h2
               id="pending-decisions-title"

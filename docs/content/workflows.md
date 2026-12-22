@@ -8,7 +8,7 @@ order: 60
 
 # Workflow Guide
 
-[Cadre 4.5.0](/release-notes#450---2026-12-20) has ten commands. Use
+[Cadre 4.6.0](/release-notes#460---2026-12-22) has ten commands. Use
 `$cadre:<skill>` in Codex, `/cadre:<skill>` in Claude Code, and
 `/cadre-<skill>` in Zed or Antigravity. Start handles both delivery modes.
 

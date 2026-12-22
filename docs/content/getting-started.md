@@ -7,9 +7,9 @@ order: 20
 
 # Installation
 
-Cadre 4.5.0 installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
+The Cadre 4.6.0 release candidate installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
 
-> **Upgrading from 4.4.0?** Follow the [upgrade steps](#update) to keep your current clients. Before 4.5.0 is available on npm, use the [source checkout](#install-from-a-source-checkout).
+> **Upgrading from 4.5.0 or earlier?** Follow the [upgrade steps](#update) to keep your current clients. Before 4.6.0 is available on npm, use the [source checkout](#install-from-a-source-checkout).
 
 ## Requirements
 
@@ -149,14 +149,18 @@ compatibility. There is no current installer `--check` mode.
 
 ## Update
 
+### Upgrading from 4.5.0
+
+When 4.6.0 is published, run `cadre-ai update`, check `cadre-ai list` and [reload your clients](#reload-the-client). The upgrade preserves Quick history, checkpoints and approvals. Existing schema-2/v11 projects need no migration. For the release candidate, [install from a source checkout](#install-from-a-source-checkout).
+
 ### Upgrading from 4.4.0
 
 Upgrade through npm first. Older versions do not include `cadre-ai update`.
-Once 4.5.0 is published, run the following commands with the same user and
+Once 4.6.0 is published, run the following commands with the same user and
 `CADRE_HOME` as your original installation.
 
 ```bash
-npm install -g cadre-ai@4.5.0
+npm install -g cadre-ai@4.6.0
 cadre-ai list
 cadre-ai doctor
 ```
@@ -208,9 +212,9 @@ Reload each updated client as described above.
 Use `--replace-marketplace` only when a marketplace already named `cadre`
 points at a different location that you have reviewed and intend to replace.
 
-Cadre 4.5.0 accepts existing 3.9.x and 4.x projects using supported schema-2 state and v5–v11 templates without a version-only refresh. To adopt experiments, update each contributor’s runtime and client integration, start a new session, and use an approved Refresh to adopt v11. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
+Cadre 4.6.0 accepts existing 3.9.x and 4.x projects using supported schema-2 state and v5–v11 templates without a version-only refresh. To adopt experiments, update each contributor’s runtime and client integration, start a new session, and use an approved Refresh to adopt v11. Interrupted work still requires receipt reconciliation; inconsistent approval state requires an explicitly approved repair.
 
-For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.5.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
+For an older format, status reports `PROJECT_UPGRADE_REQUIRED`. Install `cadre-ai@3.9.0`, run `cadre-ai install --target all --scope user`, and reload the client. Reconcile interrupted operations and use Cadre refresh in 3.9.0 for an approved migration to schema-2/v5 at a quiescent boundary. Then install 4.6.0, reinstall the client integration and reload again. Never update version labels by hand. See [release notes](/release-notes) for the complete route.
 
 ## Uninstall
 
