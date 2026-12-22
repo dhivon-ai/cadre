@@ -5,7 +5,9 @@
 ### Performance and reliability
 
 - Batch Git history, receipt, tree and blob checks across Quick records and tracks. Keep checking every artifact, including records outside the requested status page. This addresses [issue 15](https://github.com/dhivon-ai/cadre/issues/15).
-- Run long read-only inspections in a worker in the packaged MCP server. Discard an inspection if a concurrent Cadre write can invalidate it.
+- Run long read-only inspections in workers in the packaged MCP server. A cancelled status or validation request can be retried while the previous Git command finishes. Discard overlapping reads when Cadre writes through another path to the same project.
+- Report unreadable Git history separately from pending commits. Require each completed Quick record to match its own Quick receipt.
+- Resolve worktree targets in checkouts with separate Git directories and retain support for Git versions without NUL-delimited worktree listings.
 - Reuse evidence within a validation pass, including project aliases, design checks, execution groups and context reads. Recheck mutable state at approval boundaries.
 - Stream repository contents during Create, reduce copying in candidate previews and Refresh, and reuse isolated reverse-patch proofs within a Revert apply.
 
