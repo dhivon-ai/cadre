@@ -1,5 +1,7 @@
 import { validateDesign } from "./design.js";
 import { phase } from "../telemetry/runtime.js";
+import { inspectOnce } from "./inspection.js";
+import { withRevertProofScope } from "./revert-proof-scope.js";
 import { selectRefreshTracks, refreshArchiveFiles, relocateDependencyContext, requireRefreshArchives } from "./refresh-archive.js";
 import { previewQuick } from "./quick.js";
 import { quickRefreshMoves, requireQuickRefreshSources, quickRefreshSources } from "./quick-consolidation.js";
@@ -59,7 +61,7 @@ function allowed(input: CandidateApplyInput, path: string): boolean {
 }
 
 export function previewCandidateApply(input: CandidateApplyInput) {
-  return phase("candidate.inspect", () => {
+  return phase("candidate.inspect", () => inspectOnce(() => {
   if (input.selectedTracks !== undefined && input.workflow !== "refresh") throw new Error("Track archival selection requires the refresh workflow");
   if (input.reviewRetry) {
     reviewRetrySchema.parse(input.reviewRetry);
@@ -256,11 +258,11 @@ export function previewCandidateApply(input: CandidateApplyInput) {
     .map(([path, sha256]) => ({ path: `.cadre/${path}`, sha256 }));
   return { selectedTracks, moves: selectedTracks.map((trackId) => ({trackId, sourcePath: `.cadre/tracks/${trackId}`, targetPath: `.cadre/archive/${trackId}`})), operationId, baseCommit, files: promoted, manifest, digest, memory, stateChanges, recoveryInputs, validation: { valid: true as const, errors: [] as string[] } };
 
-  });
+  }));
 }
 
 export function applyCandidate(input: CandidateApplyInput, digest: string) {
-  return phase("candidate.apply", () => {
+  return phase("candidate.apply", () => withRevertProofScope(() => {
   const committed = committedReceiptForDigest(input.projectRoot, input.workflow, digest);
   if (committed) return { ...committed, changedPaths: [], changedCount: 0, validation: { valid: true, errors: [] } };
   const preview = previewCandidateApply(input);
@@ -268,5 +270,5 @@ export function applyCandidate(input: CandidateApplyInput, digest: string) {
   return { ...promoteOperation(input.projectRoot, { operationId: preview.operationId, kind: input.workflow, approvalDigest: digest, baseCommit: preview.baseCommit, inputs: preview.recoveryInputs }, preview.files),
     changedPaths: preview.files.map((file) => file.path), changedCount: preview.files.length, validation: preview.validation };
 
-  });
+  }));
 }

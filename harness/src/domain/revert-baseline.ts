@@ -5,9 +5,10 @@ import { spawnSync } from "../telemetry/process.js";
 import { countGitProcess } from "./inspection.js";
 
 /** Pre-existing edits are authorized inputs, never a blanket exemption from freshness. */
-export function requireRevertBaseline(rootInput: string, baseline: RepositoryBasis, base: string, reversal: string, trackId: string): void {
-  const root = gitRoot(rootInput), before = repositoryBasisSchema.parse(baseline);
-  if (before.head !== resolveGitCommit(root, base)) throw new Error("Reversal baseline must bind the approved base commit");
+export function requireRevertBaseline(rootInput: string, baseline: RepositoryBasis, base: string, reversal: string, trackId: string,
+  verified?: { root: string; baseCommit: string }): void {
+  const root = verified?.root ?? gitRoot(rootInput), before = repositoryBasisSchema.parse(baseline);
+  if (before.head !== (verified?.baseCommit ?? resolveGitCommit(root, base))) throw new Error("Reversal baseline must bind the approved base commit");
   const current = captureRepositoryBasis(root, true, trackId);
   if (!isDeepStrictEqual({...current, head: before.head}, before)) throw new Error("Product content changed from its approved reversal baseline; retain user files and obtain a corrected approval");
   for (const scope of reversalScopes(trackId)) {

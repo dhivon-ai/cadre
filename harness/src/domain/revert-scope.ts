@@ -16,7 +16,26 @@ export function requireRevertScope(root: string, operation: OperationState, deli
   const selected = nodes.filter((node) => operation.targetKind === "track" || operation.targetKind === "phase"
     ? operation.targetKind === "track" || node.id === target!.id || node.phaseId === target!.id : node.id === target!.id);
   const selectedIds = new Set(selected.map((node) => node.id));
-  const commitOf = (value: string | null) => value ? resolveGitCommit(root, value) : null;
+  const resolvedCommits = new Map<string, string>();
+  const parentsCache = new Map<string, string[]>();
+  const ancestorCache = new Map<string, boolean>();
+  const commitOf = (value: string | null) => {
+    if (!value) return null;
+    const cached = resolvedCommits.get(value);
+    if (cached) return cached;
+    const resolved = resolveGitCommit(root, value);
+    resolvedCommits.set(value, resolved);
+    return resolved;
+  };
+  const isAncestor = (ancestor: string, descendant: string) => {
+    const key = `${ancestor}\0${descendant}`;
+    const cached = ancestorCache.get(key);
+    if (cached !== undefined) return cached;
+    const value = isGitAncestor(root, ancestor, descendant);
+    ancestorCache.set(key, value);
+    return value;
+  };
+  const commitSet = new Set(commits);
   if (operation.targetKind === "task" && target?.workerCommit) {
     const shared = commitOf(target.workerCommit)!;
     const siblings = nodes.filter((node) => node.kind === "task" && commitOf(node.workerCommit) === shared);
@@ -29,35 +48,45 @@ export function requireRevertScope(root: string, operation: OperationState, deli
     }
   }
   const eligible = new Set(selected.filter((node) => node.kind !== "manual-verification")
-    .flatMap((node) => [node.workerCommit, node.mergeCommit]).filter((value): value is string => Boolean(value)).map((value) => resolveGitCommit(root, value)));
+    .flatMap((node) => [node.workerCommit, node.mergeCommit]).filter((value): value is string => Boolean(value)).map((value) => commitOf(value)!));
   if (commits.some((commit) => !eligible.has(commit))) throw new Error("Revert commit lies outside its named task/phase scope or retained execution commit provenance");
+  const choices = operation.mainlineParents as Record<string, number> | undefined;
+  const mainlineByCommit = new Map<string, number>();
+  for (const [name, parent] of Object.entries(choices ?? {})) {
+    const resolved = commitOf(name)!;
+    if (!mainlineByCommit.has(resolved)) mainlineByCommit.set(resolved, parent);
+  }
   // A completion/fast-forward HEAD is not a merge delta covering all its ancestors.
   const covers = (boundary: string, commit: string): boolean => {
-    const resolved = resolveGitCommit(root, boundary);
-    if (!commits.includes(resolved)) return false;
-    countGitProcess();
-    const result = spawnSync("git", ["show", "-s", "--format=%P", resolved], {cwd: root, encoding: "utf8"});
-    if (result.status !== 0) throw new Error("Cannot inspect reversal integration parents");
-    const parents = result.stdout.trim().split(" ").filter(Boolean);
-    const choices = operation.mainlineParents as Record<string, number> | undefined;
-    const named = Object.entries(choices ?? {}).find(([name]) => resolveGitCommit(root, name) === resolved);
-    const mainline = named?.[1];
+    const resolved = commitOf(boundary)!;
+    if (!commitSet.has(resolved)) return false;
+    let parents = parentsCache.get(resolved);
+    if (!parents) {
+      countGitProcess();
+      const result = spawnSync("git", ["show", "-s", "--format=%P", resolved], {cwd: root, encoding: "utf8"});
+      if (result.status !== 0) throw new Error("Cannot inspect reversal integration parents");
+      parents = result.stdout.trim().split(" ").filter(Boolean);
+      parentsCache.set(resolved, parents);
+    }
+    const mainline = mainlineByCommit.get(resolved);
     return parents.length > 1 && Number.isInteger(mainline) && mainline! > 0 && mainline! <= parents.length
-      && isGitAncestor(root, commit, resolved) && !isGitAncestor(root, commit, parents[mainline! - 1]!);
+      && isAncestor(commit, resolved) && !isAncestor(commit, parents[mainline! - 1]!);
   };
   const required = new Set(selected.filter((node) => node.kind !== "manual-verification").flatMap((node) => {
     const commit = node.mergeCommit ?? node.workerCommit;
     if (!commit) return [];
+    const resolvedCommit = commitOf(commit)!;
     const boundary = selected.find((phase) => phase.kind === "phase" && phase.id === node.phaseId && phase.mergeCommit);
-    if (node.kind !== "phase" && boundary?.mergeCommit && covers(boundary.mergeCommit, commit)) {
-      if (commits.includes(resolveGitCommit(root, commit)) && resolveGitCommit(root, commit) !== resolveGitCommit(root, boundary.mergeCommit)) {
+    if (node.kind !== "phase" && boundary?.mergeCommit && covers(boundary.mergeCommit, resolvedCommit)) {
+      const resolvedBoundary = commitOf(boundary.mergeCommit)!;
+      if (commitSet.has(resolvedCommit) && resolvedCommit !== resolvedBoundary) {
         throw new Error("Revert cannot reverse a task twice through its covering phase merge");
       }
       return [];
     }
-    return [resolveGitCommit(root, commit)];
+    return [resolvedCommit];
   }));
-  if ([...required].some((commit) => !commits.includes(commit))) throw new Error("Revert omits delivered commits from its named target scope");
+  if ([...required].some((commit) => !commitSet.has(commit))) throw new Error("Revert omits delivered commits from its named target scope");
   return selectedIds;
 }
 
