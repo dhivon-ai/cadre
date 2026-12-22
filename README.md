@@ -14,17 +14,17 @@ checkpoint, or selects the right amount of planning for a new request.
 
 [Documentation](https://cadre.dhivon.ai/) · [First workflow](https://cadre.dhivon.ai/quickstart/) · [Package guide](harness/README.md) · [Changelog](harness/CHANGELOG.md)
 
-> **[Cadre 4.5.0](harness/CHANGELOG.md)** adds Antigravity, tracks installed clients
-> and checks npm daily. Start now handles Quick mode. Existing checkpoints,
-> approvals and outcomes remain usable.
+> **[Cadre 4.6.0](harness/CHANGELOG.md)** is a release candidate. It batches Git checks for
+> Quick history and keeps the MCP server responsive during project inspections.
+> Existing 4.5.0 projects can upgrade directly.
 
 ## Install
 
-Use Node.js 18 or newer and Git. Before 4.5.0 reaches npm, use the
+Use Node.js 18 or newer and Git. Before 4.6.0 reaches npm, use the
 [local build](#try-a-local-build). Once published, install with npm.
 
 ```sh
-npm install -g cadre-ai@4.5.0
+npm install -g cadre-ai@4.6.0
 cadre-ai doctor
 cadre-ai install
 ```

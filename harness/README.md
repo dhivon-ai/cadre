@@ -6,9 +6,9 @@ in plain language. It inspects existing work before deciding how to proceed.
 
 [Install](#install) · [Quick start](#quick-start) · [Commands](#command-reference) · [Changelog](CHANGELOG.md) · [Documentation](https://cadre.dhivon.ai/)
 
-> **New in [4.5.0](CHANGELOG.md)** — Antigravity joins Codex, Claude Code and
-> Zed. Cadre tracks installed clients and checks npm for newer versions.
-> Start handles Quick mode across all four clients.
+> **[Cadre 4.6.0](CHANGELOG.md)** is a release candidate. It batches Git checks for
+> Quick history and keeps the MCP server responsive during project inspections.
+> Existing 4.5.0 projects can upgrade directly.
 
 ## How Start evaluates work
 
@@ -109,7 +109,7 @@ or the same unresolved finding after two remediation attempts.
 
 ## Install
 
-Install the CLI from npm once 4.5.0 is available. For a local build, see [source instructions](#antigravity-and-client-updates).
+Install the CLI from npm once 4.6.0 is available. For a local build, see [source instructions](#antigravity-and-client-updates).
 
 ```sh
 npm install -g cadre-ai
@@ -232,11 +232,11 @@ cadre-ai install \
 
 ### Update an existing installation
 
-To upgrade from 4.4.0 or earlier once 4.5.0 is on npm, use the commands below.
+To upgrade from 4.4.0 or earlier once 4.6.0 is on npm, use the commands below.
 The older CLI does not include `cadre-ai update`.
 
 ```sh
-npm install -g cadre-ai@4.5.0
+npm install -g cadre-ai@4.6.0
 cadre-ai list
 cadre-ai doctor
 ```
@@ -470,7 +470,7 @@ The `cadre` stdio server exposes active immutable resources at `cadre://template
 Adaptive prepare/apply tools use a strict `request` union: prepare accepts only
 its declared fields, while apply accepts only an unchanged `proposalToken`.
 `candidate_apply` also supports explicit resume and reconcile requests. The MCP
-selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.5.0 allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
+selects one result representation: structured JSON and output schemas for recognized structured clients, compact text for other clients. Server-side output validation remains strict in both cases. Template bodies appear once. Cadre 4.6.0 allows 160 KiB for the 21 tool descriptions and their input and output schemas. The MCP
 server cannot approve its own proposals or run arbitrary shell commands. Its
 Git surface is limited to derived Cadre worktree creation, non-squash
 integration, status, and verified cleanup. It never force-deletes a branch,
@@ -533,7 +533,7 @@ pnpm --filter cadre-ai validate
 
 ### Memory format upgrade
 
-Cadre 4.5.0 packages template set v11 and supports existing 4.0.0, 4.1.0, 4.2.0, 4.3.0, 4.3.1, and 4.4.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.5.0. Published v1–v10 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
+Cadre 4.6.0 packages template set v11 and supports existing 4.0.0, 4.1.0, 4.2.0, 4.3.0, 4.3.1, 4.4.0, and 4.5.0 projects. Existing 3.9.0/3.9.1/3.9.2 schema-2/v5 projects need no project migration or version-only refresh. Older formats must use Cadre 3.9.0 for an approved refresh to schema-2/v5 before installing 4.6.0. Published v1–v10 templates remain unchanged in source, and terminal learning remains historical evidence. Active Pattern Seeds record revisions and exact pattern fingerprints; changed guidance requires reassessment. Task handoffs preserve decisions, failed approaches, uncertainty, and next actions alongside existing checkpoints. Use all `context_read` pages before acting, and retain source inspection and approval gates. Routine `project_status` uses summaries; request `detail: "full"` for history/graph diagnostics. Filtered/paged listings never narrow validation coverage.
 
 Release preparation includes regression tests, package inspection, and documentation checks. Publishing still requires native installer/discovery/activation checks for Codex, Claude Code, Zed and Antigravity. Local model tests and byte benchmarks do not establish universal token savings or semantic correctness of generated learning.
 
