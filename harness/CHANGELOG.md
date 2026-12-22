@@ -9,11 +9,12 @@
 - Report unreadable Git history separately from pending commits. Require each completed Quick record to match its own Quick receipt.
 - Resolve worktree targets in checkouts with separate Git directories and retain support for Git versions without NUL-delimited worktree listings.
 - Reuse evidence within a validation pass, including project aliases, design checks, execution groups and context reads. Recheck mutable state at approval boundaries.
+- Speed up checkpoints on large tracks with pending decisions. Cadre follows dependencies and commit groups to identify blocked tasks. Independent work can continue while affected tasks wait for a decision.
 - Stream repository contents during Create, reduce copying in candidate previews and Refresh, and reuse isolated reverse-patch proofs within a Revert apply.
 
 ### Upgrade
 
-Upgrade directly from 4.5.0. The ten commands, 21 MCP tools, schema-2 state and v11 templates remain compatible. No version-only Refresh is required.
+From 4.5.0, run `cadre-ai update`, check `cadre-ai list` and reload your clients. From 4.4.0, install `cadre-ai@4.6.0` with npm first. The ten commands, 21 MCP tools, schema-2 state and v11 templates remain compatible. No version-only Refresh is required.
 
 ## [4.5.0] - 2026-12-20
 

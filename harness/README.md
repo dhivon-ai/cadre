@@ -6,9 +6,10 @@ in plain language. It inspects existing work before deciding how to proceed.
 
 [Install](#install) · [Quick start](#quick-start) · [Commands](#command-reference) · [Changelog](CHANGELOG.md) · [Documentation](https://cadre.dhivon.ai/)
 
-> **[Cadre 4.6.0](CHANGELOG.md)** is a release candidate. It batches Git checks for
-> Quick history and keeps the MCP server responsive during project inspections.
-> Existing 4.5.0 projects can upgrade directly.
+> **[Cadre 4.6.0](CHANGELOG.md)** batches Git checks for long Quick histories
+> and keeps other MCP requests moving during status checks. On large tracks,
+> checkpoints process pending decisions faster. Upgrade directly from 4.5.0
+> without migrating your project.
 
 ## How Start evaluates work
 
@@ -46,7 +47,7 @@ One approval covers the complete proposed batch.
 
 ## Upcoming roadmap
 
-Three optional capabilities are planned after 4.5.0.
+Three optional capabilities are planned for future releases.
 
 1. **Deeper GitHub / GitLab integration** for coordinating work across multiple
    people, including shared work status, ownership and review handoffs.
@@ -109,7 +110,7 @@ or the same unresolved finding after two remediation attempts.
 
 ## Install
 
-Install the CLI from npm once 4.6.0 is available. For a local build, see [source instructions](#antigravity-and-client-updates).
+Install the CLI from npm. For a local build, see [source instructions](#antigravity-and-client-updates).
 
 ```sh
 npm install -g cadre-ai
@@ -232,7 +233,9 @@ cadre-ai install \
 
 ### Update an existing installation
 
-To upgrade from 4.4.0 or earlier once 4.6.0 is on npm, use the commands below.
+From 4.5.0, run `cadre-ai update`, check `cadre-ai list`, then reload your clients.
+
+To upgrade from 4.4.0 or earlier, use the commands below.
 The older CLI does not include `cadre-ai update`.
 
 ```sh
