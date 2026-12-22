@@ -10,6 +10,7 @@ import { safeProjectRoot } from "../domain/paths.js";
 import { projectStatus, serializableValidation } from "../domain/project-status.js";
 import { validateProject } from "../domain/state.js";
 import { collectInspection, inspectionRecord } from "../telemetry/runtime.js";
+import { withInspectionSignal } from "../telemetry/process.js";
 import type { OperationRecord } from "../telemetry/types.js";
 
 // The stdio bundle loads itself in a worker. Keep this allowlist read-only.
@@ -43,7 +44,7 @@ function inspect<K extends Name>(name: K, input: Input<K>): Output<K> {
   const run = inspections[name] as (input: Input<K>) => Output<K>;
   return run(input);
 }
-interface Job { name: Name; input: Input<Name>; record?: OperationRecord | undefined }
+interface Job { cancelled: Int32Array; name: Name; input: Input<Name>; record?: OperationRecord | undefined }
 interface Reply {
   value?: unknown;
   record?: OperationRecord | undefined;
@@ -52,9 +53,9 @@ interface Reply {
 const marker = "cadre:inspection";
 export const inspecting = !isMainThread && workerData === marker;
 if (inspecting) {
-  parentPort!.on("message", ({ name, input, record }: Job) => {
+  parentPort!.on("message", ({ name, input, record, cancelled }: Job) => {
     try {
-      const value = collectInspection(record, () => inspect(name, input));
+      const value = withInspectionSignal(cancelled, () => collectInspection(record, () => inspect(name, input)));
       parentPort!.postMessage({ value, record });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -68,24 +69,29 @@ if (inspecting) {
  * context tokens in a single worker and bound concurrency across projects. */
 export class InspectionJobs {
   private readonly status: InspectionQueue;
+  private readonly context: InspectionQueue;
   private readonly other: InspectionQueue;
 
   constructor(entry?: URL) {
     this.status = new InspectionQueue(entry);
+    this.context = new InspectionQueue(entry);
     this.other = new InspectionQueue(entry);
   }
 
   changed(root: string) {
     this.status.changed(root);
+    this.context.changed(root);
     this.other.changed(root);
   }
 
   run<K extends Name>(name: K, input: Input<K>, signal: AbortSignal): Promise<Output<K>> {
-    return (name === "status" ? this.status : this.other).run(name, input, signal);
+    const lane = name === "status" ? this.status : name === "context" ? this.context : this.other;
+    return lane.run(name, input, signal);
   }
 
   close() {
     this.status.close();
+    this.context.close();
     this.other.close();
   }
 }
@@ -101,6 +107,7 @@ class InspectionQueue {
   private queue = Promise.resolve();
   private active?: { root: string; changed: boolean } | undefined;
   private closed = false;
+  private draining?: Worker | undefined;
 
   constructor(private readonly entry?: URL) {}
 
@@ -124,12 +131,10 @@ class InspectionQueue {
       this.active = snapshot;
       try {
         signal.throwIfAborted();
-        const cancel = () => { void this.worker?.terminate(); };
-        // Only the dedicated status worker can be replaced without losing cursors.
-        if (name === "status") signal.addEventListener("abort", cancel, { once: true });
-        const reply = await this.dispatch({ name, input, record: inspectionRecord() })
-          .finally(() => signal.removeEventListener("abort", cancel));
+        const cancelled = new Int32Array(new SharedArrayBuffer(4));
+        const reply = await this.dispatch({ name, input, record: inspectionRecord(), cancelled }, signal);
         signal.throwIfAborted();
+        if (Atomics.load(cancelled, 0) === 2) throw new Error("Git inspection timed out");
         const record = inspectionRecord();
         if (record && reply.record) Object.assign(record, reply.record);
         if (snapshot.changed || rootIdentity(path) !== root) throw new CadreError("STATUS_SNAPSHOT_CHANGED", "Project changed during inspection. Retry the request.");
@@ -145,7 +150,7 @@ class InspectionQueue {
     return next;
   }
 
-  private async dispatch(job: Job): Promise<Reply> {
+  private async dispatch(job: Job, signal: AbortSignal): Promise<Reply> {
     if (this.closed) throw new Error("Cadre server closed");
     if (!this.worker) {
       const worker = this.worker = new Worker(this.entry!, {workerData: marker});
@@ -154,14 +159,34 @@ class InspectionQueue {
     }
     const worker = this.worker;
     return new Promise((resolve, reject) => {
+      const cancel = () => {
+        Atomics.store(job.cancelled, 0, 1);
+        // A native Git call can outlive its cancelled request. Allow one
+        // replacement while it drains, and keep context cursors on their owner.
+        if (job.name === "context" || this.draining) return;
+        this.worker = undefined;
+        this.draining = worker;
+        worker.unref();
+        reject(signal.reason);
+      };
       const clear = () => {
+        signal.removeEventListener("abort", cancel);
+        if (this.draining === worker) {
+          this.draining = undefined;
+          void worker.terminate();
+        }
         worker.off("message", success).off("error", failure).off("exit", exited);
         worker.unref();
       };
       const success = (reply: Reply) => { clear(); resolve(reply); };
-      const failure = (error: Error) => { clear(); reject(error); };
+      const failure = (error: Error) => {
+        if (this.worker === worker) this.worker = undefined;
+        clear();
+        reject(error);
+      };
       const exited = () => failure(new Error("Cadre inspection worker stopped"));
       worker.once("message", success).once("error", failure).once("exit", exited).ref();
+      signal.addEventListener("abort", cancel, {once: true});
       try { worker.postMessage(job); } catch (error) { clear(); reject(error); }
     });
   }
@@ -169,5 +194,6 @@ class InspectionQueue {
   close() {
     this.closed = true;
     void this.worker?.terminate();
+    void this.draining?.terminate();
   }
 }

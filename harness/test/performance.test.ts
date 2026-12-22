@@ -47,6 +47,7 @@ case " $* " in
         n=$((n+1))
         if test "$n" -gt 500; then touch "$CADRE_HOME/timeout"; exit 1; fi
       done
+      touch "$CADRE_HOME/released"
     fi ;;
 esac
 PATH="$ORIGINAL_PATH" exec git "$@"
@@ -84,6 +85,32 @@ PATH="$ORIGINAL_PATH" exec git "$@"
       const response = await status;
       if (write) assert.match(JSON.stringify(response.content), /STATUS_SNAPSHOT_CHANGED/);
       else assert.equal((response.structuredContent as {valid: boolean}).valid, true);
+    }
+    const page = {projectRoot: root, trackId: "sample", maxBytes: 4096};
+    const first = await client.callTool({name: "context_read", arguments: page});
+    const cursor = (first.structuredContent as {nextCursor: string}).nextCursor;
+    assert.ok(cursor);
+    for (const name of ["project_status", "state_validate"]) {
+      const released = join(home, "released");
+      rmSync(released, {force: true});
+      writeFileSync(join(home, "armed"), "");
+      const controller = new AbortController();
+      const request = {name, arguments: {projectRoot: root}};
+      const slow = client.callTool(request, undefined, {signal: controller.signal});
+      for (let tick = 0; !existsSync(entered) && tick < 500; tick++) await delay(10);
+      assert.ok(existsSync(entered));
+      controller.abort();
+      await assert.rejects(slow, /abort/i);
+      // Retry before releasing the original Git process. Other request types
+      // and the previous context cursor must still work.
+      const retry = await client.callTool(request);
+      assert.equal((retry.structuredContent as {valid: boolean}).valid, true);
+      const next = await client.callTool({name: "context_read", arguments: {...page, cursor}});
+      assert.equal(next.isError, undefined);
+      assert.ok(!existsSync(join(home, "timeout")));
+      rmSync(entered);
+      for (let tick = 0; !existsSync(released) && tick < 500; tick++) await delay(10);
+      assert.ok(existsSync(released));
     }
   } finally {
     rmSync(entered, {force: true});
