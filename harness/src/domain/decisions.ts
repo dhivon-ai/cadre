@@ -53,17 +53,35 @@ export function decisionDigest(input: DecisionInput): string {
 export function decisionBlockedNodes(journal: ExecutionJournal): Set<string> {
   const blocked = new Set((journal.decisions ?? []).filter((item) => item.status === "pending").flatMap((item) => item.affectedTasks));
   if (!blocked.size) return blocked;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const node of Object.values(journal.nodes)) {
-      if (blocked.has(node.id)) continue;
-      if (node.dependencies.some((dependency) => blocked.has(dependency))
-        || node.kind === "phase" && Object.values(journal.nodes).some((child) => child.kind !== "phase" && child.phaseId === node.id && blocked.has(child.id))
-        || node.commitGroup && Object.values(journal.nodes).some((peer) => peer.phaseId === node.phaseId && peer.commitGroup === node.commitGroup && blocked.has(peer.id))) {
-        blocked.add(node.id); changed = true;
+
+  const nodes = Object.values(journal.nodes);
+  const phases = new Set(nodes.filter(node => node.kind === "phase").map(node => node.id));
+  const dependents = new Map<string, string[]>();
+  const groupLeaders = new Map<string, string>();
+  function link(from: string, to: string) {
+    const targets = dependents.get(from);
+    if (targets) targets.push(to);
+    else dependents.set(from, [to]);
+  }
+
+  for (const node of nodes) {
+    if (!blocked.has(node.id)) node.dependencies.forEach(id => link(id, node.id));
+    if (node.kind !== "phase" && phases.has(node.phaseId)) link(node.id, node.phaseId);
+    if (node.commitGroup) {
+      // All peers block each other. Link through one member to keep group edges linear.
+      const key = JSON.stringify([node.phaseId, node.commitGroup]);
+      const leader = groupLeaders.get(key);
+      if (leader === undefined) groupLeaders.set(key, node.id);
+      else {
+        link(leader, node.id);
+        link(node.id, leader);
       }
     }
+  }
+
+  // Set iteration visits newly added IDs once, including in cyclic graphs.
+  for (const id of blocked) {
+    for (const dependent of dependents.get(id) ?? []) blocked.add(dependent);
   }
   return blocked;
 }

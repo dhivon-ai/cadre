@@ -87,3 +87,23 @@ test("blocking matches the previous rules across node orders, cycles and multipl
     assert.deepEqual(decisionBlockedNodes(run), referenceBlocked(run), `graph ${iteration}`);
   }
 });
+
+test("a reverse dependency chain with commit groups needs only a bounded number of node visits", () => {
+  const size = 1000;
+  const tasks = Array.from({ length: size }, (_, i) =>
+    node(`T1.${i + 1}`, i + 1 < size ? [`T1.${i + 2}`] : [], `group-${Math.floor(i / 4)}`));
+  const run = journal([node("P1"), ...tasks], [decision("last", `T1.${size}`)]);
+  // Count reads instead of measuring elapsed time on a busy test runner.
+  let reads = 0;
+  for (const task of tasks) {
+    const id = task.id;
+    Object.defineProperty(task, "id", {
+      get() {
+        if (++reads > 12 * size) throw new Error("Repeated full journal scans");
+        return id;
+      }
+    });
+  }
+  assert.equal(decisionBlockedNodes(run).size, size + 1);
+  assert.ok(reads > 0);
+});
