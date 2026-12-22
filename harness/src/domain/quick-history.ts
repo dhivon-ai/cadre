@@ -53,7 +53,7 @@ export function inspectQuickHistory(root: string): {records: QuickEntry[]; error
             entry.status = error instanceof CadreError && error.code === "COMMIT_PENDING" ? "commit_pending" : "invalid";
             entry.error = String(error); throw error;
           }
-        } catch (error) {if (!records.some((entry) => entry.path === path)) unreadableRecords++; errors.push(`${path}: ${String(error)}`);}
+        } catch (error) {if (records.at(-1)?.path !== path) unreadableRecords++; errors.push(`${path}: ${String(error)}`);}
       }
       for (const file of entries(root, "receipts").filter((file) => file.startsWith("quick-") && file.endsWith(".json"))) {
         const receipt = receiptSchema.parse(JSON.parse(readSafeArtifact(root, `.cadre/receipts/${file}`)));
@@ -86,13 +86,14 @@ function quickStatusSnapshot(root: string, limit: number, cursor?: string) {
     const {path: _path, sha256: _hash, affectedPaths: _paths, ...summary} = quickSummary(entry, considered);
     return summary;
   });
+  const completed = new Set(history.records.filter(entry => entry.status === "completed").map(entry => entry.record.quickId));
   const staged: Array<{candidateId: string; status: "draft" | "ready" | "invalid" | "blocked" | "escalated"; intent: string | null; nextAction?: string; error?: string}> = [];
   try {
     for (const candidateId of entries(root, "stage").filter((name) => name.startsWith("quick-"))) {
       try {
         const checkpoint = quickCheckpointSchema.parse(JSON.parse(readSafeArtifact(root, `.cadre/stage/${candidateId}/checkpoint.json`)));
         if (candidateId !== `quick-${checkpoint.quickId}`) throw new Error("Quick checkpoint identity mismatch");
-        if (history.records.some((entry) => entry.record.quickId === checkpoint.quickId && entry.status === "completed")) continue;
+        if (completed.has(checkpoint.quickId)) continue;
         const record = `.cadre/stage/${candidateId}/quick/${checkpoint.quickId}.json`;
         if (existsSync(join(root, record))) quickRecordSchema.parse(JSON.parse(readSafeArtifact(root, record)));
         staged.push({candidateId,
@@ -109,7 +110,7 @@ function quickStatusSnapshot(root: string, limit: number, cursor?: string) {
   const offset = Math.min(total, position.offset + limit);
   const page = records.slice(position.offset, offset);
   const stagedPage = staged.slice(Math.max(0, position.offset - records.length), Math.max(0, offset - records.length));
-  const counts = {completed: history.records.filter((entry) => entry.status === "completed").length,
+  const counts = {completed: completed.size,
       archived: history.records.filter((entry) => entry.path.startsWith(`${QUICK_ARCHIVE}/`) && entry.status === "completed").length,
       staged: staged.length,
       commit_pending: records.filter((record) => record.status === "commit_pending").length,
