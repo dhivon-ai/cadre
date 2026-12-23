@@ -1,13 +1,30 @@
 ---
 title: "Release notes and upgrade instructions"
 navTitle: Release Notes
-description: What changed in Cadre 4.6.0, how to upgrade from 4.5.0, and release history for earlier versions.
-lastModified: "2026-12-22"
+description: See what changed in Cadre 4.6.1, upgrade your installed clients and check compatibility with earlier projects.
+lastModified: "2026-12-23"
 section: Reference
 order: 230
 ---
 
 # Release notes and upgrade instructions
+
+## 4.6.1 - 2026-12-23
+
+**Find the right workflow.** [Compare supported clients](/capabilities#supported-clients),
+[verify a README fix](/quickstart#a-bounded-change-with-quick) or
+[plan a project ID migration](/workflows#migrate-project-ids).
+The [command reference](/workflow-reference) lists all ten commands by client.
+If a session stops, [resume from the last checkpoint](/operations#interrupted-workflow).
+
+**Documentation and npm.** The homepage and package now identify Dhivon Cadre
+and the `cadre-ai` CLI consistently. Long commands wrap on small screens.
+The copy button explains how to copy manually when clipboard access is blocked.
+
+**Upgrade from 4.6.0 or 4.5.0.** Run `cadre-ai update`, check `cadre-ai list`
+and [reload your clients](/getting-started#reload-the-client).
+The workflow commands, MCP tools and v11 templates are unchanged.
+Existing schema-2/v11 projects need no migration or version-only Refresh.
 
 ## 4.6.0 - 2026-12-22
 

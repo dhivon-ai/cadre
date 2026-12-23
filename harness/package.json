@@ -1,6 +1,6 @@
 {
   "name": "cadre-ai",
-  "version": "4.6.0",
+  "version": "4.6.1",
   "description": "Dhivon Cadre is an open-source framework for spec-driven development with OpenAI Codex, Claude Code, Zed Agent and Antigravity. Keep project context, review plans and verify Git changes.",
   "author": {
     "name": "Dhivon AI",

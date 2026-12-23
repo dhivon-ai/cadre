@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.6.1] - 2026-12-23
+
+### Documentation and package discovery
+
+- Compare the four client integrations, verify a README fix and follow a project ID migration through planning, implementation and review.
+- Find all ten commands by client, resume an interrupted workflow and check which project files belong in Git.
+- Improve mobile command examples, table layout, clipboard feedback and links to license files.
+- Align the website, GitHub and npm descriptions. Validate structured data, guide links and sitemap dates in the static export.
+
+### Upgrade
+
+From 4.6.0 or 4.5.0, run `cadre-ai update`, check `cadre-ai list` and reload your clients. The ten commands, 21 MCP tools, v11 templates and schema-2 project format are unchanged. No migration or version-only Refresh is required.
+
 ## [4.6.0] - 2026-12-22
 
 ### Performance and reliability

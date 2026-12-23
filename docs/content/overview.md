@@ -63,7 +63,7 @@ is undecided. Nothing may depend on it; a later track promotes or withdraws it.
 
 ## Versions and upgrades
 
-See [what changed in 4.6.0](/release-notes#460---2026-12-22) and
+See [what changed in 4.6.1](/release-notes#461---2026-12-23) and
 [how to upgrade](/getting-started#update). For older projects, check which
 policies your team has adopted in `.cadre/workflow.md`.
 

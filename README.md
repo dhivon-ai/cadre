@@ -16,17 +16,16 @@ decisions and checkpoints in `.cadre/` so you can resume work in a new session.
 
 [Documentation](https://cadre.dhivon.ai/) · [First workflow](https://cadre.dhivon.ai/quickstart/) · [Compare workflows](https://cadre.dhivon.ai/workflows/) · [Supported clients](https://cadre.dhivon.ai/capabilities/) · [Package guide](harness/README.md) · [Changelog](harness/CHANGELOG.md)
 
-> **[Cadre 4.6.0](harness/CHANGELOG.md)** batches Git checks for long Quick histories
-> and keeps other MCP requests moving during status checks. On large tracks,
-> checkpoints process pending decisions faster. Upgrade directly from 4.5.0
-> without migrating your project.
+> **[Cadre 4.6.1](harness/CHANGELOG.md)** adds a client comparison, a worked
+> migration and a command reference for all four clients. Existing 4.6.0
+> projects need no migration.
 
 ## Install
 
 Use Node.js 18 or newer and Git. Install from npm or [try a local build](#try-a-local-build).
 
 ```sh
-npm install -g cadre-ai@4.6.0
+npm install -g cadre-ai@4.6.1
 cadre-ai doctor
 cadre-ai install
 ```
@@ -36,7 +35,7 @@ scope. To choose one, pass `--target codex`, `--target claude`, `--target zed`
 or `--target antigravity`. Open a fresh conversation. In Claude Code use
 `/reload-plugins`. In Zed run `workspace: reload` and open a new Agent thread.
 
-**Upgrading from 4.5.0?** Run `cadre-ai update`, check `cadre-ai list`, then reload your clients.
+**Upgrading from 4.5.0 or 4.6.0?** Run `cadre-ai update`, check `cadre-ai list`, then reload your clients.
 
 **Upgrading from 4.4.0?** Run the npm command above, then `cadre-ai list`.
 The npm install script refreshes recognized older installations. Install any

@@ -159,7 +159,7 @@ are `pending`, `running`, `awaiting_approval`, `committed`, `integrating`,
 Resolve `op:<operationId>` through receipt reconciliation before Git range
 commands. Preserve legacy `.cadre/operations/` refresh/archive journals as
 historical evidence. Pending operations using removed legacy mutation paths
-require recovery with Cadre 3.9.0 before returning to 4.6.0.
+require recovery with Cadre 3.9.0 before returning to 4.6.1.
 
 ## Ignored Runtime Paths
 

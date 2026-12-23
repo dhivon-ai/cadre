@@ -88,7 +88,7 @@ before the first artifact or Git mutation.
 
 ## Not In The Current Release
 
-Cadre 4.6.0 excludes the following features.
+Cadre 4.6.1 excludes the following features.
 
 - GitHub Copilot support or a separate Antigravity plugin package;
 - project-scoped client installation;
