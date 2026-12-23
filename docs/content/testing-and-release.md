@@ -1,11 +1,13 @@
 ---
-title: Testing And Release
-description: Validate the runtime, package payload, native installers, and documentation before release.
+title: "Test and release the cadre-ai package"
+navTitle: Testing And Release
+description: Run the TypeScript, installer, package and documentation checks required before publishing a Cadre release.
+lastModified: "2026-12-22"
 section: Contribute
 order: 180
 ---
 
-# Testing And Release
+# Test and release the cadre-ai package
 
 Release validation covers TypeScript, runtime behavior, skill/template/package
 integrity, the npm payload, all four client integrations, and the public docs.

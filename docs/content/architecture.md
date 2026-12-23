@@ -1,11 +1,13 @@
 ---
-title: Architecture
-description: Package layout, plugin assembly, runtime boundaries, and generated artifacts.
+title: "Plugin and MCP server architecture"
+navTitle: Architecture
+description: Trace how cadre-ai packages native plugins, global agent skills and the local MCP server, and see which files belong in a project.
+lastModified: "2026-12-20"
 section: Contribute
 order: 140
 ---
 
-# Architecture
+# Plugin and MCP server architecture
 
 Cadre is one publishable TypeScript package that installs native user plugins
 for Codex and Claude Code. Zed Agent and Antigravity use global skills and

@@ -1,11 +1,13 @@
 ---
-title: How Cadre Works
-description: Approval gates, versioned templates, durable journals, Git provenance, and recovery.
+title: "How Cadre preserves context across sessions"
+navTitle: How Cadre Works
+description: See how approved project files, execution journals and Git checkpoints let an AI coding agent resume work after an interruption.
+lastModified: "2026-12-20"
 section: Understand Cadre
 order: 50
 ---
 
-# How Cadre Works
+# How Cadre preserves context across sessions
 
 Cadre combines agent workflow skills with a typed local MCP runtime. Skills own
 the human conversation and repository reasoning; MCP tools own deterministic

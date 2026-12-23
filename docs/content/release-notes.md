@@ -1,11 +1,13 @@
 ---
-title: Release Notes
+title: "Release notes and upgrade instructions"
+navTitle: Release Notes
 description: What changed in Cadre 4.6.0, how to upgrade from 4.5.0, and release history for earlier versions.
+lastModified: "2026-12-22"
 section: Reference
 order: 230
 ---
 
-# Release Notes
+# Release notes and upgrade instructions
 
 ## 4.6.0 - 2026-12-22
 

@@ -1,12 +1,13 @@
 ---
-title: Workflow Tuning
+title: "Tune planning, verification and approvals"
 navTitle: Tuning
-description: Adjust context, planning, execution, verification, and approval without bypassing Cadre state.
+description: Choose how much context to load, when to plan a change and where to pause for human review as coding agents work.
+lastModified: "2026-11-06"
 section: Deliver and maintain
 order: 100
 ---
 
-# Workflow Tuning
+# Tune planning, verification and approvals
 
 Cadre is tuned through approved artifacts and explicit workflow requests, not
 through hidden runtime knobs.

@@ -1,11 +1,13 @@
 ---
-title: State And Artifacts
-description: Sources of truth, generated indexes, operation journals, and project layout.
+title: "Project state, journals and Git history"
+navTitle: State And Artifacts
+description: Explore the project layout, follow a track through its lifecycle and see how Cadre recovers from an interrupted operation.
+lastModified: "2026-12-22"
 section: Contribute
 order: 160
 ---
 
-# State And Artifacts
+# Project state, journals and Git history
 
 An initialized repository keeps approved mutable Cadre state under `.cadre/`.
 The installed plugin owns the runtime and immutable template catalog. Cadre keeps the client index and update cache in the user’s Cadre home, separate from this project layout.

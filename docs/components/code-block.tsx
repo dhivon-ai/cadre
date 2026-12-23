@@ -36,12 +36,17 @@ export function CodeBlock({
   className?: string
   syntax?: CodeSyntax
 }) {
-  const [copied, setCopied] = React.useState(false)
+  const [copyState, setCopyState] = React.useState<"idle" | "copied" | "blocked">("idle")
+  const copied = copyState === "copied"
 
   async function copyCode() {
-    await navigator.clipboard.writeText(code)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1600)
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopyState("copied")
+      window.setTimeout(() => setCopyState("idle"), 1600)
+    } catch {
+      setCopyState("blocked")
+    }
   }
 
   return (
@@ -65,8 +70,12 @@ export function CodeBlock({
           )}
         </code>
       </pre>
-      <span className="sr-only" aria-live="polite">
+      <span
+        className={copyState === "blocked" ? "block px-4 py-2 text-sm" : "sr-only"}
+        aria-live="polite"
+      >
         {copied ? "Code copied to clipboard." : ""}
+        {copyState === "blocked" ? "Clipboard unavailable. Select the code and copy it manually." : ""}
       </span>
     </div>
   )

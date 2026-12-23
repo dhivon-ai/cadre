@@ -170,6 +170,12 @@
     @apply bg-transparent p-0 text-inherit;
   }
 
+  .docs-prose pre code[data-syntax="cadre-command"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: inherit;
+  }
+
   .docs-prose .mermaid-diagram {
     @apply overflow-x-auto rounded-xl border bg-background p-4 shadow-sm;
   }
@@ -298,7 +304,8 @@
     }
 
     .docs-prose td {
-      @apply grid grid-cols-[minmax(7rem,0.42fr)_1fr] gap-3 border-t-0 border-b px-4 py-3;
+      overflow-wrap: anywhere;
+      @apply grid grid-cols-[minmax(6rem,0.42fr)_minmax(0,1fr)] gap-3 border-t-0 border-b px-4 py-3;
     }
 
     .docs-prose td:last-child {

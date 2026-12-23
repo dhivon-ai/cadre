@@ -1,7 +1,8 @@
 ---
 title: Roadmap — Coming Soon
 navTitle: Roadmap (Coming Soon)
-description: Optional GitHub/GitLab team coordination, a knowledge base built during delivery, and polyrepo support.
+description: Preview planned GitHub and GitLab coordination, shared project knowledge and multi-repository support. These features are still on the roadmap.
+lastModified: "2026-12-22"
 section: Understand Cadre
 order: 120
 ---

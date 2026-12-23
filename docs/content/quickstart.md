@@ -1,18 +1,21 @@
 ---
-title: Quickstart
-description: Create project context, use Start for a bounded fix or a planned migration, and bring the learning together with Refresh.
+title: "Quickstart: verify your first Git change"
+navTitle: Quickstart
+description: Fix a README link with your coding agent, check the diff and approve one Git commit. Then see how a migration changes the plan.
+lastModified: "2026-12-23"
 section: Get started
 order: 30
 ---
 
-# Quickstart
+# Quickstart: verify your first Git change
 
-This walkthrough assumes Cadre is installed and the client has been reloaded.
-Cadre commands are agent skills, not `cadre-ai` shell subcommands.
+[Install cadre-ai and reload your client](/getting-started) before you start.
+Use a Git repository where you can approve a local commit. Enter the commands
+below in your coding agent. Select the tab for your client in each example.
+Antigravity uses the same `/cadre-` commands as Zed Agent.
 
-Choose your client in the examples below. [Antigravity](/getting-started#antigravity) uses the same commands as Zed Agent starting in 4.5.0.
-
-> To try an idea before committing to it, use an [experiment track](/workflows#experiment-tracks). New projects include the v11 contract. Existing projects adopt it through an approved Refresh.
+For a small fix, complete step 1 and [try Quick mode](#a-bounded-change-with-quick).
+You can stop after that commit. Steps 2–6 show a separate, planned migration.
 
 ## 1. Create Project Context
 
@@ -33,12 +36,10 @@ Cadre inspects the repository, establishes its exact root and Git disposition,
 and explicitly classifies the project as greenfield or brownfield. When the
 evidence is ambiguous, it asks before drafting.
 
-Review the proposed product, engineering guidelines, technology stack,
-workflow, styleguides, patterns, project state, and Git disposition in one final
-authorization envelope. Cadre identifies unchanged bundled defaults concisely
-and asks separately only when a material choice is unresolved. After approval,
-it creates `.cadre/`, validates it, and records one setup/receipt commit without more
-approval prompts.
+Review the proposed project goals, technology stack, coding rules, workflow and
+Git changes. Approving the setup creates and validates `.cadre/` and records the
+setup and its receipt in a single commit. If the project already uses Cadre,
+check [Status](#3-check-status) for existing work.
 
 ## Choose Your First Workflow
 
@@ -54,23 +55,46 @@ resumes in place. Use direct Track whenever you explicitly want a plan.
 
 ### A Bounded Change With Quick
 
+Suppose `README.md` points to `docs/install.md`, but the guide has moved
+to `docs/setup.md`. Adapt the paths to your repository. Commit or set aside
+your own edits to `README.md` first. Quick won't include a file that already
+had uncommitted changes.
+
 ```text
 # Codex
-$cadre:start Fix the broken installation link in README and verify it
+$cadre:start Fix the README link to docs/setup.md and verify the target exists.
 
 # Claude Code
-/cadre:start Fix the broken installation link in README and verify it
+/cadre:start Fix the README link to docs/setup.md and verify the target exists.
 
 # Zed Agent
-/cadre-start Fix the broken installation link in README and verify it
+/cadre-start Fix the README link to docs/setup.md and verify the target exists.
 ```
 
-Start selects Quick mode internally and records the starting state. Cadre implements the bounded change, verifies it, and presents the result and
-outcome record for one final approval and one combined commit. Material scope
-choices are clarified first. Quick does not create a track or require the track
-review lifecycle. Later, [Refresh](#6-refresh-and-archive-completed-work) assesses
-the outcome alongside project context and eligible completed tracks. For a
-Quick-only project, invoke Refresh without a track ID.
+**Check the proposal.** Start can handle this local edit in Quick mode.
+The product diff should contain just the link change.
+
+```diff
+-[Install](docs/install.md)
++[Install](docs/setup.md)
+```
+
+Look for evidence that the file exists and the relative link resolves from
+the README. If the project has a documentation link checker, review its result.
+Ask the agent to correct a broken target or unrelated edit before approving.
+
+**Verify the commit.** After your approval the agent makes one local commit
+with the README change, a record in `.cadre/quick/` and a receipt in
+`.cadre/receipts/`. Inspect the result from the repository root.
+
+```sh
+git show --stat HEAD
+git show HEAD -- README.md
+```
+
+That completes the fix. If the session ends before approval, repeat the Start
+request to resume the checkpoint. Later, [Refresh](#6-refresh-and-archive-completed-work)
+can consolidate completed Quick changes without a track ID.
 
 ## 2. Create A Feature Or Bug Track
 
@@ -85,29 +109,29 @@ $cadre:start Add passwordless login and migrate stored sign-in credentials
 /cadre-start Add passwordless login and migrate stored sign-in credentials
 ```
 
-The credential migration selects Track. Cadre proposes specification, plan, learning, dependency context and state together when the request is clear. One approval covers the validated graph, commit groups, inherited constraints, pattern seed, lifecycle transition, generated state and one receipt-bearing commit.
-Ask for staged specification/plan review explicitly when desired.
+Start chooses Track because this request changes stored credentials. Before you
+approve, check three things:
+
+- **Spec:** existing users can still sign in, and each acceptance criterion can be tested.
+- **Design:** it explains how credentials move, what happens if the migration
+  stops partway and how to roll back.
+- **Plan:** compatibility work comes before the switch, and each phase ends with a check.
+
+One approval covers all three and records them in a single commit. To approve
+the spec before Cadre writes the plan, ask for a staged review.
 
 A request such as "can we try passwordless login?" may get one
 question first: is this an experiment or a decided feature? An experiment is
 built and measured, then promoted or withdrawn by a later track.
 
-**On projects with the conditional design contract (v9 and later),** planning also assesses whether `design.md` is needed. Architecture,
-public interfaces, persisted data/migrations, and consequential reliability or
-security changes require design; ordinary local changes can use a short spec
-approach. Required design joins the same combined approval. Its verification
-approach references acceptance criteria and describes design-specific evidence.
+In new projects, a track includes `design.md` when the change affects architecture,
+public interfaces, stored data, or has material reliability or security risks.
+Smaller tracks explain the approach in the spec. Projects created with templates
+older than v9 [adopt this through Refresh](/decisions-and-design).
 
-The plan is an acyclic dependency graph:
-
-- each regular phase declares phase dependencies;
-- each regular task declares same-phase task dependencies;
-- every delivery phase ends with a derived `User Manual Verification` barrier;
-- the final phase contains only track-level manual verification and depends on
-  every delivery phase.
-
-The track becomes `planned` only after the plan graph and pattern seed are
-approved, validated, and committed.
+Once the plan is approved, validated and committed, look for the track ID
+and `planned` status. The examples below use `passwordless-login`. Substitute
+the ID Cadre gave you.
 
 ## 3. Check Status
 
@@ -117,9 +141,9 @@ $cadre:status
 /cadre-status
 ```
 
-Status is read-only. It reports project and track checkpoints, pending
-operations, dependencies, execution nodes, review/archive readiness, validation
-errors, and managed worktrees.
+Status is read-only. Confirm the track is ready and its dependencies are
+complete. If you are returning after a break, check the last checkpoint
+and [resume the interrupted workflow](/operations#interrupted-workflow).
 
 ## 4. Implement The Plan
 
@@ -129,50 +153,15 @@ $cadre:implement passwordless-login
 /cadre-implement passwordless-login
 ```
 
-Parallel mode is the default. Request sequential execution explicitly:
+Cadre can schedule independent tasks in [parallel](/parallel-execution).
+The default approval mode pauses at track verification. Try signing in as
+an existing user and as a new user. Check the migration tests and confirm
+that a retry leaves existing accounts usable.
 
-```text
-$cadre:implement passwordless-login sequentially
-/cadre:implement passwordless-login sequentially
-/cadre-implement passwordless-login sequentially
-```
-
-Track approval is the default: Cadre verifies phases automatically and pauses at
-track verification, then ordinary review approval. Request `phase` for phase
-verification gates, `governed` for task gates, or `autonomous` to implement, verify,
-review, and fix in-scope findings until clean, with one final completion approval.
-Parallel/Sequential scheduling remains independent. Phase, Track, and Autonomous
-do not add a start-approval prompt.
-
-**With v9,** implementation defaults to decision policy `ask`. Cadre investigates
-unknown facts and follows established conventions for routine details. Unresolved
-material choices are recorded before affected edits; those tasks and dependents
-wait while independent work can continue.
-
-For explicitly delegated internal technical choices, select **Autopilot**:
-
-```text
-$cadre:implement passwordless-login autopilot
-/cadre:implement passwordless-login autopilot
-/cadre-implement passwordless-login autopilot
-```
-
-Autopilot combines Autonomous execution with technical decision delegation.
-Existing `autonomous` and `auto` do not grant that delegation. Product behavior,
-public contracts, scope changes, and final completion still require human
-authority. [Review the decision boundaries](/configuration#choose-decision-policy)
-before selecting it; planning remains human-approved.
-
-Cadre starts an execution journal under the requested approval mode, derives a global queue from ready
-phases and phase-local tasks, and creates workers only when at least two safe
-nodes can run. A phase can move between sequential execution and task fan-out
-only at a clean checkpoint. Workers use isolated Git worktrees; main reviews
-every diff and presents it according to the persisted approval mode.
-
-The main agent alone records state, directs commits, integrates branches,
-resolves conflicts, removes worktrees, and records manual verification. When
-all nodes, learning, provenance, and cleanup are complete, an approved finish
-transition moves the track to `ready_for_review`.
+If verification fails, report what happened before continuing. When
+implementation finishes, look for `ready_for_review`. For different
+approval points or technical delegation, see [execution settings](/configuration#choose-execution-mode)
+and [Autopilot](/configuration#choose-decision-policy).
 
 ## 5. Review
 
@@ -182,16 +171,12 @@ $cadre:review passwordless-login
 /cadre-review passwordless-login
 ```
 
-Review inspects the recorded implementation range and relevant context. If it
-finds actionable bugs, it presents the findings together with exact bug and
-remediation-plan artifacts. Approved remediation returns the track to
-implementation.
+Compare the reviewed changes and test results with the approved sign-in
+requirements. If an existing account can no longer sign in, review the
+proposed fix. Approving remediation returns the track to implementation.
 
-When evidence is clean, Cadre previews completion bound to the current
-execution, plan revision, graph digest and reviewed HEAD. Outside Autonomous
-mode, the human may explicitly reject findings and record accepted risks.
-Autonomous requires all findings resolved. Every mode requires explicit approval
-of the exact completion proposal; only `review` can mark the track `completed`.
+When the checks pass, inspect the exact Git revision and approve completion.
+Only [Review](/workflow-reference#review) can mark the track `completed`.
 
 ## 6. Refresh And Archive Completed Work
 
@@ -201,18 +186,11 @@ $cadre:refresh passwordless-login
 /cadre-refresh passwordless-login
 ```
 
-Refresh updates project context and can process one or more completed tracks in a single approved,
-resumable batch. It moves track history to the derived archive location,
-distills durable learning into project patterns, reseeds relevant active
-tracks, rebuilds `tracks.md`, and records Git provenance under one approval,
-one receipt, and one commit. Omit track IDs to include all eligible completed
-tracks; explicit IDs limit the batch. An explicit empty selection performs
-context maintenance without track archival. Refresh also works when no tracks
-are completed and when archival justifies no guidance changes.
-
-For a bounded fix or documentation change, use `start` to enter Quick. One final approval covers the verified change and its outcome record. A
-later Refresh assesses up to 20 quick outcomes alongside the selected tracks;
-there is no separate track batch limit. See [Quick](workflows.md#quick).
+Check the archive destination and any proposed updates to project guidance.
+One approval covers the moves, updated context and receipt in a single
+commit. For the README fix alone, omit the track ID and check the proposed
+selection. Refresh also selects eligible completed tracks by default.
+[See what Refresh includes](/workflow-reference#refresh).
 
 ## Supporting Commands
 
@@ -227,12 +205,6 @@ Continue with [How Cadre Works](how-cadre-works.md) or the complete
 
 ## Optional Telemetry
 
-Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
-installation and on MCP startup. Disable before installing with
-`cadre-ai install --telemetry off`, or use
-`cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
-and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
-identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.
-Use `cadre-ai telemetry configure --dsn <DSN>` for your own Sentry destination.
-See [configuration](https://cadre.dhivon.ai/configuration/#optional-telemetry)
-for precedence, privacy, delivery limitations, and Sentry-free builds.
+Builds with telemetry enable it by default outside CI. To turn it off, run
+`cadre-ai telemetry disable` or set `DO_NOT_TRACK=1`. See
+[what it collects and how to configure it](/configuration#optional-telemetry).

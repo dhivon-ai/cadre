@@ -1,14 +1,23 @@
 ---
-title: Project Artifact Reference
+title: "Project files and .cadre directory reference"
 navTitle: Artifact Reference
-description: Current project, track, execution, operation, styleguide, pattern, and derived artifacts.
+description: Find the files that store approved specs, plans, checkpoints and receipts. Identify generated indexes, ignored paths and user preferences.
+lastModified: "2026-12-23"
 section: Reference
 order: 190
 ---
 
-# Project Artifact Reference
+# Project files and .cadre directory reference
 
-Cadre stores project configuration and state in approved artifacts.
+Use the [directory tree](/state-and-artifacts#project-layout) to locate a
+file. Before you approve a Git change, check what the file represents.
+
+| What you see in `.cadre/` | What to do |
+|---|---|
+| [Project rules](#project-artifacts) and [track documents](#track-documents) | Review the approved changes with the project. Use [Refresh or Revise](/configuration) to change them. |
+| `quick/`, `receipts/` and [execution journals](#execution-journal) | Preserve the recorded outcomes, approvals and verification evidence in Git. |
+| `tracks.md` | Keep the generated index in Git. Cadre rebuilds it from track state. Avoid hand edits. |
+| [Ignored paths](#ignored-runtime-paths) such as `stage/` | Leave these out of commits. They can hold unfinished work needed to [resume a session](/operations#interrupted-workflow). |
 
 The [installer](/getting-started#update) separately maintains `~/.cadre/installs.json` for client installations and `~/.cadre/update-check.json` for the npm cache. Set `CADRE_HOME` to relocate these user files. They stay outside project history.
 

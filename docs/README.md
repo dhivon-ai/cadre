@@ -48,11 +48,19 @@ lints, type-checks, exports the site, then audits the rendered HTML with
 `check:seo`. The export audit checks every page for unique titles/descriptions,
 one H1, canonical URLs, social previews, JSON-LD, internal links and section
 anchors, sitemap coverage, crawlable robots rules and a noindex 404.
+It also verifies the homepage installation commands, package and source
+identities, publisher, and agreement between sitemap and JSON-LD dates.
+When adding a guide, link to it from the relevant task or reference section
+in `content/overview.md`. The audit checks the directory independently of
+the shared navigation.
 
 Canonical URLs use `SITE_ORIGIN` in `lib/seo.ts` plus the configured base path.
 Update that origin before deploying to a different canonical domain. Sitemap
-and metadata share this URL builder. Dates are not fabricated at build time;
-there is no artificial sitemap freshness claim.
+and metadata share this URL builder. When the substance of a guide changes,
+update its quoted `lastModified` frontmatter date (`YYYY-MM-DD`). The sitemap
+and article metadata use that date even on shallow checkouts. For significant
+homepage updates, change `HOME_LAST_MODIFIED` in `lib/seo.ts`. Leave dates
+alone for routine builds, styling and minor wording edits.
 
 Deployment and Google Search Console indexing remain separate from local
 validation. Guidance follows [Google's SEO starter guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)

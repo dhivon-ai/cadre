@@ -1,7 +1,7 @@
 {
   "name": "cadre-ai",
   "version": "4.6.0",
-  "description": "Cross-agent, human-governed software delivery harness",
+  "description": "Dhivon Cadre is an open-source framework for spec-driven development with OpenAI Codex, Claude Code, Zed Agent and Antigravity. Keep project context, review plans and verify Git changes.",
   "author": {
     "name": "Dhivon AI",
     "url": "https://dhivon.ai"
@@ -16,10 +16,20 @@
   "keywords": [
     "cadre",
     "cadre-ai",
+    "spec-driven-development",
+    "ai-coding-agents",
+    "agent-skills",
     "agent-workflows",
+    "git-worktree",
+    "multi-agent",
     "mcp",
+    "mcp-server",
     "codex",
+    "openai-codex",
+    "codex-plugin",
     "claude",
+    "claude-code",
+    "claude-code-plugin",
     "zed",
     "antigravity"
   ],

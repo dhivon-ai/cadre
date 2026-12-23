@@ -3,6 +3,11 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 import matter from "gray-matter"
+import { toString } from "mdast-util-to-string"
+import remarkGfm from "remark-gfm"
+import remarkParse from "remark-parse"
+import { unified } from "unified"
+import { visit } from "unist-util-visit"
 
 const docsRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const repositoryRoot = path.resolve(docsRoot, "..")
@@ -10,6 +15,7 @@ const harnessRoot = path.join(repositoryRoot, "harness")
 const contentRoot = path.join(docsRoot, "content")
 const navigation = readJson(path.join(docsRoot, "navigation.json"))
 const expected = new Map()
+const markdown = unified().use(remarkParse).use(remarkGfm)
 
 for (const [sectionOrder, group] of navigation.entries()) {
   for (const [navOrder, slug] of group.slugs.entries()) {
@@ -31,10 +37,17 @@ for (const file of files) {
   const position = expected.get(slug)
 
   if (!position) fail(`${file}: missing from navigation.json`)
-  for (const key of ["title", "description", "section", "order"]) {
+  for (const key of ["title", "description", "section", "order", "lastModified"]) {
     if (parsed.data[key] === undefined || parsed.data[key] === "") {
       fail(`${file}: missing frontmatter field ${key}`)
     }
+  }
+  const date = parsed.data.lastModified
+  const timestamp = Date.parse(date)
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(timestamp) || timestamp > Date.now() ||
+      new Date(timestamp).toISOString().slice(0, 10) !== date) {
+    fail(`${file}: lastModified must be a valid, non-future quoted YYYY-MM-DD date`)
   }
   if (parsed.data.section !== position.section) {
     fail(`${file}: section ${parsed.data.section} does not match navigation section ${position.section}`)
@@ -51,10 +64,9 @@ for (const file of files) {
     if (seen.has(value)) fail(`${file}: duplicate ${key}`)
     seen.add(value)
   }
-  const prose = parsed.content.replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, "")
-  if ([...prose.matchAll(/^#\s+.+$/gm)].length !== 1) fail(`${file}: expected one top-level title`)
-  checkHeadings(file, parsed.content)
-  docs.set(slug, { file, source, content: parsed.content, data: parsed.data })
+  const tree = markdown.parse(parsed.content)
+  checkHeadings(file, tree)
+  docs.set(slug, { file, content: parsed.content, tree })
 }
 
 for (const slug of expected.keys()) {
@@ -72,31 +84,35 @@ checkCurrentModel(docs)
 
 console.log(`Content check passed: ${docs.size} pages, ${orders.size} unique orders.`)
 
-function checkHeadings(file, content) {
+function checkHeadings(file, tree) {
   const seen = new Set()
   let currentParent = "root"
-  for (const match of content.matchAll(/^(#{2,3})\s+(.+)$/gm)) {
-    const level = match[1].length
-    const id = slugify(match[2].replace(/`/g, ""))
+  let titles = 0
+  visit(tree, "heading", (node) => {
+    const level = node.depth
+    if (level === 1 && toString(node).trim()) titles += 1
+    if (level !== 2 && level !== 3) return
+    const id = slugify(toString(node))
     if (level === 2) currentParent = id
     const scoped = level === 2 ? `root/${id}` : `${currentParent}/${id}`
-    if (seen.has(scoped)) fail(`${file}: duplicate heading in the same section: ${match[2]}`)
+    if (seen.has(scoped)) fail(`${file}: duplicate heading in the same section: ${toString(node)}`)
     seen.add(scoped)
-  }
+  })
+  if (titles !== 1) fail(`${file}: expected one top-level title`)
 }
 
 function checkLinks(doc, docsBySlug) {
-  for (const match of doc.content.matchAll(/(?<!!)\[[^\]]*\]\(([^)]+)\)/g)) {
-    const raw = match[1].trim().replace(/^<|>$/g, "")
-    if (!raw || raw.startsWith("#") || /^(https?:|mailto:)/.test(raw)) continue
+  // Parse links as the renderer does so fenced diffs never count as guide links.
+  const publicDownloads = new Set(["/LICENSE.txt", "/NOTICE.txt", "/brand/fonts/OFL.txt"])
+  visit(doc.tree, ["link", "definition"], ({ url: raw }) => {
+    if (!raw || raw.startsWith("#") || /^(https?:|mailto:)/.test(raw)) return
     const target = raw.split("#")[0].split("?")[0]
-    if (!target) continue
+    if (!target) return
     const slug = target.replace(/^\//, "").replace(/\.md$/, "").replace(/\/$/, "")
-    if (!slug) continue
-    const publicDownloads = new Set(["/LICENSE.txt", "/NOTICE.txt", "/brand/fonts/OFL.txt"])
-    if (publicDownloads.has(target) && fs.existsSync(path.join(docsRoot, "public", target))) continue
+    if (!slug) return
+    if (publicDownloads.has(target) && fs.existsSync(path.join(docsRoot, "public", target))) return
     if (!docsBySlug.has(slug)) fail(`${doc.file}: broken internal link ${raw}`)
-  }
+  })
 }
 
 function checkWorkflowCoverage(docsBySlug) {

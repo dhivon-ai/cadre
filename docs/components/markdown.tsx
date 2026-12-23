@@ -53,6 +53,11 @@ export function Markdown({ content }: { content: string }) {
               )
             }
 
+            // Public text files have no Next.js route payload to prefetch.
+            if (href.startsWith("/") && href.endsWith(".txt")) {
+              return <a href={normalizeAssetSrc(href)}>{children}</a>
+            }
+
             return <Link href={normalizeHref(href)}>{children}</Link>
           },
           blockquote: ({ children }) => (
@@ -154,9 +159,11 @@ function ResponsiveTable({ children }: { children: React.ReactNode }) {
 
       const cells = React.Children.map(row.props.children, (cell, index) => {
         if (!isTag(cell, "td")) return cell
+        // Keep links, inline code and prose together in the mobile value column.
         return React.cloneElement(
           cell as React.ReactElement<Record<string, unknown>>,
-          { "data-label": headers[index] ?? "Value" }
+          { "data-label": headers[index] ?? "Value" },
+          <div>{cell.props.children}</div>
         )
       })
 

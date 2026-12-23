@@ -1,15 +1,18 @@
 ---
-title: Project Configuration
+title: "Configure agent approvals and project rules"
 navTitle: Configuration
-description: Configure Cadre execution and approvals, and preview conditional design.md, implementation clarification, and technical Autopilot decision policies.
+description: Set project rules for planning, human approvals, technical decisions and parallel work in the version-controlled .cadre directory.
+lastModified: "2026-12-20"
 section: Deliver and maintain
 order: 90
 ---
 
-# Project Configuration
+# Configure agent approvals and project rules
 
-Persistent behavior is defined by approved, version-controlled artifacts under
-`.cadre/`. Cadre does not use the retired `cadre/config.json` policy model.
+Cadre reads project rules from approved files in `.cadre/`. Use
+[Refresh](#change-project-context) to change rules across the project or
+[Revise](#change-a-track) to change one track. The [project file reference](/configuration-reference)
+shows which files belong in Git and where to find verification evidence.
 
 > **Cadre 4.3.0 design and decision policies.** Tracks gain conditional
 > `design.md`, explicit implementation clarification, and opt-in technical

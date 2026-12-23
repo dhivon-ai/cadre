@@ -17,6 +17,7 @@ export type DocFrontmatter = {
   title: string
   navTitle?: string
   description: string
+  lastModified: string
   section: DocSection
   order: number
 }
@@ -55,6 +56,9 @@ export function getAllDocs(): DocMeta[] {
       const data = parsed.data as Partial<DocFrontmatter>
       const position = getNavigationPosition(slug)
 
+      if (typeof data.lastModified !== "string") {
+        throw new Error(`${file}: expected a quoted lastModified date`)
+      }
       if (!position) {
         throw new Error(`Document is missing from the navigation registry: ${slug}`)
       }
@@ -68,6 +72,7 @@ export function getAllDocs(): DocMeta[] {
         title,
         navTitle: data.navTitle ?? title,
         description: data.description ?? "",
+        lastModified: data.lastModified,
         section: position.section,
         order: Number(data.order ?? 999),
         sectionOrder: position.sectionOrder,

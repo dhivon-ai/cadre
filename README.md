@@ -2,17 +2,19 @@
   <img src="docs/public/brand/dhivon.svg" alt="Dhivon AI" width="220">
 </p>
 
-<p align="center"><strong>Measure twice, code once.</strong></p>
+# Dhivon Cadre (`cadre-ai`)
 
-<p align="center">
-  Git-aware delivery for Codex, Claude Code, Zed Agent, and Antigravity.
-</p>
+**Measure twice, code once.**
 
-Cadre helps you take a change from a request to a verified Git commit. Describe the
-outcome to **Start**. It inspects the repository and existing work, resumes a matching
-checkpoint, or selects the right amount of planning for a new request.
+Dhivon Cadre (`cadre-ai`) is an open-source framework for spec-driven development
+with OpenAI Codex, Claude Code, Zed Agent and Antigravity.
+Dhivon AI publishes the [CLI on npm](https://www.npmjs.com/package/cadre-ai).
 
-[Documentation](https://cadre.dhivon.ai/) · [First workflow](https://cadre.dhivon.ai/quickstart/) · [Package guide](harness/README.md) · [Changelog](harness/CHANGELOG.md)
+Ask **Start** to fix a broken link and review the verified diff before committing.
+For a migration, approve the spec, design and plan first. Cadre keeps project
+decisions and checkpoints in `.cadre/` so you can resume work in a new session.
+
+[Documentation](https://cadre.dhivon.ai/) · [First workflow](https://cadre.dhivon.ai/quickstart/) · [Compare workflows](https://cadre.dhivon.ai/workflows/) · [Supported clients](https://cadre.dhivon.ai/capabilities/) · [Package guide](harness/README.md) · [Changelog](harness/CHANGELOG.md)
 
 > **[Cadre 4.6.0](harness/CHANGELOG.md)** batches Git checks for long Quick histories
 > and keeps other MCP requests moving during status checks. On large tracks,

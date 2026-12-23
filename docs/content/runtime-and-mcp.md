@@ -1,11 +1,13 @@
 ---
-title: Runtime And MCP
-description: The stdio server, immutable resources, tool families, schemas, and mutation guarantees.
+title: "How the local MCP server works"
+navTitle: Runtime And MCP
+description: Understand the stdio runtime, how clients discover tools and templates, and how Cadre validates and applies approved state changes.
+lastModified: "2026-12-22"
 section: Contribute
 order: 150
 ---
 
-# Runtime And MCP
+# How the local MCP server works
 
 `dist/cadre-mcp.mjs` is a self-contained Node.js stdio MCP server built from
 `harness/src/mcp/server.ts`. It identifies itself with the package runtime

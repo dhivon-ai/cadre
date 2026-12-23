@@ -1,11 +1,13 @@
 ---
-title: Workflow Engine
-description: How skills, MCP state transitions, journals, Git, and human decisions cooperate.
+title: "How agent skills run a workflow"
+navTitle: Workflow Engine
+description: Follow a change through agent skills, MCP state transitions, recovery journals, human approvals and Git commits.
+lastModified: "2026-12-20"
 section: Contribute
 order: 155
 ---
 
-# Workflow Engine
+# How agent skills run a workflow
 
 Cadre's “engine” is the cooperation of explicit skill procedures and
 deterministic MCP operations. There is no generic workflow dispatcher.

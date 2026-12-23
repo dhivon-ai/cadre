@@ -1,11 +1,13 @@
 ---
-title: MCP Reference
-description: Immutable v11 resources and the 21 Cadre MCP tools.
+title: "MCP tools and template reference"
+navTitle: MCP Reference
+description: Look up the 21 Cadre MCP tools, their inputs and response formats, and the versioned templates available to coding agents.
+lastModified: "2026-12-22"
 section: Reference
 order: 210
 ---
 
-# MCP Reference
+# MCP tools and template reference
 
 Cadre exposes immutable template resources and 21 narrow tools. Response format
 is selected from the MCP initialization client identity. Recognized Codex clients

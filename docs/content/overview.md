@@ -1,35 +1,36 @@
 ---
-title: Documentation
+title: "Spec-driven development guides"
 navTitle: Documentation home
-description: Find the right Cadre guide for installation, your first workflow, maintenance, recovery, or contributing.
+description: Install cadre-ai, try a verified Git change, plan a feature or recover an interrupted coding session. Find the guides and command references for each step.
+lastModified: "2026-12-23"
 section: Get started
 order: 10
 ---
 
-# Documentation
-
-Cadre, a product of Dhivon AI, brings approved project context and resumable
-workflows to Codex, Claude Code, Zed, and Antigravity. Describe the change to **Start**.
-It checks existing work, chooses a delivery mode, and keeps approved state in `.cadre/`.
-
-> [Cadre 4.6.0](/release-notes#460---2026-12-22) speeds up status on projects with long Quick histories and checkpoints on large tracks with pending decisions. Use `cadre-ai list` to see your installations and `cadre-ai update` to upgrade them together.
+# Spec-driven development guides
 
 ## Start Here
 
-- [Install for your client](/getting-started): copy the commands, reload, and verify the integration.
-- [Run your first workflow](/quickstart): create context, deliver a bounded Quick change or plan a feature, then Refresh.
-- [Choose a workflow](/workflows): decide what to invoke for the work in front of you.
+1. [Compare supported clients](/capabilities#supported-clients) to see how
+   Codex, Claude Code, Zed Agent and Antigravity run Cadre.
+2. [Install the `cadre-ai` npm package](/getting-started), reload your client
+   and verify that it can reach the local MCP server.
+3. [Try a README fix](/quickstart). Approve the project context in `.cadre/`,
+   check the link and inspect the resulting Git commit.
+
+Already using Cadre? [Resume interrupted work](/operations#interrupted-workflow)
+or [update your installed clients](/getting-started#update).
 
 ## What Cadre Solves
 
-| Your task | Guide |
+| I want to… | Where to start |
 |---|---|
-| Understand context, approvals, and recovery | [How Cadre works](/how-cadre-works) |
-| Deliver work with parallel agents | [Parallel execution](/parallel-execution) and [worked example](/parallel-execution-walkthrough) |
-| Change approval or scheduling policy | [Configuration](/configuration) and [tuning](/tuning) |
-| Resume interrupted work | [Operations](/operations) and [troubleshooting](/troubleshooting) |
-| Understand current limits | [Capabilities](/capabilities) |
-| Explore future team and polyrepo support | [Roadmap](/team-and-polyrepo) |
+| Decide how much planning a change needs | [Compare Quick and Track](/workflows) or [walk through a migration](/workflows#migrate-project-ids) |
+| Understand how approvals survive a new session | [How Cadre works](/how-cadre-works) and [project files in Git](/configuration-reference) |
+| Run independent tasks at the same time | [Parallel execution](/parallel-execution) and [a UI and API example](/parallel-execution-walkthrough) |
+| Change when the agent asks for approval | [Project rules](/configuration) and [workflow tuning](/tuning) |
+| Find a command or diagnose a failure | [Command reference](/workflow-reference) and [troubleshooting](/troubleshooting) |
+| Check what's available today | [Current capabilities](/capabilities#supported-today) and [planned features](/team-and-polyrepo) |
 
 ## Lifecycle
 
@@ -60,28 +61,33 @@ An experiment track builds and measures an idea whose future
 is undecided. Nothing may depend on it; a later track promotes or withdraws it.
 [Read about experiment tracks](/workflows#experiment-tracks).
 
-## Cadre 4.3.0
+## Versions and upgrades
 
-Start routes new work before editing and resumes existing checkpoints.
-The v9 contract adds implementation clarification, conditional track design, and opt-in technical Autopilot.
-[Read the decisions and design guide](/decisions-and-design) for examples,
-approval boundaries, Refresh adoption, and context-cost limits.
+See [what changed in 4.6.0](/release-notes#460---2026-12-22) and
+[how to upgrade](/getting-started#update). For older projects, check which
+policies your team has adopted in `.cadre/workflow.md`.
 
-## Cadre 4.2.0
+### Cadre 4.3.0
 
-Version 4.2.0 adds optional timing, sanitized-error, and inventory telemetry.
-It is on by default outside CI with clear disclosure, persistent opt-out, own-DSN
-support, and Sentry-free builds. Existing 4.1.0 projects need no migration.
-[Configure or disable telemetry](/configuration#optional-telemetry).
+The v9 workflow introduced [conditional design documents and technical
+Autopilot](/decisions-and-design).
 
-## Cadre 4.1.0
+### Cadre 4.2.0
 
-Version 4.1.0 adds Quick and unified Refresh, with ten
-workflows, 21 MCP tools, and immutable template v8. Existing supported projects
-adopt the new workflow contract through an approved Refresh preserving custom policy.
+This release introduced optional telemetry. [See what it collects and how
+to disable it](/configuration#optional-telemetry).
 
-[Release notes](/release-notes) · [MCP reference](/mcp-reference) ·
-[Configuration reference](/configuration-reference) · [Licensing](/licensing)
+### Cadre 4.1.0
+
+This release introduced Quick mode and unified Refresh. Existing projects
+can [adopt updated workflow rules](/getting-started#project-compatibility)
+through an approved Refresh.
+
+## Reference
+
+[Command reference](/workflow-reference) · [MCP tools](/mcp-reference) ·
+[Project files](/configuration-reference) · [Release notes](/release-notes) ·
+[Licensing](/licensing)
 
 ## Contribute
 

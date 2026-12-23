@@ -1,14 +1,17 @@
 ---
-title: Operations
-description: Day-to-day status, recovery, review, unified Refresh with archival, and plugin maintenance.
+title: "Check status and resume interrupted work"
+navTitle: Operations
+description: Recover a checkpoint, review a change, refresh project context, archive completed work or revert a recorded Git change.
+lastModified: "2026-12-23"
 section: Deliver and maintain
 order: 110
 ---
 
-# Operations
+# Check status and resume interrupted work
 
-Cadre operations are repository-local and Git-aware. Start with read-only
-status, then invoke the workflow that owns any required mutation.
+If your agent session closes during a change, reopen the same repository
+and run Status. Match the checkpoint to the work you were doing before
+you continue. Leave the files, branches and worktrees in place.
 
 ## Daily Status
 
@@ -34,13 +37,24 @@ Status never repairs or normalizes state.
 
 ## Interrupted Workflow
 
-Rerun the same workflow. Cadre first reconciles its journal with files and Git.
-Do not remove journals, reset branches, delete worktrees, or regenerate
-artifacts to force a restart.
+Suppose the agent stopped while implementing the
+[project ID migration](/workflows#migrate-project-ids). The last test passed,
+but you don't know whether the agent recorded the change.
 
-If state matches, the workflow resumes from its first incomplete checkpoint. If
-state disagrees, Cadre stops with the exact mismatch so the user can choose a
-safe recovery.
+1. Run [Status](#daily-status) and check the track ID, pending operation
+   and next command. If the track is `in_progress` and Status recommends
+   Implement, run it again with the same ID.
+2. Cadre compares the [execution journal](/configuration-reference#execution-journal)
+   with Git. If the commit is already present and matches the checkpoint,
+   Cadre can reconcile it and continue from the first unfinished step.
+3. If the track is already `ready_for_review`, follow the reported
+   [review step](#review-and-remediation). If the journal and Git disagree,
+   preserve both and [diagnose the mismatch](/troubleshooting#a-workflow-reports-a-journal-mismatch).
+
+For an interrupted [Quick fix](/quickstart#a-bounded-change-with-quick),
+repeat the same Start request. For an interrupted Refresh, rerun Refresh
+to resume the original selection. Never reset a branch or delete a journal
+to force a restart.
 
 ## Project Context Drift
 
@@ -83,13 +97,15 @@ Mixed or missing provenance stops with a manual recovery plan.
 ## Update The Plugin
 
 ```bash
-npm install -g cadre-ai@latest
+cadre-ai update
+cadre-ai list
 cadre-ai doctor
-cadre-ai install
 ```
 
-Reload clients after installation. The installer replaces its owned local
-marketplace payload and retains the prior one as a timestamped backup.
+Update installs the newer npm release and refreshes the clients Cadre already
+tracks. It doesn't add new ones. [Reload each client](/getting-started#reload-the-client)
+afterward. Versions before 4.5.0 don't include this command, so
+[upgrade through npm first](/getting-started#upgrading-from-440).
 
 ## Inspect Native Installation
 
@@ -98,17 +114,13 @@ codex plugin list --json
 claude plugin list --json
 ```
 
-Both clients should show `cadre@cadre` installed and enabled. There is no
-current `cadre-ai install --check` option.
+Both clients should show `cadre@cadre` installed and enabled. For Zed Agent and
+Antigravity, [check the skills and MCP server](/getting-started#reload-the-client).
+There is no current `cadre-ai install --check` option.
 
 ## Optional Telemetry
 
-Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
-installation and on MCP startup. Disable before installing with
-`cadre-ai install --telemetry off`, or use
-`cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
-and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
-identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.
-Use `cadre-ai telemetry configure --dsn <DSN>` for your own Sentry destination.
-See [configuration](https://cadre.dhivon.ai/configuration/#optional-telemetry)
-for precedence, privacy, delivery limitations, and Sentry-free builds.
+Run `cadre-ai telemetry disable` to save an opt-out across upgrades.
+Set `DO_NOT_TRACK=1` to disable collection for a session. See
+[telemetry settings and data collection](/configuration#optional-telemetry)
+for defaults, precedence and builds without telemetry.

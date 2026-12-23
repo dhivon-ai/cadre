@@ -1,12 +1,13 @@
 ---
-title: Clarification, Design, and Technical Autopilot
+title: "Design documents and technical Autopilot"
 navTitle: Decisions and design
-description: Configure Cadre's implementation clarification, conditional design.md, and technical Autopilot, including approval boundaries and Refresh adoption.
+description: Learn when a change needs a design document, which decisions you can delegate to Autopilot and when the coding agent must ask for approval.
+lastModified: "2026-12-20"
 section: Deliver and maintain
 order: 65
 ---
 
-# Clarification, Design, and Technical Autopilot
+# Design documents and technical Autopilot
 
 Cadre 4.3.0 adds conditional track design, implementation clarification, and
 opt-in technical Autopilot. Start assesses the requested outcome, existing checkpoints, and risk before editing. Quick mode delivers a local change without a track or design. A simple Track puts its approach in the specification. A complex Track includes `design.md` in the same approval as the specification and plan.

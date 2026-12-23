@@ -1,11 +1,13 @@
 ---
-title: Development
-description: Work safely in the Cadre harness and documentation workspace.
+title: "Build Cadre from source"
+navTitle: Development
+description: Set up the pnpm workspace, build the cadre-ai CLI and MCP server, and run the harness and documentation checks locally.
+lastModified: "2026-12-22"
 section: Contribute
 order: 170
 ---
 
-# Development
+# Build Cadre from source
 
 This repository builds the Cadre package. It is not itself a Cadre-initialized
 target project. Do not create a root `.cadre/` unless a fixture explicitly tests

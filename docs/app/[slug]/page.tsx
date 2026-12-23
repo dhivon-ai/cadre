@@ -17,7 +17,13 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import { StructuredData } from "@/components/structured-data"
-import { ORGANIZATION_ID, pageMetadata, siteUrl } from "@/lib/seo"
+import {
+  ORGANIZATION_ID,
+  pageMetadata,
+  siteUrl,
+  SOFTWARE_ID,
+  WEBSITE_ID,
+} from "@/lib/seo"
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -50,6 +56,7 @@ export default async function DocPage({ params }: PageProps) {
   }
 
   const doc = getDocBySlug(slug)
+  const articleUrl = siteUrl(`${doc.href}/`)
   const breadcrumbs = [
     { name: "Home", href: "/" },
     ...(doc.sectionHref !== doc.href
@@ -64,14 +71,16 @@ export default async function DocPage({ params }: PageProps) {
         data={{
           "@context": "https://schema.org",
           "@type": "TechArticle",
-          "@id": `${siteUrl(`${doc.href}/`)}#article`,
+          "@id": `${articleUrl}#article`,
           headline: doc.title,
+          dateModified: doc.lastModified,
+          about: { "@id": SOFTWARE_ID },
           publisher: { "@id": ORGANIZATION_ID },
           description: doc.description,
-          url: siteUrl(`${doc.href}/`),
-          mainEntityOfPage: siteUrl(`${doc.href}/`),
+          url: articleUrl,
+          mainEntityOfPage: articleUrl,
           inLanguage: "en",
-          isPartOf: { "@id": `${siteUrl()}#website` },
+          isPartOf: { "@id": WEBSITE_ID },
         }}
       />
       <StructuredData

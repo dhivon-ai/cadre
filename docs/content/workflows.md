@@ -1,147 +1,133 @@
 ---
-title: Workflow Guide
+title: "Choose a workflow for a fix, feature or migration"
 navTitle: Workflows
-description: Use Start to choose between a bounded fix and a planned track, then implement, review and maintain the result.
+description: Compare Quick mode and Track mode with worked examples. See how to approve a plan, implement a migration and verify that existing data still works.
+lastModified: "2026-12-23"
 section: Deliver and maintain
 order: 60
 ---
 
-# Workflow Guide
+# Choose a workflow for a fix, feature or migration
 
-[Cadre 4.6.0](/release-notes#460---2026-12-22) has ten commands. Use
-`$cadre:<skill>` in Codex, `/cadre:<skill>` in Claude Code, and
-`/cadre-<skill>` in Zed or Antigravity. Start handles both delivery modes.
+After [Create](#create), give **Start** the outcome and a way to check it.
+Use `$cadre:start` in Codex, `/cadre:start` in Claude Code or `/cadre-start`
+in Zed Agent and Antigravity. Start looks for a matching checkpoint first.
+
+| What you want to change | Route | What you review |
+|---|---|---|
+| Fix a broken installation link | [Quick](#quick-mode) | The diff, a working link and the outcome record in one commit. |
+| Reuse an existing table on a reports page | [Simple Track](#track) | A spec with a short approach and a plan for the UI and its tests. |
+| Migrate stored project IDs and the code that reads them | [Complex Track](#migrate-project-ids) | A spec, a design covering compatibility and a phased plan. |
+| Measure a feature before deciding to keep it | [Experiment track](#experiment-tracks) | A hypothesis, success criteria and a way to withdraw the change. |
+
+[Try a Quick fix](/quickstart#a-bounded-change-with-quick) or look up the
+[ten commands and their prerequisites](/workflow-reference).
+
+## Migrate project IDs
+
+Suppose projects have numeric IDs, saved reports store those IDs, and you want
+to switch to UUIDs. The migration must keep old reports working, so put that
+acceptance test in the request.
+
+```text
+# Codex
+$cadre:start Migrate project IDs to UUIDs. Old report links must still open the same project.
+
+# Claude Code
+/cadre:start Migrate project IDs to UUIDs. Old report links must still open the same project.
+
+# Zed Agent
+/cadre-start Migrate project IDs to UUIDs. Old report links must still open the same project.
+```
+
+1. **Plan the change.** Check that the spec covers old links and new writes.
+   Review how the design maps IDs and handles a partially completed migration.
+   Approve the spec, design and plan together when those choices are clear.
+2. **Implement in dependency order.** Use [Implement](#implement) with the
+   approved track ID. For example, add compatibility reads before switching
+   writers. Test the migration twice against a disposable fixture to check
+   that a retry preserves each mapping.
+3. **Verify the result.** Open the original link and the new link. Both must
+   select the same project. Check that newly saved reports use UUIDs. If you
+   pause here, [Status](#status) shows where to resume.
+4. **Review the evidence.** Use [Review](#review) to compare the diff and
+   test results with the acceptance criteria. If an old link fails, follow
+   the remediation plan before approving completion.
+
+If the scope changes after approval, use [Revise](#revise). For another
+task, [choose the appropriate command](#choosing-the-right-workflow).
 
 ## create
 
-Use `create` to initialize or resume Cadre in a project repository.
-
-The workflow:
-
-1. Resolves the exact repository root and Git disposition.
-2. Classifies the project as greenfield or brownfield with evidence.
-3. Drafts product, guidelines, technology, workflow, styleguide, pattern, and
-   state artifacts from versioned templates.
-4. Identifies bundled workflow/styleguide defaults concisely and asks only
-   about unresolved material choices.
-5. Presents one complete initialization authorization envelope.
-6. Promotes initialization with journaled recovery after approval of its prepare digest.
-7. Initializes Git when included in that envelope and no repository exists.
-8. Validates, commits, and records provenance without follow-up approvals.
-
-An existing `.cadre/project.json` is resumed, never overwritten.
+In a new project, [run Create once](/quickstart#1-create-project-context).
+Check the repository root, the proposed goals, coding rules and the Git
+changes before you approve setup. If setup stopped midway, run Create again
+in the same repository to resume it. Use [Refresh](#refresh) to change
+approved project rules later.
 
 ## start
 
-Use Start for new work. It reads project status and inspects the repository before
-editing or opening a checkpoint. A matching checkpoint resumes at its recorded
-step. Changes to an approved track's scope go through Revise. Cadre asks a
-focused question only when the answer changes the route or the work.
-
-| Request using the same command | Result |
-|---|---|
-| `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
-| `/cadre:start Plan a track to apply our existing table layout to the reports page` | Simple Track prepares a spec and plan. The spec explains the approach. No separate design file is needed. |
-| `/cadre:start Migrate stored project IDs and update all consumers` | Complex Track includes `design.md` with the spec and phased plan for approval before implementation. |
-
-Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed or Antigravity. The selected workflow continues in the same conversation.
-Direct Track selects planning even for a small change.
-
-When wording such as "can we try…", "is it possible to…",
-or "let's try…" suggests an [experiment](#experiment-tracks) and the intent is
-unclear, Start asks whether the work is an experiment or a decided feature.
+Describe the outcome and how you will check it. Start first looks for
+unfinished work that matches your request. If the goal of an approved track
+has changed, use [Revise](#revise). If you already know you want a plan,
+ask for [Track](#track) directly.
 
 ### Quick mode
 
-Start handles this mode internally. Use the same Start command to resume an
-interrupted change. A bounded fix, refactor, documentation change, test, or
-small feature qualifies when it is reversible and verifiable locally. A clear request authorizes reversible edits;
-material choices or wider consequences get a scope discussion first. Quick
-reads relevant project context, verifies and reviews the change, and asks for
-one final approval. One local commit includes code, the immutable outcome
-record, and its receipt. There is no track, phase graph, separate review commit,
-or per-change archive step.
+A broken README link is a good fit when you can check the target locally
+and reverse the fix in one commit. Review the diff, the link check and the
+outcome record together. After approval, one local commit includes the
+change, record and receipt. [Try the fix in your client](/quickstart#a-bounded-change-with-quick).
 
-Interrupted work remains in ignored staging. Status shows quick outcomes
-separately from tracks. An approved refresh batch assesses at most 20 outcomes,
-merges durable findings into existing guidance or patterns, reassesses affected
-active-track memory, and moves original records unchanged to
-`.cadre/archive/.quick/`. Track context includes no quick history by default;
-focused search and selected IDs retrieve relevant records, including archives. Quick does not run beside active
-Cadre workers or absorb pre-existing edits. Migrations, coordinated work, and
-changes to approved track requirements go through track or revise.
-
-Existing v5/v6 projects need a one-time approved refresh adopting the current quick
-contract. Installation alone does not rewrite project policy.
+Quick leaves pre-existing edits alone and cannot run alongside active Cadre
+workers. If the fix turns into a migration, stop and plan the wider change.
+For interrupted work, repeat your Start request to resume the checkpoint.
+See [Quick prerequisites and history](/workflow-reference#quick-mode).
 
 ## track
 
-Use `track` for a new feature or bug, or an
-[experiment](#experiment-tracks). A clear track defaults to one combined
-approval covering:
+For a reports page that reuses an existing table, check the acceptance
+criteria and the short approach in the spec. Review the plan for both UI
+work and tests. This is a simple track.
 
-- Specification: scope, requirements, acceptance criteria, additional
-  information, track dependencies, and dependent-track impact.
-- Plan: phase/task dependency graph plus the relevant Pattern Seed in
-  `learning.md`.
-
-Cadre asks when the track type, scope, interfaces, compatibility,
-acceptance, or dependencies remain materially ambiguous. A drafting track is
-resumed rather than replaced. V5 specification, plan, learning, state and dependency context share one
-approved commit and immutable operation receipt. The human can explicitly request staged spec/plan review.
+For the [project ID migration](#migrate-project-ids), review the mapping,
+fallback and rollback strategy in `design.md` as well. By default you approve
+the spec, required design and plan together. Ask for staged review if you
+want to settle the spec first. [See when design is required](/decisions-and-design#when-designmd-is-required).
 
 ## implement
 
-Use `implement` for `planned` or `in_progress` tracks.
+Use the ID from the approved plan. If your migration track is called
+`project-ids`, run the following command in your agent.
 
-Parallel execution is the default, but workers are created only when at least
-two safe nodes are ready. Main allocates one global worker bound across active
-phases and their phase-local task waves; an individual phase can move between a
-sequential worker and task fan-out only at a clean checkpoint. Explicit
-sequential mode avoids worker worktrees. Declared track dependencies must
-already be completed or archived after completion.
+```text
+$cadre:implement project-ids
+/cadre:implement project-ids
+/cadre-implement project-ids
+```
 
-Approval mode is independent of parallel/sequential scheduling:
+Keep the new writer behind its compatibility checks. Independent work can
+run in [parallel worktrees](/parallel-execution) when the client supports
+workers. For a shared test database, you can request sequential execution.
 
-- `governed` presents each regular task and material integration transition;
-- `phase` runs a phase autonomously until its final User Manual Verification task;
-- `track` is the default and pauses at Track-level User Manual Verification and ordinary review approval;
-- `autonomous` implements, verifies, reviews, and fixes in-scope findings until clean, then asks for one final completion approval.
-
-The `implement` invocation authorizes execution start with the requested modes
-or their defaults. `phase`, `track`, and `autonomous` do not add a separate start prompt.
-All modes stop for material ambiguity, scope divergence, unsafe state, or a
-required-check exception. Track-level verification requires the human in Governed,
-Phase, and Track; Autonomous records actual verification under persisted authority.
-Execution finish moves the track to `ready_for_review`, never directly to
-`completed`. In Autonomous this is an internal handoff: after committing
-implementation bookkeeping, the agent invokes review through MCP `nextStep`
-and continues fixes → verification → cumulative review until clean.
+The default approval mode pauses for track verification, then review.
+Check both the old report link and the new one before signing off. You can
+[choose other approval points](/parallel-execution#approval-modes) independently
+of how tasks are scheduled.
 
 ## review
 
-Use `review` for `ready_for_review` tracks or to recover a journaled Autonomous
-review operation from `in_progress`.
+When the track reaches `ready_for_review`, ask for Review with the same ID.
+Autonomous mode starts review automatically.
 
-The reviewer inspects the recorded implementation range, affected callers,
-tests, error paths, security boundaries, compatibility, requirements, and
-learning. Findings are presented before they enter state.
+- If an old link opens the wrong project, that's a defect. Check the proposed
+  fix and rerun the old-link test after remediation.
+- If you now want old links to expire, the goal has changed. Use [Revise](#revise).
+- If the checks pass, inspect the evidence against the acceptance criteria.
+  Only Review can mark the track complete, with your explicit approval.
 
-- Approved findings create exact bug/remediation artifacts and return the track
-  to implementation.
-- Changed desired behavior is routed to `revise`, not recorded as a defect.
-- An approved clean review binds evidence to the current execution, plan
-  revision, graph digest, and reviewed HEAD, then marks the track `completed`.
-
-Autonomous continues through the same review and remediation procedure using its
-persisted authority, retaining findings and reviewing the cumulative implementation.
-It pauses when a finding survives two remediation attempts. Final clean completion
-still requires explicit human approval. The final summary presents verification,
-remediation history, and the exact completion proposal. The author can approve
-that proposal without invoking review again, or report additional bugs to
-continue remediation. Changed implementation or verification inputs require
-renewed checks and review. Only `review` can complete a track.
+See [review requirements and approval rules](/workflow-reference#review)
+for the evidence Cadre records.
 
 ## revise
 
@@ -169,23 +155,15 @@ A revision cannot change a track's type or its
 
 ## refresh
 
-Use `refresh` when project context no longer matches user intent, repository
-changes, completed-track learning, or quick outcomes.
+Run Refresh after a change to project rules or when you want to archive
+completed work. For example, the migration may have established a rule for
+testing old links. Review the proposed guidance, affected active tracks
+and archive moves together. If the change taught nothing reusable, you
+can still archive it.
 
-It can update product, guidelines, workflow, technology, general styleguide,
-language/framework styleguides, patterns, and affected active-track seeds.
-Execution-governing changes wait for a safe worker boundary. Cascading track
-changes follow `revise` impact analysis but join the same refresh approval
-instead of creating separate approval cycles.
-
-Refresh selects all eligible completed tracks in dependency order by default. Explicit track IDs limit the batch; an explicit empty selection excludes track archival. Prepare freezes the selection and shows moves, derived state changes, context and pattern updates together. One approval covers one receipt and commit. No new lessons are required to archive; record a justified no-change assessment. Active dependency references relocate within the same operation, while completed history remains immutable.
-
-Blocked-review retry remains focused and cannot archive tracks or consolidate quick outcomes. New archival on older supported projects requires adopting the v8 workflow contract in the same approved refresh diff. Existing archive journals retain their original recovery authority; unapplied archive proposals must be prepared again through Refresh.
-
-Refresh never archives an undecided experiment. Default
-selection skips it, and selecting it explicitly fails with
-`EXPERIMENT_UNDECIDED`. The experiment becomes eligible once its promotion or
-withdrawal track is completed.
+Name the completed tracks to include or let Cadre select all eligible ones.
+Undecided experiments stay active until their promotion or withdrawal track
+finishes. See [selection and recovery rules](/workflow-reference#refresh).
 
 ```mermaid
 flowchart TD
@@ -219,13 +197,10 @@ completed experiment, following the experiment's withdrawal plan.
 
 ## status
 
-Use `status` for a read-only health and progress report. It validates project
-state, reads managed worktrees, and derives active execution status. It reports
-checkpoints, operations, dependencies, blockers, review/archive readiness,
-uncommitted Cadre state, and the next legal command without normalizing files.
-
-Experiment rows add `decision=…`. A completed, undecided
-experiment shows `next=decide`, and counts include `undecided_experiments`.
+After a break, [run Status](/operations#daily-status) in the same repository.
+Check the track ID, last checkpoint and next command before resuming.
+Status only reads state. If a commit or merge was interrupted, follow the
+[recovery steps](/operations#interrupted-workflow) before starting new work.
 
 ## wisp
 
@@ -319,29 +294,24 @@ the same question is not asked twice.
 
 ## Design and decision policy
 
-Adopt the v9 project contract through an approved Refresh to use the new design and decision policies.
+New projects include the design and decision policies introduced in v9.
+Older projects can adopt them through an approved [Refresh](#refresh).
 
-See [Decisions and design](/decisions-and-design) for worked examples,
-Autopilot selection, adoption guidance, and token-cost limits.
+For the project ID migration, separate what users need from how you
+will prove the change works.
 
-Track planning assesses whether material architecture, public contracts, persisted data/migrations, or reliability/security changes need a separate `design.md`. Conventional local changes can use a short approach in the spec. Required design is approved together with spec and plan, with no additional mandatory approval round.
-
-| Artifact | Purpose |
+| Document | What to check |
 |---|---|
-| Spec acceptance criteria | Observable behavior that must be true. |
-| Design verification approach | Design-specific evidence needed to establish those criteria, referenced by ID. |
-| Plan | Tasks, dependencies, and commands that implement and verify the work. |
+| Spec | Opening an existing report still selects the same project. |
+| Design | The mapping survives a partial migration. Retrying keeps the original UUID. |
+| Plan | Add compatibility reads, test a retry and then switch new writes to UUIDs. |
 
-For example, AC-003 can require retries to produce one observable effect. Design verification can propose concurrent requests and a crash before acknowledgement; the plan assigns those tests to a task. Do not repeat criteria or task commands in the design. If ordinary tests suffice, one sentence referencing the criteria is enough.
+If an old link points to a deleted project, should it show an error or
+offer a replacement? That's a product decision. Cadre asks before changing
+the affected behavior. Independent work can continue.
 
-During implementation, inspect evidence before choosing. Routine details follow existing conventions; unknown facts require investigation. Material unresolved choices are recorded before affected edits. Workers escalate to main, which asks a focused question with options and a recommendation. Pending decisions gate affected work, integration and completion; unrelated work may continue. Harmless follow-up questions remain ordinary handoff notes.
-
-Explicit **Autopilot** selects Autonomous execution plus `technical-autopilot` decision policy. It can select evidenced internal technical approaches within approved behavior, stack, design and constraints. It still asks about unspecified product behavior, public contracts, destructive data changes, security/privacy policy, new production dependencies/services, spending and scope changes. Confidence does not grant authority. Existing `auto` means Autonomous execution only, with decision policy `ask` unless separately delegated.
-
-Decisions retain the selected option, rationale, evidence and actual authority in the execution journal. Delegated choices are never labelled human-approved. Approved design cannot be silently rewritten. Changed requirements/design go through revise and require reassessed delegation. Final human completion approval and existing verification/stall limits remain unchanged.
-
-Autopilot requires the approved workflow policies introduced in v9 and included in v11. Do not rewrite historical tracks, old handoffs, receipts or template versions. Existing missing decision policy means `ask`. Policy changes occur through an explicitly authorized new execution at a quiescent revision boundary.
-
-Keep ordinary designs short (roughly 300–800 tokens as guidance, never a truncation rule). Retained context suppresses repeated unchanged response bodies; fresh workers still need the design. Payload bytes are not billed tokens, and net savings have not been established.
-
-Pending questions survive execution supersession; revision approval does not answer them. Removing an affected task requires an explicit disposition first. Historical decisions remain in review context. Workflow, stack, product and guideline changes invalidate existing decision authority; an approved quiescent revision permits reassessment. A metadata-only revision with unchanged constraints remains resumable. Temporary revert bindings retain the exact decision authority and journal history.
+[Technical Autopilot](/decisions-and-design#selecting-technical-autopilot)
+can handle internal choices within the approved design. You still decide
+product behavior, changes to public interfaces and final completion.
+See [what belongs in each document](/decisions-and-design#acceptance-criteria-and-verification-approach)
+and [how decisions are recorded](/configuration-reference#v9-design-and-decisions).

@@ -1,14 +1,31 @@
 ---
-title: Workflow Reference
-description: Invocation, eligibility, mutations, and outcomes for the ten Cadre commands, including both Start modes.
+title: "Command reference for all ten agent skills"
+navTitle: Workflow Reference
+description: Look up each Cadre command, when to run it, what it changes and which approvals it requires across all four supported clients.
+lastModified: "2026-12-23"
 section: Reference
 order: 200
 ---
 
-# Workflow Reference
+# Command reference for all ten agent skills
 
-Invoke a skill as `$cadre:<name>` in Codex, `/cadre:<name>` in Claude Code, or
-`/cadre-<name>` in Zed Agent or [Antigravity](/getting-started#antigravity).
+Enter these commands in your coding agent after [installation](/getting-started).
+Choose a command below for its prerequisites, approvals and effects on Git.
+If you're choosing between a small fix and a planned change, start with the
+[workflow examples](/workflows).
+
+| Command | Codex | Claude Code | Zed Agent and Antigravity |
+|---|---|---|---|
+| [Create](#create) | `$cadre:create` | `/cadre:create` | `/cadre-create` |
+| [Start](#start) | `$cadre:start` | `/cadre:start` | `/cadre-start` |
+| [Track](#track) | `$cadre:track` | `/cadre:track` | `/cadre-track` |
+| [Implement](#implement) | `$cadre:implement` | `/cadre:implement` | `/cadre-implement` |
+| [Review](#review) | `$cadre:review` | `/cadre:review` | `/cadre-review` |
+| [Revise](#revise) | `$cadre:revise` | `/cadre:revise` | `/cadre-revise` |
+| [Refresh](#refresh) | `$cadre:refresh` | `/cadre:refresh` | `/cadre-refresh` |
+| [Revert](#revert) | `$cadre:revert` | `/cadre:revert` | `/cadre-revert` |
+| [Status](#status) | `$cadre:status` | `/cadre:status` | `/cadre-status` |
+| [Wisp](#wisp) | `$cadre:wisp` | `/cadre:wisp` | `/cadre-wisp` |
 
 ## create
 
@@ -32,24 +49,13 @@ Invoke a skill as `$cadre:<name>` in Codex, `/cadre:<name>` in Claude Code, or
 
 ## start
 
-Use Start for new work. It reads project status and inspects the repository before
-editing or opening a checkpoint. A matching checkpoint resumes at its recorded
-step. Changes to an approved track's scope go through Revise. Cadre asks a
-focused question only when the answer changes the route or the work.
-
-| Request using the same command | Result |
-|---|---|
-| `/cadre:start Fix the README installation link and verify it` | Quick captures the baseline, fixes and checks the link, then asks for one completion approval. |
-| `/cadre:start Plan a track to apply our existing table layout to the reports page` | Simple Track prepares a spec and plan. The spec explains the approach. No separate design file is needed. |
-| `/cadre:start Migrate stored project IDs and update all consumers` | Complex Track includes `design.md` with the spec and phased plan for approval before implementation. |
-
-Use Cadre: Start (`$cadre:start`) in Codex, `/cadre:start` in Claude Code, or
-`/cadre-start` in Zed or Antigravity. The selected workflow continues in the same conversation.
-Direct Track selects planning even for a small change.
-
-When wording such as "can we try…" or "let's try…"
-suggests an experiment and intent is unclear, Start asks whether the work is an
-experiment or a decided feature.
+- **Use for** a new request or an unfinished change. Start checks status
+  and matches existing checkpoints before editing files.
+- **Routing** depends on scope. A [bounded fix](#quick-mode) can finish in
+  one commit. A [track](#track) requires a plan. Changes to an approved
+  goal go through [Revise](#revise).
+- **Approvals and writes** follow the selected workflow. If the intent is
+  unclear, Start asks whether to build an experiment or a decided feature.
 
 ### Quick mode
 

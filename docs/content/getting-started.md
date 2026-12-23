@@ -1,13 +1,18 @@
 ---
-title: Installation
-description: Install, update, verify, and remove Cadre for Codex, Claude Code, Zed, and Antigravity.
+title: "Install cadre-ai for your coding agent"
+navTitle: Installation
+description: Install the cadre-ai npm package, connect Codex, Claude Code, Zed Agent or Antigravity, verify the MCP server and keep the integration up to date.
+lastModified: "2026-12-23"
 section: Get started
 order: 20
 ---
 
-# Installation
+# Install cadre-ai for your coding agent
 
-Cadre 4.6.0 installs at user scope for OpenAI Codex, Claude Code, Zed Agent and Antigravity. The npm package and executable are both named `cadre-ai`. Zed Agent support is stable as of Cadre 3.9.1.
+Dhivon AI publishes [`cadre-ai` on npm](https://www.npmjs.com/package/cadre-ai).
+The CLI installs Cadre at user scope. Choose a native plugin for Codex or Claude Code,
+or global skills and a local MCP server for Zed Agent or Antigravity.
+[Compare the four integrations](/capabilities#supported-clients). Zed Agent support is stable as of Cadre 3.9.1.
 
 > **Upgrading from 4.5.0 or earlier?** Follow the [upgrade steps](#update) to keep your current clients.
 
@@ -92,8 +97,8 @@ Codex and Claude should report `cadre@cadre` installed and enabled.
 For Zed, open AI → Skills to confirm the ten `cadre-*` skills and AI → MCP
 Servers to confirm that `cadre` is active.
 
-After Create, select **Cadre: Start** in Codex, enter `/cadre:start` in Claude Code,
-or enter `/cadre-start` in Zed or Antigravity. [Try a bounded fix or migration](/quickstart#choose-your-first-workflow).
+Once your agent can see Cadre, [run Create and verify a README fix](/quickstart).
+For larger changes, [compare Quick and Track modes](/workflows) before you start.
 
 ## MCP Permission Behavior
 
@@ -245,12 +250,12 @@ review the [upgrade and adoption instructions](/release-notes#440---2026-12-03).
 
 ## Optional Telemetry
 
-Telemetry-capable Cadre 4.2.0 builds default on outside CI and announce it before
-installation and on MCP startup. Disable before installing with
+Builds with telemetry enable it by default outside CI and announce it before
+installation and on MCP startup. Disable it during installation with
 `cadre-ai install --telemetry off`, or use
 `cadre-ai telemetry disable` / `DO_NOT_TRACK=1`. Saved choices survive upgrades
 and `--yes`. Timings, sanitized errors, versions, counts, and random IDs help
 identify bottlenecks; prompts, files, names, paths, and raw MCP payloads are excluded.
 Use `cadre-ai telemetry configure --dsn <DSN>` for your own Sentry destination.
-See [configuration](https://cadre.dhivon.ai/configuration/#optional-telemetry)
+See [configuration](/configuration#optional-telemetry)
 for precedence, privacy, delivery limitations, and Sentry-free builds.

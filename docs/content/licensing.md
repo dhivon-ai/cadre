@@ -1,12 +1,13 @@
 ---
-title: Licensing and attribution
+title: "Apache 2.0 license and third-party notices"
 navTitle: Licensing
-description: Apache-2.0 licensing for Dhivon Cadre and third-party notices across the website, npm package, and client plugins.
+description: Download the Cadre license, copyright notice and font license for the website, npm package and installed plugins.
+lastModified: "2026-12-20"
 section: Reference
 order: 240
 ---
 
-# Licensing and attribution
+# Apache 2.0 license and third-party notices
 
 Cadre is a product of [Dhivon AI](https://dhivon.ai). The current Cadre repository,
 `cadre-ai` npm package, and assembled client plugins use **Apache-2.0**.

@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next"
 
 import { getAllDocs } from "@/lib/docs"
-import { siteUrl } from "@/lib/seo"
+import { HOME_LAST_MODIFIED, siteUrl } from "@/lib/seo"
 
 export const dynamic = "force-static"
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: siteUrl() },
-    ...getAllDocs().map((doc) => ({ url: siteUrl(`${doc.href}/`) })),
+    { url: siteUrl(), lastModified: HOME_LAST_MODIFIED },
+    ...getAllDocs().map((doc) => ({
+      url: siteUrl(`${doc.href}/`),
+      lastModified: doc.lastModified,
+    })),
   ]
 }

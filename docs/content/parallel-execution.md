@@ -1,11 +1,13 @@
 ---
-title: Parallel Execution
-description: Dependency scheduling, isolated worktrees, approval gates, integration, and recovery.
+title: "Run parallel agents in Git worktrees"
+navTitle: Parallel Execution
+description: Schedule independent tasks, set worker limits, choose approval points and recover interrupted parallel work in a single Git repository.
+lastModified: "2026-11-06"
 section: Deliver and maintain
 order: 80
 ---
 
-# Parallel Execution
+# Run parallel agents in Git worktrees
 
 Cadre executes an approved plan as a dependency DAG. Parallel is the default
 mode, but parallelism is used only when it provides safe, bounded benefit.

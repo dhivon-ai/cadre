@@ -1,14 +1,19 @@
 ---
-title: Troubleshooting
-description: Resolve installation, MCP, state, journal, plan, worktree, integration, and review failures.
+title: "Troubleshoot installation and workflow errors"
+navTitle: Troubleshooting
+description: Diagnose a missing cadre-ai command, MCP connection errors, interrupted operations, blocked plans and Git worktree problems.
+lastModified: "2026-12-22"
 section: Deliver and maintain
 order: 130
 ---
 
-# Troubleshooting
+# Troubleshoot installation and workflow errors
 
-Start with the smallest read-only diagnostic that owns the problem. Preserve
-files, journals, branches, and worktrees until Cadre has reconciled them.
+If your client cannot find Cadre, check the [CLI](#the-cadre-ai-command-is-missing)
+and [client integration](#the-plugin-is-missing-or-stale). If a session ended
+during a change, [check the last checkpoint](/operations#interrupted-workflow)
+before retrying. Preserve the files, journals, branches and worktrees until
+Cadre has reconciled them.
 
 ## The `cadre-ai` Command Is Missing
 

@@ -1,8 +1,20 @@
-# Dhivon Cadre
+# Dhivon Cadre (`cadre-ai`)
 
-[Dhivon AI](https://dhivon.ai) builds Cadre, a Git-aware delivery harness.
-Run Create in a repository to approve its context. Then give Start a change
-in plain language. It inspects existing work before deciding how to proceed.
+Dhivon Cadre (`cadre-ai`) is an open-source framework for spec-driven development
+with OpenAI Codex, Claude Code, Zed Agent and Antigravity.
+[Dhivon AI](https://dhivon.ai) publishes the CLI on npm.
+
+```sh
+npm install -g cadre-ai
+cadre-ai install
+```
+
+Open the target repository in a fresh client session. Run **Create** to approve
+the project context, then ask **Start** to fix a broken link. Review the verified
+Git diff before approving the commit. For a migration, Cadre keeps the approved
+plan and checkpoints in `.cadre/` so you can resume in a later session.
+
+[Try a verified fix](https://cadre.dhivon.ai/quickstart/) · [Choose a workflow](https://cadre.dhivon.ai/workflows/) · [Compare client integrations](https://cadre.dhivon.ai/capabilities/)
 
 [Install](#install) · [Quick start](#quick-start) · [Commands](#command-reference) · [Changelog](CHANGELOG.md) · [Documentation](https://cadre.dhivon.ai/)
 

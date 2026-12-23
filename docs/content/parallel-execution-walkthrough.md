@@ -1,12 +1,13 @@
 ---
-title: Complex Parallel Execution Walkthrough
+title: "Parallel agents in practice: UI and API work"
 navTitle: Parallel Walkthrough
-description: Follow mixed phase concurrency, sequential tasks, task fan-out, worktree ancestry, approvals, and fan-in through one complete track.
+description: Follow up to three concurrent workers as they build a UI and API in separate Git worktrees, integrate the changes and verify the result.
+lastModified: "2026-11-06"
 section: Deliver and maintain
 order: 85
 ---
 
-# Complex Parallel Execution Walkthrough
+# Parallel agents in practice: UI and API work
 
 This example follows one track containing independent phases, sequential task
 chains, parallel task waves, convergence tasks, and manual-verification

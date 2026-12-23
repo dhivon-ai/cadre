@@ -3,9 +3,10 @@ import type { Metadata } from "next"
 export const SITE_NAME = "Dhivon Cadre"
 export const SITE_ORIGIN = "https://cadre.dhivon.ai"
 export const HOME_TITLE =
-  "Dhivon AI: Cadre - Spec-driven AI workflows for Codex, Claude Code, Zed and Antigravity."
+  "Dhivon Cadre (cadre-ai) | Spec-driven development for AI coding agents"
+export const HOME_LAST_MODIFIED = "2026-12-23"
 export const SITE_DESCRIPTION =
-  "Use Cadre Start to fix a small issue or plan a feature in Codex, Claude Code, Zed and Antigravity. Track installations and update your clients together."
+  "Dhivon Cadre (cadre-ai) is an open-source framework for spec-driven development with OpenAI Codex, Claude Code, Zed Agent and Antigravity."
 
 // Match next.config.ts when exporting the documentation under a base path.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ""
@@ -54,6 +55,9 @@ export function pageMetadata(
   }
 }
 
+export const WEBSITE_ID = `${siteUrl()}#website`
+export const SOFTWARE_ID = `${siteUrl()}#software`
+export const REPOSITORY_URL = "https://github.com/dhivon-ai/cadre"
 export const ORGANIZATION_ID = "https://dhivon.ai/#organization"
 export const organization = {
   "@context": "https://schema.org",
