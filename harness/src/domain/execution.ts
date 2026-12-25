@@ -7,7 +7,7 @@ import { requireReviewProgress, type AutonomousReview } from "./autonomous-revie
 export { EXECUTION_APPROVAL_MODES, type ExecutionApprovalMode } from "./approval-policy.js";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { handoffSchema, type Handoff } from "./memory.js";
 import { inspectOnce, inspectShared, readInspectionJson } from "./inspection.js";
 import { inspectExecutionBindings } from "./execution-evidence.js";
@@ -1343,7 +1343,7 @@ export function validateExecutionJournal(
     return;
   }
   const path = resolve(trackRoot, relative);
-  if (!path.startsWith(`${resolve(trackRoot)}/`)) {
+  if (!path.startsWith(`${resolve(trackRoot)}${sep}`)) {
     errors.push(`${state.trackId}: execution journal escapes track root`);
     return;
   }
