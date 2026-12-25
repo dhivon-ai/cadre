@@ -2,7 +2,7 @@ import { replayCommittedArchive } from "../src/domain/archive-replay.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { deriveArchiveBatchCandidateInput, previewArchiveBatchCandidate } from "../src/domain/governance.js";
 import { promoteOperation, type ReceiptFile } from "../src/domain/operation-receipts.js";
 import { prepareCandidateStage } from "../src/domain/staging.js";
@@ -28,7 +28,7 @@ for (const boundary of ["intent", "partial"]) {
         for (const entry of readdirSync(directory, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
           const path = join(directory, entry.name);
           if (entry.isDirectory()) visit(path);
-          else {const pathInTrack = relative(move.sourcePath, path); files.push({path: `.cadre/archive/${move.trackId}/${pathInTrack}`,
+          else {const pathInTrack = relative(move.sourcePath, path).split(sep).join("/"); files.push({path: `.cadre/archive/${move.trackId}/${pathInTrack}`,
             content: pathInTrack === "state.json" ? json(preview.promotion!.states.get(move.trackId)) : readFileSync(path, "utf8")},
             {path: `.cadre/tracks/${move.trackId}/${pathInTrack}`, content: null});}
         }

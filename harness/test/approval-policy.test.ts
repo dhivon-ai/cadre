@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { approvalModeMigrationSchema, EXECUTION_APPROVAL_MODES, resolveApprovalMode, validateTrackApprovalPolicy } from "../src/domain/approval-policy.js";
@@ -233,7 +233,7 @@ test("v3 and v4 both require fresh memory and reject malformed staged loop state
 test("published v3 template bytes remain immutable alongside v4", () => {
   const root = join(harness, "templates/v3"), hash = createHash("sha256");
   const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
-  for (const path of files(root).sort()) { hash.update(relative(root, path)); hash.update("\0"); hash.update(readFileSync(path)); hash.update("\0"); }
+  for (const path of files(root).sort()) { hash.update(relative(root, path).split(sep).join("/")); hash.update("\0"); hash.update(readFileSync(path)); hash.update("\0"); }
   assert.equal(hash.digest("hex"), "2c94b0c74dd5ab9819b832c44427604f4ceab49ff292d6a3442a21c150414cb9");
 });
 

@@ -48,7 +48,7 @@ test("npm update installs the packed release and refreshes only active clients, 
     writeFileSync(join(bin, name), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   }
   const env = {
-    HOME: home, PATH: `${bin}:${process.env.PATH}`, CADRE_HOME: cadreHome, CADRE_TELEMETRY: "0",
+    HOME: home, USERPROFILE: home, PATH: `${bin}:${process.env.PATH}`, CADRE_HOME: cadreHome, CADRE_TELEMETRY: "0",
     npm_config_prefix: prefix, npm_config_cache: join(home, "npm-cache"), npm_config_update_notifier: "false",
     npm_config_fetch_retries: "0", CADRE_UPDATE_REGISTRY: ""
   };

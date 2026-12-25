@@ -7,7 +7,7 @@ import {
   rmSync, unlinkSync, writeFileSync
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -63,7 +63,7 @@ test("published v1 templates remain byte-for-byte immutable", () => {
     .flatMap((entry) => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
   const digest = createHash("sha256");
   for (const path of files(join(root, "templates", "v1")).sort()) {
-    digest.update(relative(join(root, "templates", "v1"), path));
+    digest.update(relative(join(root, "templates", "v1"), path).split(sep).join("/"));
     digest.update("\0");
     digest.update(readFileSync(path));
     digest.update("\0");
