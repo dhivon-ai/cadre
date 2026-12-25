@@ -104,9 +104,12 @@ function write(root: string, file: ReceiptFile): void {
   const temp = `${path}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temp, file.content, { flag: "wx" });
-    const descriptor = openSync(temp, "r"); try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
+    const descriptor = openSync(temp, "r+"); try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
     renameSync(temp, path);
-    const directory = openSync(dirname(path), "r"); try { fsyncSync(directory); } finally { closeSync(directory); }
+    // Windows refuses to flush a directory handle.
+    if (process.platform !== "win32") {
+      const directory = openSync(dirname(path), "r"); try { fsyncSync(directory); } finally { closeSync(directory); }
+    }
   }
   finally { if (existsSync(temp)) unlinkSync(temp); }
 }

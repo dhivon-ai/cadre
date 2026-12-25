@@ -126,10 +126,13 @@ export class ProposalTokenStore {
 
     let descriptor: number | null = null;
     try {
+      // Windows has no O_NOFOLLOW, so opening would follow the link.
+      if (lstatSync(path).isSymbolicLink()) throw new Error("refusing proposal token through a symbolic link");
       descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
       const stat = fstatSync(descriptor);
       if (!stat.isFile()) throw new Error("proposal token does not reference a regular runtime record");
-      if ((stat.mode & 0o077) !== 0) throw new Error("proposal runtime record permissions are too broad");
+      // Windows reports every file as 0666 and restricts access through the user profile's ACL instead.
+      if (process.platform !== "win32" && (stat.mode & 0o077) !== 0) throw new Error("proposal runtime record permissions are too broad");
       if (typeof process.getuid === "function" && stat.uid !== process.getuid()) {
         throw new Error("proposal runtime record is owned by another user");
       }
