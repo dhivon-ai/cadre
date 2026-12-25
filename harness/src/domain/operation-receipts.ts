@@ -19,7 +19,7 @@ import { requireWorkflowAdmission } from "./workflow-admission.js";
 import { requireRefreshRecord } from "./refresh-record.js";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, fsyncSync, openSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { z } from "zod/v4";
 import { safeProjectRoot } from "./paths.js";
 import { CadreError } from "./errors.js";
@@ -59,7 +59,7 @@ function target(root: string, path: string): string {
   if (!isOperationPath(path)) throw new Error("Unsafe operation artifact path");
   const absolute = join(root, path);
   let current = root;
-  for (const part of relative(root, absolute).split("/")) {
+  for (const part of relative(root, absolute).split(sep)) {
     current = join(current, part);
     try { if (lstatSync(current).isSymbolicLink()) throw new Error(`Unsafe symbolic link: ${path}`); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
@@ -104,9 +104,12 @@ function write(root: string, file: ReceiptFile): void {
   const temp = `${path}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temp, file.content, { flag: "wx" });
-    const descriptor = openSync(temp, "r"); try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
+    const descriptor = openSync(temp, "r+"); try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
     renameSync(temp, path);
-    const directory = openSync(dirname(path), "r"); try { fsyncSync(directory); } finally { closeSync(directory); }
+    // Windows refuses to flush a directory handle.
+    if (process.platform !== "win32") {
+      const directory = openSync(dirname(path), "r"); try { fsyncSync(directory); } finally { closeSync(directory); }
+    }
   }
   finally { if (existsSync(temp)) unlinkSync(temp); }
 }

@@ -4,7 +4,7 @@ import { phase } from "../telemetry/runtime.js";
 import { resolveApprovalMode } from "./approval-policy.js";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, realpathSync, rmdirSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "../telemetry/process.js";
 import { gitRoot as assertRepository } from "./git.js";
 import { countGitProcess, inspectOnce, inspectShared } from "./inspection.js";
@@ -430,7 +430,7 @@ export function applyWorktreeCleanup(
   if (branchHead(root, proposal.branch)) git(proposal.targetPath, ["branch", "-d", proposal.branch]);
   const managedRoot = join(root, ".cadre", ".worktrees");
   let directory = dirname(proposal.path);
-  while (directory.startsWith(`${managedRoot}/`)) {
+  while (directory.startsWith(`${managedRoot}${sep}`)) {
     if (!existsSync(directory) || readdirSync(directory).length) break;
     rmdirSync(directory);
     directory = dirname(directory);

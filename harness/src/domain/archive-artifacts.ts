@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import type { DiscoveredTrack } from "./state.js";
 
 export function dependencyOrder(tracks: DiscoveredTrack[]): string[] {
@@ -28,7 +28,7 @@ export function directorySnapshot(path: string): Array<{ path: string; content: 
       else if (entry.isFile()) {
         const bytes = readFileSync(target), content = bytes.toString("utf8");
         if (!Buffer.from(content, "utf8").equals(bytes)) throw new Error(`unsupported non-UTF-8 archive artifact ${target}`);
-        files.push({path: relative(path, target), content});
+        files.push({path: relative(path, target).split(sep).join("/"), content});
       }
       else throw new Error(`unsupported archive source entry ${target}`);
     }

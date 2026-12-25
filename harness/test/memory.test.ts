@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -227,7 +227,7 @@ function payload(result: Awaited<ReturnType<Client["callTool"]>>): Record<string
 test("v2 templates remain immutable alongside v4", () => {
   const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
   const hash = createHash("sha256"), base = join(root, "templates/v2");
-  for (const path of files(base).sort()) { hash.update(relative(base, path)); hash.update("\0"); hash.update(readFileSync(path)); hash.update("\0"); }
+  for (const path of files(base).sort()) { hash.update(relative(base, path).split(sep).join("/")); hash.update("\0"); hash.update(readFileSync(path)); hash.update("\0"); }
   assert.equal(hash.digest("hex"), "0a7dcd63ec61848e975a20052fa8e66c2d6f8f9c70263e0a13ebd6965b9eb7f3");
 });
 

@@ -38,6 +38,7 @@ function withFakeEnv(
   options?: { cadreHome?: string | null; withAgy?: boolean }
 ): void {
   const savedHome = process.env.HOME;
+  const savedUserProfile = process.env.USERPROFILE;
   const savedPath = process.env.PATH;
   const savedCadreHome = process.env.CADRE_HOME;
   const tempRoot = mkdtempSync(join(tmpdir(), "cadre-antigravity-test-"));
@@ -76,6 +77,8 @@ function withFakeEnv(
   }
 
   process.env.HOME = home;
+  // os.homedir() reads USERPROFILE on Windows; without it these tests edit the real home.
+  process.env.USERPROFILE = home;
   process.env.PATH = `${bin}:/usr/bin:/bin`;
   if (options?.cadreHome === null || options?.cadreHome === undefined) delete process.env.CADRE_HOME;
   else process.env.CADRE_HOME = options.cadreHome;
@@ -85,6 +88,8 @@ function withFakeEnv(
   } finally {
     if (savedHome === undefined) delete process.env.HOME;
     else process.env.HOME = savedHome;
+    if (savedUserProfile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = savedUserProfile;
     if (savedPath === undefined) delete process.env.PATH;
     else process.env.PATH = savedPath;
     if (savedCadreHome === undefined) delete process.env.CADRE_HOME;

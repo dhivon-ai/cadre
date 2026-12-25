@@ -2,7 +2,7 @@ import { validateDesign } from "./design.js";
 import { validateTrackApprovalPolicy } from "./approval-policy.js";
 import { autonomousReviewSchema, validateAutonomousRemediation } from "./autonomous-review.js";
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { validateExecutionJournal, type ExecutionJournal } from "./execution.js";
 import { parsePlanContent, validatePlanGraph } from "./plan.js";
 import { contentHash, readSafeArtifact } from "./memory.js";
@@ -94,7 +94,7 @@ export function validateStagedState(root: string, candidateId: string, files: Ca
     const errors: string[] = [];
     validateTrackOperation(state, path, errors);
     validateTrackApprovalPolicy(state, errors);
-    const key = (absolute: string) => absolute.slice(join(root, ".cadre").length + 1);
+    const key = (absolute: string) => relative(join(root, ".cadre"), absolute).split(sep).join("/");
     const plan = `${parent}/plan.md`;
     const graph = overlay.has(plan) || existsSync(join(root, ".cadre", plan)) ? parsePlanContent(read(plan), plan, errors) : null;
     const target = targets.get(plan) ?? state.status;

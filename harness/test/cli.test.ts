@@ -37,6 +37,7 @@ function cliEnv(home: string, bin: string): NodeJS.ProcessEnv {
   return {
     ...process.env,
     HOME: home,
+    USERPROFILE: home,
     CADRE_HOME: join(home, ".cadre"),
     CODEX_HOME: join(home, ".codex"),
     CLAUDE_HOME: join(home, ".claude"),
