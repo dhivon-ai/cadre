@@ -226,7 +226,11 @@ export class ProposalTokenStore {
     try {
       unlinkSync(path);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return;
+      // Windows refuses to delete a record another session is reading or deleting; the next eviction retries it.
+      if (code === "EPERM" && process.platform === "win32") return;
+      throw error;
     }
   }
 }
