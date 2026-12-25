@@ -505,7 +505,7 @@ function writeWorktreeJournal(
       "T2.1": { ...node("T2.1", "manual-verification", "P2", "pending"), dependencies: ["P1"] }
     }
   }, null, 2)}\n`);
-  const relativePath = relative(projectRoot, path);
+  const relativePath = relative(projectRoot, path).split(sep).join("/");
   if (gitText(projectRoot, ["ls-files", "--", relativePath]) !== relativePath) {
     gitText(projectRoot, ["add", relative(projectRoot, trackRoot)]);
     gitText(projectRoot, ["commit", "-m", `cadre(test): seed ${trackId} journal`]);
